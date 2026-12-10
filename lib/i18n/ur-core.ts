@@ -103,6 +103,25 @@ const ur: Record<string, string> = {
   "None of the dishes in our list contain this. We'll still warn you if you log it.": "ہماری فہرست کے کسی کھانے میں یہ شامل نہیں۔ اگر آپ ایسا کھانا درج کریں گے تو ہم پھر بھی خبردار کریں گے۔",
   "Foods we'll skip (tap to allow):": "جو کھانے ہم نکال دیں گے (دوبارہ شامل کرنے کے لیے دبائیں):",
 
+  // food notes (expanded catalogue)
+  "about 100 g cooked": "پکا ہوا، تقریباً 100 گرام",
+  "battered and fried": "آٹے میں لپیٹ کر تلا ہوا",
+  "deep fried": "تلی ہوئی",
+  "diced": "کٹا ہوا",
+  "fried fillet": "تلا ہوا فِلیٹ",
+  "made with ghee": "گھی میں بنا ہوا",
+  "medium mango": "درمیانے سائز کا آم",
+  "medium serving": "درمیانی مقدار",
+  "regular slice; varies by brand": "عام سلائس؛ برانڈ کے لحاظ سے فرق",
+  "regular, sweetened": "عام، میٹھا",
+  "seeds": "دانے",
+  "sweetened packaged juice is higher": "میٹھے ڈبے والے جوس میں زیادہ ہوتی ہے",
+  "unsweetened": "بغیر چینی",
+  "varies by size": "سائز کے لحاظ سے فرق",
+  "with gravy": "سالن کے ساتھ",
+  "without milk": "دودھ کے بغیر",
+  "wrap with garlic sauce": "لہسن کی چٹنی کے ساتھ رول",
+
   // common units / words
   "kcal": "کلو کیلوری",
   "Sehri": "سحری",

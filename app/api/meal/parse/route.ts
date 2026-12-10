@@ -21,7 +21,7 @@ export async function POST(req: Request) {
 Use ONLY these food_id values:
 ${catalogue}
 Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":number}],"unknown":[string],"assumptions":string,"confidence":"low"|"medium"|"high","clarification_question":string|null}.
-"portion" is the number of serving units. Put foods you cannot map in "unknown". Do not include calories.`;
+"portion" is the number of serving units. Map common variants and spellings to the CLOSEST catalogue item (e.g. "chest piece" -> chicken_breast, "zinger" -> burger_chicken, "cheese burger" -> burger_beef, "kinnow" -> orange). Only put a food in "unknown" if nothing in the catalogue is a reasonable match. Do not include calories.`;
 
   let items: MealItem[] = [];
   let unknown: string[] = [];
@@ -53,6 +53,21 @@ Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":num
     unknown = fb.unknown;
     assumptions = "Matched against the local catalogue; assuming 1 serving where no quantity was given.";
     confidence = unknown.length || !items.length ? "low" : "medium";
+  }
+
+  // Safety net: the AI sometimes lists a catalogue food as "unknown". Re-check each unknown name against the aliases.
+  if (unknown.length) {
+    const still: string[] = [];
+    for (const u of unknown) {
+      const fb = fallbackParse(u);
+      if (fb.items.length && !fb.unknown.length) {
+        for (const it of fb.items) {
+          const ex = items.find((x) => x.foodId === it.foodId);
+          if (ex) ex.qty = Math.min(20, ex.qty + it.qty); else items.push({ ...it });
+        }
+      } else still.push(u);
+    }
+    unknown = still;
   }
 
   const clarification =

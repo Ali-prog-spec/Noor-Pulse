@@ -32,7 +32,7 @@ export function makeT(locale: Locale): TFn {
 }
 
 const UNIT_UR: Record<string, string> = {
-  piece: "عدد", cup: "پیالی", bowl: "پیالہ", glass: "گلاس", serving: "حصہ", "4 pieces": "4 عدد", "handful (~10)": "مٹھی بھر (~10)",
+  piece: "عدد", cup: "پیالی", bowl: "پیالہ", glass: "گلاس", serving: "حصہ", "4 pieces": "4 عدد", "handful (~10)": "مٹھی بھر (~10)", slice: "سلائس", scoop: "سکوپ", pack: "پیکٹ", "6 pieces": "6 عدد", "handful (~25 g)": "مٹھی بھر (~25 گرام)",
 };
 export const foodLabel = (f: Food | undefined, id: string, locale: Locale) => (f ? (locale === "ur" ? f.urdu : f.name) : id);
 export const unitLabel = (unit: string, locale: Locale) => (locale === "ur" ? UNIT_UR[unit] ?? unit : unit);
