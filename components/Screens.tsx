@@ -38,7 +38,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const k = Math.min(1, 768 / Math.max(img.width, img.height));
         const c = document.createElement("canvas");
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
@@ -75,7 +75,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   async function snap() {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
-    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    const k = Math.min(1, 768 / Math.max(v.videoWidth, v.videoHeight));
     const c = document.createElement("canvas");
     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
@@ -90,6 +90,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
       setPhoto(image);
       const r = await fetch("/api/meal/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, locale }) });
       const j = await r.json();
+      if (r.status === 429 && j.error === "busy") { setErr(t("The AI is busy right now. Please try again in about {n} seconds.", { n: j.wait ?? 20 })); return; }
       if (!r.ok) { setErr(t(j.error ?? "Couldn't read the photo right now. You can type the meal instead.")); return; }
       if (j.notFood) { setErr(t("That doesn't look like food. Try another photo.")); return; }
       setDish(j.dish ?? "");

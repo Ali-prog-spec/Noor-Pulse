@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please choose a JPG, PNG or WebP photo." }, { status: 400 });
   const ur = body?.locale === "ur";
 
-  const catalogue = FOODS.map((f) => `${f.id} = ${f.name} (per ${f.unit}${f.note ? `, ${f.note}` : ""})`).join("\n");
+  const catalogue = FOODS.map((f) => `${f.id}=${f.name} (${f.unit})`).join("\n"); // compact: the free tier allows only ~8k tokens a minute
   const system = `${NOT_A_DOCTOR}
 You look at a photo of a meal (usually Pakistani food) and identify what is on the plate. Use ONLY these food_id values:
 ${catalogue}
@@ -25,7 +25,9 @@ Return strict JSON: {"is_food":boolean,"dish":string,"dish_ur":string,"items":[{
 "dish" = a short natural name for the whole meal, e.g. "daal chawal", "chicken biryani with raita". "dish_ur" = the same in Urdu script.
 "portion" = number of serving units for each item (cups, bowls, pieces) judged from the portion size visible on the plate or bowl; use 0.5 steps and be realistic, not generous. Map to the CLOSEST catalogue item; put a visible food in "unknown" only if nothing fits. "assumptions" = one short sentence on how you judged the quantity (e.g. "plate looks like 1 cup rice and 1 bowl daal"). If the image is not food, set is_food false and items []. Do not include calories.`;
 
-  const ai = (await groqVisionJSON(system, "Identify this meal and estimate the quantities.", image)) as any;
+  const { data, wait } = await groqVisionJSON(system, "Identify this meal and estimate the quantities.", image);
+  if (wait) return NextResponse.json({ error: "busy", wait }, { status: 429, headers: { "Retry-After": String(wait) } });
+  const ai = data as any;
   if (!ai || typeof ai !== "object") return NextResponse.json({ error: "Couldn't read the photo right now. You can type the meal instead." }, { status: 502 });
   if (ai.is_food === false) return NextResponse.json({ notFood: true, items: [], unknown: [], dish: "", assumptions: "", confidence: "low" });
 
