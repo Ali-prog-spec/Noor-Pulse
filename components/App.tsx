@@ -161,7 +161,7 @@ export default function App() {
       const r = await fetch("/api/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(user?.google ? { confirmEmail: secret } : { password: secret }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return j.error ?? "Could not delete account.";
-      setUser(null); setSynced(null); reset(); setScreen("welcome");
+      setUser(null); setSynced(null); reset(); try { sessionStorage.removeItem("noor-screen"); } catch {} setScreen("welcome");
       return null;
     } catch { return "Network error. Please try again."; }
   }
@@ -480,8 +480,8 @@ export default function App() {
             ctx={ctx} user={user} syncing={syncing} openAuth={openAuth}
             onUser={(u) => setUser(u)}
             onLogout={logout}
-            onWipe={async () => { reset(); if (user) await fetch("/api/state", { method: "DELETE" }).catch(() => {}); setScreen("welcome"); }}
-            onDeleted={() => { setUser(null); setSynced(null); reset(); setScreen("welcome"); }}
+            onWipe={async () => { reset(); try { sessionStorage.removeItem("noor-screen"); } catch {} if (user) await fetch("/api/state", { method: "DELETE" }).catch(() => {}); setScreen("welcome"); }}
+            onDeleted={() => { setUser(null); setSynced(null); reset(); try { sessionStorage.removeItem("noor-screen"); } catch {} setScreen("welcome"); }}
           />
         )}
       </main>
