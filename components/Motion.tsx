@@ -88,7 +88,7 @@ export function ScrollFlow({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
-  // One-time reveal: no per-frame work while scrolling.
+  // Reveal every time the card scrolls into view (reset once it is fully off-screen, so the reset is never seen). No per-frame work.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -98,10 +98,8 @@ export function ScrollFlow({
     }
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          el.classList.add("in");
-          io.disconnect();
-        }
+        const last = entries[entries.length - 1];
+        el.classList.toggle("in", last.isIntersecting);
       },
       { rootMargin: "0px 0px -6% 0px", threshold: 0.01 }
     );
