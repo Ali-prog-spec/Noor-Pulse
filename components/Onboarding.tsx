@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { AllergyItem, MealItem, Profile } from "@/lib/types";
+import type { AllergyItem, ConditionItem, MealItem, Profile } from "@/lib/types";
 import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
-import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER } from "@/lib/safety";
+import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER, GROUP_LABELS, STRONG_REVIEW_GROUPS } from "@/lib/safety";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import type { Ctx } from "./store";
 import { Logo, ThemeToggle } from "./ui";
@@ -12,7 +12,7 @@ import { useLocale, useT } from "./LocaleContext";
 
 const DEFAULT: Profile = {
   age: 30, sex: "male", heightCm: 170, weightKg: 70, activity: "light", goal: "maintain", diet: "any",
-  allergies: [], customAllergies: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
+  allergies: [], customAllergies: [], customConditions: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
   mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "", usualFoods: [],
 };
 
@@ -154,6 +154,9 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [allergyBusy, setAllergyBusy] = useState(false);
   const [allergyMsg, setAllergyMsg] = useState("");
   const [est, setEst] = useState<any>(null);
+  const [condText, setCondText] = useState("");
+  const [condBusy, setCondBusy] = useState(false);
+  const [condMsg, setCondMsg] = useState("");
   const [foodText, setFoodText] = useState("");
   const [foodBusy, setFoodBusy] = useState(false);
   const [foodMsg, setFoodMsg] = useState("");
@@ -210,6 +213,39 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   }, [p.customAllergies]);
   const allowFood = (allergyId: string, foodId: string) =>
     setP((o) => ({ ...o, customAllergies: (o.customAllergies ?? []).map((x) => (x.id === allergyId ? { ...x, foods: (x.foods ?? []).filter((f) => f.id !== foodId) } : x)) }));
+
+  async function analyseConditions() {
+    const text = condText.trim();
+    if (!text) return;
+    setCondBusy(true); setCondMsg("");
+    try {
+      const r = await fetch("/api/conditions/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const j = await r.json();
+      if (!r.ok) { setCondMsg(t(j.error ?? "Could not read that. Please try again.")); return; }
+      const found: ConditionItem[] = j.conditions ?? [];
+      if (!found.length) { setCondMsg(t("We couldn't find a health condition in that. Describe the condition or its medical name; please don't list medicines.")); return; }
+      setP((o) => {
+        const cur = o.customConditions ?? [];
+        let conds = o.conditions;
+        const add: ConditionItem[] = [];
+        for (const f of found) {
+          if (cur.some((c) => c.id === f.id)) continue;
+          // Switch on the matching built-in pathway (e.g. BP log, glucose log) when the AI recognises one.
+          if (f.canonical && !conds.includes(f.canonical)) { conds = [...conds, f.canonical]; add.push({ ...f, addedCanonical: true }); }
+          else add.push(f);
+        }
+        return { ...o, conditions: conds, customConditions: [...cur, ...add].slice(0, 10) };
+      });
+      setCondText("");
+      setCondMsg(j.source === "groq" ? t("Added with AI. Please check the cards below.") : t("Added. Please check the cards below."));
+    } catch { setCondMsg(t("Network problem. Please try again.")); }
+    finally { setCondBusy(false); }
+  }
+  const removeCondition = (id: string) =>
+    setP((o) => {
+      const c = (o.customConditions ?? []).find((x) => x.id === id);
+      return { ...o, customConditions: (o.customConditions ?? []).filter((x) => x.id !== id), conditions: c?.addedCanonical && c.canonical ? o.conditions.filter((x) => x !== c.canonical) : o.conditions };
+    });
 
   async function extractAllergies() {
     const text = allergyText.trim();
@@ -536,6 +572,39 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               </button>
             ))}
           </div>
+          <div className="allergy-add">
+            <label htmlFor="cond-text" style={{ marginTop: 16 }}>{t("Something else? Describe it or type its medical name")}</label>
+            <div className="allergy-row">
+              <input id="cond-text" type="text" value={condText} maxLength={300} onChange={(e) => setCondText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); analyseConditions(); } }}
+                placeholder={t("e.g. hypothyroidism, GERD, thyroid ka masla, gout")} />
+              <button type="button" className="gold" disabled={condBusy || !condText.trim()} onClick={analyseConditions}>{condBusy ? t("Reading…") : t("Analyse with AI ✨")}</button>
+            </div>
+            <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
+            {condMsg && <p className="muted" role="status">{condMsg}</p>}
+          </div>
+          {(p.customConditions ?? []).length > 0 && (
+            <div className="allergy-grid">
+              {(p.customConditions ?? []).map((c) => {
+                const strong = STRONG_REVIEW_GROUPS.includes(c.group);
+                const med = c.medicalName && c.medicalName.toLowerCase() !== c.name.toLowerCase() ? c.medicalName : null;
+                return (
+                  <div key={c.id} className={`allergy-card ${strong ? "severe" : ""}`}>
+                    <button type="button" className="allergy-x" aria-label={t("Remove")} onClick={() => removeCondition(c.id)}>✕</button>
+                    <span className="allergy-em" aria-hidden="true">🩺</span>
+                    <b>{locale === "ur" && c.nameUr ? c.nameUr : c.name}</b>
+                    <div className="allergy-meta">
+                      {med && <span className="pill">{med}</span>}
+                      <span className="pill">{t(GROUP_LABELS[c.group] ?? "Other")}</span>
+                    </div>
+                    <span className="muted allergy-kw">{locale === "ur" ? (c.summaryUr ?? t("A health condition you described. Please discuss fasting and eating with your clinician.")) : c.summary}</span>
+                    <span className="muted allergy-kw">👩‍⚕️ {t("Clinician review recommended")}{strong ? " · " + t("General meal ideas only") : ""}</span>
+                    {c.addedCanonical && c.canonical && <span className="pill amber">{t("Enables: {x}", { x: t(CONDITION_LABELS[c.canonical] ?? c.canonical) })}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {p.conditions.includes("diabetes") && (
             <Card3D intensity={5} style={{ marginTop: 14 }}>
               <label style={{ margin: 0 }}>{t("Diabetes type")} <span className="muted">{t("(optional)")}</span></label>
@@ -590,6 +659,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               {p.allergies.map((a) => <span key={a} className="pill">{t(`no ${a}`)}</span>)}
               {(p.customAllergies ?? []).map((a) => <span key={a.id} className="pill">{t("no {x}", { x: locale === "ur" && a.nameUr ? a.nameUr : a.name })}</span>)}
               {p.conditions.map((c) => <span key={c} className="pill">{t(CONDITION_LABELS[c])}</span>)}
+              {(p.customConditions ?? []).filter((c) => !(c.canonical && p.conditions.includes(c.canonical))).map((c) => <span key={c.id} className="pill">{locale === "ur" && c.nameUr ? c.nameUr : c.name}</span>)}
             </p>
             {usual.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>{t("Baseline from your typical day: ~{n} kcal (low confidence).", { n: nutrition(usual).kcal })}</p>}
           </Card3D>

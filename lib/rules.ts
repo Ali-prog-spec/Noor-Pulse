@@ -1,5 +1,5 @@
 import { foodById, Food, FOODS } from "./foods";
-import { STRONG_REVIEW_CONDITIONS } from "./safety";
+import { STRONG_REVIEW_CONDITIONS, STRONG_REVIEW_GROUPS } from "./safety";
 import type { Adjustment, CheckIn, Estimate, MealItem, PlanDay, Profile } from "./types";
 
 const round = (n: number) => Math.round(n);
@@ -38,11 +38,14 @@ export function estimate(p: Profile): Estimate {
   };
 }
 
-export const needsClinicianReview = (p: Pick<Profile, "conditions">) =>
+type CondProfile = Pick<Profile, "conditions"> & { customConditions?: Profile["customConditions"] };
+export const needsClinicianReview = (p: CondProfile) =>
+  (p.customConditions ?? []).length > 0 ||
   p.conditions.some((c) => c === "diabetes" || c === "hypertension" || STRONG_REVIEW_CONDITIONS.includes(c));
 
-export const needsStrongReview = (p: Pick<Profile, "conditions">) =>
-  p.conditions.some((c) => STRONG_REVIEW_CONDITIONS.includes(c));
+export const needsStrongReview = (p: CondProfile) =>
+  p.conditions.some((c) => STRONG_REVIEW_CONDITIONS.includes(c)) ||
+  (p.customConditions ?? []).some((c) => STRONG_REVIEW_GROUPS.includes(c.group));
 
 const TAGS = ["dairy", "gluten", "nuts", "egg"];
 /** Preset allergy chips + categories of free-text allergies → food tags; plus keywords for everything else. */

@@ -9,6 +9,24 @@ export const URGENT_PANEL =
 
 export const STRONG_REVIEW_CONDITIONS = ["kidney", "pregnancy", "cardiac", "frailty", "hospitalization"];
 
+// Condition groups where we avoid condition-specific meal guidance and push a stronger clinician-review route.
+export const STRONG_REVIEW_GROUPS = ["heart", "kidney_liver", "pregnancy", "blood_immune", "eating_disorder"];
+
+export const GROUP_LABELS: Record<string, string> = {
+  metabolic: "Metabolic / hormonal",
+  digestive: "Digestive",
+  heart: "Heart & circulation",
+  kidney_liver: "Kidney / liver",
+  respiratory: "Breathing / lungs",
+  pregnancy: "Pregnancy-related",
+  blood_immune: "Blood / immune",
+  mental: "Mental health",
+  eating_disorder: "Eating-related",
+  neurological: "Nervous system",
+  musculoskeletal: "Bones & joints",
+  other: "Other",
+};
+
 export const CONDITION_LABELS: Record<string, string> = {
   diabetes: "Diabetes",
   hypertension: "High blood pressure",

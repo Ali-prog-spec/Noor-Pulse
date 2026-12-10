@@ -3,7 +3,7 @@ import { foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
-import type { Profile } from "@/lib/types";
+import type { ConditionGroup, Profile } from "@/lib/types";
 
 export async function POST(req: Request) {
   let p: Profile;
@@ -11,6 +11,18 @@ export async function POST(req: Request) {
   const errors = validateProfile(p);
   if (errors.length) return NextResponse.json({ errors }, { status: 400 });
   p = { ...p, conditions: p.conditions ?? [], allergies: p.allergies ?? [] };
+  const GROUPS = ["metabolic", "digestive", "heart", "kidney_liver", "respiratory", "pregnancy", "blood_immune", "mental", "eating_disorder", "neurological", "musculoskeletal", "other"];
+  p.customConditions = (Array.isArray(p.customConditions) ? p.customConditions : []).slice(0, 10).map((c) => ({
+    id: String(c?.id ?? "").slice(0, 60),
+    name: String(c?.name ?? "").slice(0, 80),
+    nameUr: c?.nameUr ? String(c.nameUr).slice(0, 80) : undefined,
+    medicalName: c?.medicalName ? String(c.medicalName).slice(0, 80) : undefined,
+    summary: String(c?.summary ?? "").slice(0, 200),
+    summaryUr: c?.summaryUr ? String(c.summaryUr).slice(0, 240) : undefined,
+    group: (GROUPS.includes(c?.group) ? c.group : "other") as ConditionGroup,
+    canonical: typeof c?.canonical === "string" ? c.canonical.slice(0, 30) : undefined,
+    addedCanonical: !!c?.addedCanonical,
+  }));
   p.customAllergies = (Array.isArray(p.customAllergies) ? p.customAllergies : []).slice(0, 12).map((c) => ({
     id: String(c?.id ?? "").slice(0, 40),
     name: String(c?.name ?? "").slice(0, 60),

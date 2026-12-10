@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { FOODS, foodById } from "@/lib/foods";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
-import { CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
+import { GROUP_LABELS, STRONG_REVIEW_GROUPS, CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
 import type { MealItem, MealLog, Reading } from "@/lib/types";
 import { Bars, LineChart } from "./Charts";
 import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
@@ -136,7 +136,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
 
 export function HealthScreen({ ctx }: { ctx: Ctx }) {
   const { s, update } = ctx;
-  const t = useT();
+  const t = useT(), locale = useLocale();
   const p = s.profile!;
   const has = (c: string) => p.conditions.includes(c);
   const [gv, setGv] = useState(""), [gu, setGu] = useState("mg/dL"), [gc, setGc] = useState("");
@@ -163,6 +163,25 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
             </div>
           ) : (
             <p className="muted">{t("No conditions selected. You can add conditions from “Edit profile”. General education only; this app does not assess fitness to fast.")}</p>
+          )}
+          {(p.customConditions ?? []).length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <b>{t("Other health notes you shared")}</b>
+              <div className="allergy-grid">
+                {(p.customConditions ?? []).map((c) => (
+                  <div key={c.id} className={`allergy-card ${STRONG_REVIEW_GROUPS.includes(c.group) ? "severe" : ""}`}>
+                    <span className="allergy-em" aria-hidden="true">🩺</span>
+                    <b>{locale === "ur" && c.nameUr ? c.nameUr : c.name}</b>
+                    <div className="allergy-meta">
+                      {c.medicalName && c.medicalName.toLowerCase() !== c.name.toLowerCase() && <span className="pill">{c.medicalName}</span>}
+                      <span className="pill">{t(GROUP_LABELS[c.group] ?? "Other")}</span>
+                    </div>
+                    <span className="muted allergy-kw">{locale === "ur" ? (c.summaryUr ?? t("A health condition you described. Please discuss fasting and eating with your clinician.")) : c.summary}</span>
+                    <span className="muted allergy-kw">👩‍⚕️ {t("Discuss fasting and eating with your clinician.")}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
           {review && (
             <>

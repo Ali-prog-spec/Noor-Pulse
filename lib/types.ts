@@ -8,6 +8,20 @@ export type AllergyItem = {
   foods?: { id: string; why?: string }[]; // catalogue foods the AI found to contain this allergen ([] = analysed, none found)
 };
 
+export type ConditionGroup = "metabolic" | "digestive" | "heart" | "kidney_liver" | "respiratory" | "pregnancy" | "blood_immune" | "mental" | "eating_disorder" | "neurological" | "musculoskeletal" | "other";
+
+export type ConditionItem = {
+  id: string;
+  name: string; // plain-language English name
+  nameUr?: string;
+  medicalName?: string; // e.g. "Hypothyroidism"
+  summary: string; // neutral one-line explanation (no treatment advice)
+  summaryUr?: string;
+  group: ConditionGroup;
+  canonical?: string; // maps to a built-in pathway (diabetes, hypertension, ...) when applicable
+  addedCanonical?: boolean; // true if this card switched the built-in condition on
+};
+
 export type Profile = {
   age: number;
   sex: "male" | "female";
@@ -18,6 +32,7 @@ export type Profile = {
   diet: "any" | "vegetarian";
   allergies: string[]; // preset tags: dairy | gluten | nuts | egg
   customAllergies?: AllergyItem[]; // free-text allergies extracted by AI (or local fallback)
+  customConditions?: ConditionItem[]; // free-text conditions analysed by AI
   conditions: string[]; // diabetes | hypertension | low_appetite | kidney | pregnancy | cardiac | frailty | hospitalization
   diabetesType?: "type1" | "type2" | "unsure";
   clinicianStatus: "not_yet" | "discussed";
