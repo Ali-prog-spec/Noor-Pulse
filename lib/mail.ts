@@ -25,8 +25,10 @@ export async function sendResetCode(to: string, code: string): Promise<boolean> 
         text: `Your Noor Pulse password reset code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email; your password has not been changed.`,
       }),
     });
+    if (!res.ok) console.error(`[mail] Resend rejected the reset email: ${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`);
     return res.ok;
-  } catch {
+  } catch (e) {
+    console.error("[mail] Could not reach Resend:", (e as Error)?.message);
     return false;
   }
 }

@@ -185,7 +185,7 @@ export default function AuthScreen({
                   : mode === "signup"
                     ? t("Join Noor Pulse to personalize your 30-day Sehri & Iftar plan.")
                     : !codeSent
-                      ? t("Enter your account email to get a 6-digit reset code.")
+                      ? t("Enter your account email to get a 6-digit reset code. Signed up with Google? Use “Continue with Google” instead; Google accounts have no password to reset.")
                       : t("If an account exists for that email, we've sent a 6-digit code. Enter it and choose a new password.")}
               </p>
             </div>

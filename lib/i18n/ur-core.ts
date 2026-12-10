@@ -201,6 +201,7 @@ const ur: Record<string, string> = {
   "Ask Noor": "نور سے پوچھیں",
   "I'm going out with friends for Sehri and will probably eat nahari": "میں دوستوں کے ساتھ سحری کے لیے باہر جا رہا ہوں اور شاید نہاری کھاؤں گا",
   "Ask Noor: new {meal} options": "نور سے پوچھا: نئے {meal} آپشنز",
+  "Enter your account email to get a 6-digit reset code. Signed up with Google? Use “Continue with Google” instead; Google accounts have no password to reset.": "6 ہندسوں کا ری سیٹ کوڈ حاصل کرنے کے لیے اپنے اکاؤنٹ کی ای میل درج کریں۔ گوگل سے سائن اپ کیا تھا؟ تو “گوگل کے ساتھ جاری رکھیں” استعمال کریں؛ گوگل اکاؤنٹس کا کوئی پاس ورڈ نہیں ہوتا۔",
   "Account not found.": "اکاؤنٹ نہیں ملا۔",
   "Could not reset password.": "پاس ورڈ ری سیٹ نہیں ہو سکا۔",
 
