@@ -12,7 +12,7 @@ export default function PeriodCard({ ctx, today }: { ctx: Ctx; today: boolean })
   const { s } = ctx;
   const t = useT(), locale = useLocale();
   const p = s.profile!;
-  const meals = periodPlan(p);
+  const meals = s.periodMeals?.[s.day] ?? periodPlan(p);
   const past = s.period.filter((d) => d <= s.day).length;
   const label = (i: { foodId: string; qty: number }) => { const f = foodById(i.foodId); return `${i.qty} ${f ? unitLabel(f.unit, locale) : ""} ${foodLabel(f, i.foodId, locale)}`; };
 

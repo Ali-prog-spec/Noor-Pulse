@@ -5,7 +5,7 @@ import { adjText, foodLabel, unitLabel } from "@/lib/i18n";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition, needsClinicianReview } from "@/lib/rules";
 import { CLINICIAN_CHECKPOINT } from "@/lib/safety";
-import { Ring } from "./ui";
+import { MacroArc, MultiRing } from "./ui";
 import { MacroSplitBar } from "./Charts";
 import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
@@ -20,38 +20,6 @@ const PHASES = [
   { id: 3, label: "Refining variety", range: "D15–21", maxDay: 21, tip: "Rotating Pakistani staples to keep meals enjoyable." },
   { id: 4, label: "Keeping it steady", range: "D22–30", maxDay: 30, tip: "Locking in sustainable habits through Eid." },
 ];
-
-const Macro = ({
-  label,
-  v,
-  max,
-  active,
-  onSelect,
-}: {
-  label: string;
-  v: number;
-  max: number;
-  active: boolean;
-  onSelect: () => void;
-}) => {
-  const t = useT();
-  const pct = Math.min(100, Math.round((v / Math.max(1, max)) * 100));
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`macro macro-btn ${active ? "is-hot" : ""}`}
-    >
-      <div className="top">
-        <span>{label}</span>
-        <span>
-          {t("{v} / {max} g", { v, max })} <em className="macro-pct">{pct}%</em>
-        </span>
-      </div>
-      <div className="tr"><div style={{ width: `${pct}%` }} /></div>
-    </button>
-  );
-};
 
 export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const { s, update, go } = ctx;
@@ -176,30 +144,45 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           </div>
 
           <div className="hero-body-grid" style={{ position: "relative" }}>
-            <div className="ringwrap" style={{ marginTop: 0 }}>
-              <Ring pct={pct}>
-                <b>{tot.kcal}</b>
-                <span>{t("of ~{n} kcal", { n: est.target })}</span>
-              </Ring>
-              <div className="macros">
-                <Macro
+            <div className="hero-gauges">
+              <div className="ring-col">
+                <MultiRing
+                  calPct={pct}
+                  proPct={Math.round((tot.protein / Math.max(1, est.proteinHigh)) * 100)}
+                  hydPct={Math.round((hydDone / Math.max(1, SLOTS.length)) * 100)}
+                >
+                  <b>{tot.kcal}</b>
+                  <span>{t("of ~{n} kcal", { n: est.target })}</span>
+                </MultiRing>
+                <div className="ring-legend">
+                  <span><i style={{ background: "#ff9e1b" }} />{t("Cal")}</span>
+                  <span><i style={{ background: "#ffe6b8" }} />{t("Pro")}</span>
+                  <span><i style={{ background: "#60c5ff" }} />{t("Water")}</span>
+                </div>
+              </div>
+
+              <div className="macro-arcs">
+                <MacroArc
                   label={t("Protein")}
                   v={tot.protein}
                   max={est.proteinHigh}
+                  color="#ff9e1b"
                   active={focusMacro === "protein"}
                   onSelect={() => setFocusMacro(focusMacro === "protein" ? null : "protein")}
                 />
-                <Macro
+                <MacroArc
                   label={t("Carbs")}
                   v={tot.carbs}
                   max={Math.round((est.target * 0.5) / 4)}
+                  color="#ffe6b8"
                   active={focusMacro === "carbs"}
                   onSelect={() => setFocusMacro(focusMacro === "carbs" ? null : "carbs")}
                 />
-                <Macro
+                <MacroArc
                   label={t("Fat")}
                   v={tot.fat}
                   max={Math.round((est.target * 0.3) / 9)}
+                  color="#f5820d"
                   active={focusMacro === "fat"}
                   onSelect={() => setFocusMacro(focusMacro === "fat" ? null : "fat")}
                 />

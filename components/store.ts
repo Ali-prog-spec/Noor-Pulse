@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { TFn } from "@/lib/i18n";
+import type { PeriodMeals } from "@/lib/period";
 import type { CheckIn, Estimate, MealLog, PlanDay, Profile, Reading } from "@/lib/types";
 
 export type State = {
@@ -18,9 +19,10 @@ export type State = {
   city: string; // for Sehri / Iftar times
   notify: boolean; // hydration reminders on
   period: number[]; // Ramadan days marked as period days (private, women only)
+  periodMeals: Record<number, PeriodMeals>; // per-day period meals the user changed through Ask Noor
 };
 
-export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [] };
+export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [], periodMeals: {} };
 const KEY = "ramadan-sync-v1";
 
 export function useStore() {

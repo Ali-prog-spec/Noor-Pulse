@@ -2031,3 +2031,97 @@ button.hero-stat:hover:not(:disabled) {
 /* Period tracker */
 .cal .period-day.on { background: #d96a8a; color: #fff; border-color: #d96a8a; }
 .cal .period-day:hover { filter: brightness(1.06); }
+
+
+/* Concentric Multi-Ring & Radial Macro Arcs */
+.hero-gauges {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.ring-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.ring-legend {
+  display: flex;
+  gap: 10px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(255, 240, 220, 0.72);
+}
+.ring-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ring-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.macro-arcs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(84px, 1fr));
+  gap: 10px;
+}
+.macro-arc {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 224, 178, 0.12);
+  border-radius: 18px;
+  padding: 12px 8px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fffaf2;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.macro-arc:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: none;
+  background: rgba(255, 158, 27, 0.12);
+  border-color: rgba(255, 195, 110, 0.34);
+}
+.macro-arc.is-hot {
+  background: rgba(245, 130, 13, 0.18);
+  border-color: rgba(255, 195, 110, 0.45);
+}
+.ma-ring {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+.ma-pct {
+  position: absolute;
+  font-family: "Fraunces", serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffe6b8;
+}
+.ma-lbl {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.ma-val {
+  font-size: 0.7rem;
+  color: rgba(255, 240, 220, 0.65);
+}
+@media (max-width: 520px) {
+  .hero-gauges {
+    justify-content: center;
+  }
+  .macro-arcs {
+    width: 100%;
+  }
+}

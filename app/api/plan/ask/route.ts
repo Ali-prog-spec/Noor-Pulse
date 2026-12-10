@@ -20,9 +20,13 @@ export async function POST(req: Request) {
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
   if (!text) return NextResponse.json({ error: "Tell Noor what you'd like to change." }, { status: 400 });
   const ur = body?.locale === "ur";
-  const days: AskDay[] = (Array.isArray(body?.days) ? body.days : []).slice(0, 30).map((d: any) => ({
-    day: Math.min(30, Math.max(1, Number(d?.day) || 1)), sehri: cleanOptions(d?.sehri), iftar: cleanOptions(d?.iftar),
-  })).filter((d: AskDay) => d.sehri.length && d.iftar.length);
+  const days: AskDay[] = (Array.isArray(body?.days) ? body.days : []).slice(0, 30).map((d: any) => {
+    const per = d?.isPeriod && d?.period && typeof d.period === "object";
+    return {
+      day: Math.min(30, Math.max(1, Number(d?.day) || 1)), sehri: cleanOptions(d?.sehri), iftar: cleanOptions(d?.iftar),
+      ...(per ? { isPeriod: true, period: { breakfast: cleanOptions(d.period.breakfast), lunch: cleanOptions(d.period.lunch), dinner: cleanOptions(d.period.dinner), snack: cleanOptions(d.period.snack) } } : {}),
+    } as AskDay;
+  }).filter((d: AskDay) => d.sehri.length && d.iftar.length);
   if (!days.length) return NextResponse.json({ error: "No plan to change." }, { status: 400 });
 
   // Only the restrictions that decide what is allowed: never name or email.
@@ -44,13 +48,24 @@ export async function POST(req: Request) {
   const system = `${NOT_A_DOCTOR}
 You are "Noor", a friendly Ramadan meal-planning helper. The user asks to change their plan (e.g. "no egg today", "biryani instead of daal at Iftar", "something lighter"). Propose a change using ONLY these food ids:
 ${FOODS.map((f) => `${f.id} = ${f.name} [${f.tags.join(",")}]`).join("\n")}
-Today's plan:
+${today.isPeriod
+    ? `Today (day ${today.day}) is one of the user's PERIOD DAYS: they eat regular daytime meals instead of Sehri/Iftar. Today's meals:
+Breakfast:
+${fmt(today.period!.breakfast)}
+Lunch:
+${fmt(today.period!.lunch)}
+Dinner:
+${fmt(today.period!.dinner)}
+Snack:
+${fmt(today.period!.snack)}`
+    : `Today's plan (day ${today.day}):
 Sehri:
 ${fmt(today.sehri)}
 Iftar:
-${fmt(today.iftar)}
+${fmt(today.iftar)}`}
+${days.some((d) => d.isPeriod) ? `Period days (day numbers, including today if listed): ${days.filter((d) => d.isPeriod).map((d) => d.day).join(", ")}. On those days the meals are breakfast/lunch/dinner/snack. Never tell the user whether they should fast or not; that is their own decision. For period-related questions (cramps, tiredness, cravings, heavy bleeding) suggest gentle iron-rich foods paired with vitamin C, warm drinks and regular meals, and for severe symptoms suggest seeing a doctor.` : ""}
 User avoids: ${[...al.tags, ...al.keywords].join(", ") || "nothing"}; diet: ${profile.diet}.
-Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}],"replace":[[{"food_id":string,"portion":number}]]}.
+Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"breakfast"|"lunch"|"dinner"|"snack"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}],"replace":[[{"food_id":string,"portion":number}]]}.
 SITUATION REPLANS: if the user says where/what they will actually eat at a meal (going out with friends, a dawat, eating nahari at Sehri...), set "meal" to that single meal and return "replace" = 2 complete meal options: option 1 = what they plan to eat, built from catalogue foods (e.g. nahari + naan/kulcha + a drink), option 2 = a sensible lighter or alternative choice for the same occasion. Keep each option a realistic whole meal. Use empty remove/add in that case. In "reply" mention one practical tip for the rest of the day (e.g. a lighter Iftar or drinking water), without medical advice.
 "remove" lists every catalogue id the user no longer wants (e.g. "egg" -> egg_boiled and omelette). "add" lists replacements (suggest sensible, similar-protein Pakistani options if the user gave none). scope is "rest" only if they say always/every day/from now on. If it is only a question or nothing should change, return empty remove and add. Never give medical advice or dosing; if they mention a health problem, suggest speaking to their clinician. "reply" is 1-2 short friendly sentences${ur ? ", written in natural Urdu (Urdu script)" : ""}.`;
 
@@ -65,7 +80,7 @@ SITUATION REPLANS: if the user says where/what they will actually eat at a meal 
         foodById(a?.food_id) ? [{ foodId: a.food_id as string, qty: Number.isFinite(Number(a?.portion)) && Number(a.portion) > 0 ? Math.min(6, Number(a.portion)) : 1 }] : [])).filter((o: MealItem[]) => o.length);
     const r = sanitizeAI(ai.reply, 300);
     if (r) {
-      change = { meal: ["sehri", "iftar", "both"].includes(ai.meal) ? ai.meal : "both", scope: ai.scope === "rest" ? "rest" : "today", remove, add, replace: replace.length ? replace : undefined };
+      change = { meal: ["sehri", "iftar", "breakfast", "lunch", "dinner", "snack", "both"].includes(ai.meal) ? ai.meal : "both", scope: ai.scope === "rest" ? "rest" : "today", remove, add, replace: replace.length ? replace : undefined };
       reply = r;
       source = "groq";
     }

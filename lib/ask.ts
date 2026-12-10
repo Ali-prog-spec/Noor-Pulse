@@ -1,11 +1,14 @@
 import { FOODS, foodById } from "./foods";
 import { fallbackParse } from "./parse";
 import { allowedFood, nutrition } from "./rules";
+import type { PeriodMeals } from "./period";
 import type { MealItem, Profile } from "./types";
 
 export type Meal = "sehri" | "iftar";
-export type AskDay = { day: number; sehri: MealItem[][]; iftar: MealItem[][] };
-export type AskChange = { meal: "sehri" | "iftar" | "both"; remove: string[]; add: MealItem[]; scope: "today" | "rest"; replace?: MealItem[][] };
+export type AskMeal = "sehri" | "iftar" | "breakfast" | "lunch" | "dinner" | "snack" | "both";
+// On a period day the user eats regular meals (breakfast/lunch/dinner/snack) instead of Sehri/Iftar.
+export type AskDay = { day: number; sehri: MealItem[][]; iftar: MealItem[][]; isPeriod?: boolean; period?: PeriodMeals };
+export type AskChange = { meal: AskMeal; remove: string[]; add: MealItem[]; scope: "today" | "rest"; replace?: MealItem[][] };
 export type AskResult = {
   reply: string;
   change: AskChange;
@@ -15,6 +18,16 @@ export type AskResult = {
 };
 
 const BASE = new Set(["dates", "water", "lemon_water"]);
+const PERIOD_SLOTS = ["breakfast", "lunch", "dinner", "snack"] as const;
+type Slot = Meal | (typeof PERIOD_SLOTS)[number];
+
+/** Which meal slots of a given day a request touches (Sehri/Iftar on normal days, regular meals on period days). */
+export function targetSlots(meal: AskMeal, isPeriod: boolean): Slot[] {
+  if (meal === "both") return isPeriod ? [...PERIOD_SLOTS] : ["sehri", "iftar"];
+  if (meal === "sehri" || meal === "breakfast") return [isPeriod ? "breakfast" : "sehri"];
+  if (meal === "iftar" || meal === "dinner") return [isPeriod ? "dinner" : "iftar"];
+  return isPeriod ? [meal] : []; // lunch / snack exist only on period days
+}
 
 /** Deterministic: the AI only proposes food ids; this applies them to the plan. */
 export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: AskDay[]; skipped: AskResult["skipped"] } {
@@ -42,17 +55,19 @@ export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: 
     }
   }
   const rm = new Set(ch.remove.filter((id) => foodById(id)));
-  const meals: Meal[] = ch.meal === "both" ? ["sehri", "iftar"] : [ch.meal];
   const target = ch.scope === "rest" ? days : days.slice(0, 1);
 
   const out = target.map((d) => {
-    const nd: AskDay = { day: d.day, sehri: d.sehri, iftar: d.iftar };
+    const nd: AskDay = { ...d };
+    const slots = targetSlots(ch.meal, !!d.isPeriod);
+    const get = (k: Slot): MealItem[][] => (d.isPeriod ? d.period?.[k as keyof PeriodMeals] ?? [] : d[k as Meal]);
+    const put = (k: Slot, v: MealItem[][]) => { if (d.isPeriod) nd.period = { ...(nd.period as PeriodMeals), [k]: v }; else nd[k as Meal] = v; };
     if (replace.length && ch.meal !== "both") {
-      nd[ch.meal] = replace;
+      if (slots[0]) put(slots[0], replace);
       return nd;
     }
-    for (const m of meals) {
-      nd[m] = d[m].map((opt) => {
+    for (const m of slots) {
+      put(m, get(m).map((opt) => {
         const removed = opt.filter((i) => rm.has(i.foodId));
         let kept = opt.filter((i) => !rm.has(i.foodId));
         const removedKcal = nutrition(removed).kcal;
@@ -81,7 +96,7 @@ export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: 
           else kept = [...kept, a];
         }
         return kept;
-      });
+      }));
     }
     return nd;
   });
@@ -94,7 +109,7 @@ const SPLIT = /\b(?:instead of|rather than|in place of|ke bajaye|ki jagah)\b/;
 /** Local fallback when Groq is unavailable: handles "no X", "skip X", "X instead of Y". */
 export function fallbackAsk(text: string): { change: AskChange; reply: string } {
   const lower = text.toLowerCase();
-  const meal: AskChange["meal"] = /\b(sehri|suhoor|sahar|saher)\b/.test(lower) ? "sehri" : /\b(iftar|iftari)\b/.test(lower) ? "iftar" : "both";
+  const meal: AskChange["meal"] = /\b(sehri|suhoor|sahar|saher)\b/.test(lower) ? "sehri" : /\b(iftar|iftari)\b/.test(lower) ? "iftar" : /\b(breakfast|nashta)\b/.test(lower) ? "breakfast" : /\b(lunch)\b/.test(lower) ? "lunch" : /\b(dinner)\b/.test(lower) ? "dinner" : /\b(snack)\b/.test(lower) ? "snack" : "both";
   const scope: AskChange["scope"] = /\b(every|all|rest|from now|always|daily|each|forever|hamesha|roz)\b/.test(lower) ? "rest" : "today";
   let remove: string[] = [], add: MealItem[] = [];
   const parts = lower.split(SPLIT);
