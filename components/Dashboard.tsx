@@ -11,7 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
-import { verseFor } from "@/lib/verses";
+import { VERSES } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 
@@ -28,6 +28,16 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const t = useT(), locale = useLocale();
   const [focusMacro, setFocusMacro] = useState<string | null>(null);
   const [previewPhase, setPreviewPhase] = useState<number | null>(null);
+  // A different verse on every load (never the same one twice in a row).
+  const [verseIdx] = useState(() => {
+    let i = Math.floor(Math.random() * VERSES.length);
+    try {
+      const last = Number(sessionStorage.getItem("noor-verse"));
+      if (i === last) i = (i + 1 + Math.floor(Math.random() * (VERSES.length - 1))) % VERSES.length;
+      sessionStorage.setItem("noor-verse", String(i));
+    } catch {}
+    return i;
+  });
   const dayRibbonRef = useRef<HTMLDivElement | null>(null);
   const p = s.profile!, est = s.estimate!;
   const plan = s.plan[s.day - 1];
@@ -195,7 +205,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           <div className="hero-note" style={{ position: "relative" }}>
             <span className="hn-tag">✦ {previewPhase !== null ? t(shownPhase.label) : "Noor Pulse"}</span>
             <p className={previewPhase === null ? "hero-verse" : undefined} style={{ margin: 0 }}>
-              {previewPhase !== null ? t(shownPhase.tip) : verseFor(s.day)[locale === "ur" ? "ur" : "en"]}
+              {previewPhase !== null ? t(shownPhase.tip) : VERSES[verseIdx][locale === "ur" ? "ur" : "en"]}
             </p>
           </div>
         </Card3D>

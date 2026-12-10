@@ -14,7 +14,7 @@ import { isoDate, ramadanDay, startForDay } from "@/lib/ramadan";
 import { myPeriodDays } from "@/lib/period";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
-import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
+import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
 
 const NAV = ["home", "ask", "log", "checkin", "health", "progress", "settings"] as const;
 
@@ -149,6 +149,7 @@ export default function App() {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    try { sessionStorage.removeItem("noor-screen"); } catch {}
     setUser(null); setSynced(null);
     reset(); // don't leave a signed-out user's health data in this browser
     setScreen("welcome");
@@ -237,6 +238,21 @@ export default function App() {
     document.addEventListener("visibilitychange", vis);
     return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
   }, [ready, s.profile, s.startDate, s.day, update]);
+
+  // Stay on the same page after a refresh (remembered for this browser tab).
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!ready || restored.current) return;
+    restored.current = true;
+    try {
+      const saved = sessionStorage.getItem("noor-screen");
+      if (saved && (NAV as readonly string[]).includes(saved) && s.profile && s.plan.length) setScreen((sc) => (sc === "welcome" ? saved : sc));
+    } catch {}
+  }, [ready, s.profile, s.plan.length]);
+  useEffect(() => {
+    if (!ready || !restored.current) return;
+    try { if ((NAV as readonly string[]).includes(screen)) sessionStorage.setItem("noor-screen", screen); } catch {}
+  }, [screen, ready]);
 
   useReminders(s.notify, s.city, t, { start: s.startDate, period: myPeriodDays(s) });
 
@@ -337,44 +353,71 @@ export default function App() {
               </Card3D>
             </ScrollFlow>
 
-            <div className="feat" style={{ marginBottom: 16 }}>
-              <ScrollFlow delay={40}>
-                <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
-                  <span className="feat-em">🗓️</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("01 · ADAPTIVE")}</span>
-                  <h3>{t("30-day living plan")}</h3>
-                  <p className="muted">{t("Deterministic rules, never random AI. Every portion shift explains why.")}</p>
-                </Card3D>
-              </ScrollFlow>
-              <ScrollFlow delay={90}>
-                <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
-                  <span className="feat-em">🍛</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("02 · NATURAL")}</span>
-                  <h3>{t("Log in plain words")}</h3>
-                  <p className="muted">{t("“2 rotis, daal and dahi” — Groq understands, verified catalogue counts.")}</p>
-                </Card3D>
-              </ScrollFlow>
-              <ScrollFlow delay={140}>
-                <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
-                  <span className="feat-em">🩺</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("03 · CLINICAL")}</span>
-                  <h3>{t("Safety first")}</h3>
-                  <p className="muted">{t("Diabetes & BP support that routes medical decisions to your clinician.")}</p>
-                </Card3D>
-              </ScrollFlow>
+            <ScrollFlow>
+              <div className="land-stats">
+                {([
+                  ["30", "days, one rhythm"],
+                  ["88+", "Pakistani foods"],
+                  ["2", "languages · EN / اردو"],
+                  ["0", "medical claims"],
+                ] as const).map(([n, l]) => (
+                  <div key={l} className="land-stat"><b>{n}</b><span>{t(l)}</span></div>
+                ))}
+              </div>
+            </ScrollFlow>
+
+            <ScrollFlow><h2 className="land-h">{t("Everything a calmer Ramadan needs")}</h2></ScrollFlow>
+            <div className="feat land-feat">
+              {([
+                ["🗓️", "ADAPTIVE", "30-day living plan", "Deterministic rules, never random AI. Every portion shift explains why."],
+                ["🍛", "NATURAL", "Log in plain words", "“2 rotis, daal and dahi” — Groq understands, verified catalogue counts."],
+                ["📸", "PHOTO", "Snap your plate", "Take a photo of your meal and get the dish, portion and macros in seconds."],
+                ["💬", "ASK NOOR", "Replan in a sentence", "“Going out, eating nahari” — your plan changes, and you review it first."],
+                ["🌸", "HER HEALTH", "Period-aware plans", "Iron-rich meals on period days, only for women, always private."],
+                ["🩺", "CLINICAL", "Safety first", "Diabetes & BP support that routes medical decisions to your clinician."],
+              ] as const).map(([em, tag, title, body], i) => (
+                <ScrollFlow key={tag} delay={30 + i * 40}>
+                  <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
+                    <span className="feat-em">{em}</span>
+                    <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t(tag)}</span>
+                    <h3>{t(title)}</h3>
+                    <p className="muted">{t(body)}</p>
+                  </Card3D>
+                </ScrollFlow>
+              ))}
             </div>
 
-            <ExpandTool
-              eyebrow={t("HOW NOOR PULSE WORKS")}
-              title={t("Tap to inspect the 5-step rhythm")}
-              defaultOpen={false}
-            >
-              <div className="opt-line"><b>{t("1. Mindful Onboarding")}</b> — {t("Set your goal, activity, allergies, and any health checkpoints in under 2 minutes.")}</div>
-              <div className="opt-line"><b>{t("2. 30-Day Sehri & Iftar")}</b> — {t("Receive balanced Pakistani meal options with clear kcal & protein estimates.")}</div>
-              <div className="opt-line"><b>{t("3. Natural Meal Logging")}</b> — {t("Type what you ate in everyday words; review and confirm portions.")}</div>
-              <div className="opt-line"><b>{t("4. Evening Check-in")}</b> — {t("Rate energy, appetite, sleep, and hydration in 20 seconds.")}</div>
-              <div className="opt-line"><b>{t("5. Transparent Adaptation")}</b> — {t("Tomorrow's portions gently adjust with a clear “Why am I seeing this?” note.")}</div>
-            </ExpandTool>
+            <ScrollFlow>
+              <h2 className="land-h">{t("How Noor Pulse works")}</h2>
+              <ol className="land-steps">
+                {([
+                  ["Mindful Onboarding", "Set your goal, activity, allergies, and any health checkpoints in under 2 minutes."],
+                  ["30-Day Sehri & Iftar", "Receive balanced Pakistani meal options with clear kcal & protein estimates."],
+                  ["Natural Meal Logging", "Type what you ate in everyday words; review and confirm portions."],
+                  ["Evening Check-in", "Rate energy, appetite, sleep, and hydration in 20 seconds."],
+                  ["Transparent Adaptation", "Tomorrow's portions gently adjust with a clear “Why am I seeing this?” note."],
+                ] as const).map(([h, d], i) => (
+                  <li key={h}>
+                    <span className="land-n">{i + 1}</span>
+                    <div><b>{t(h)}</b><p className="muted">{t(d)}</p></div>
+                  </li>
+                ))}
+              </ol>
+            </ScrollFlow>
+
+            <ScrollFlow>
+              <div className="land-trust">
+                <div><span className="micro-label">{t("RULES DECIDE")}</span><p>{t("Portions, safety limits and plan changes come from transparent rules you can inspect.")}</p></div>
+                <div><span className="micro-label">{t("AI EXPLAINS")}</span><p>{t("Groq only understands your words and photos, and rewords advice. It never prescribes.")}</p></div>
+                <div><span className="micro-label">{t("YOU STAY IN CONTROL")}</span><p>{t("Every AI suggestion is shown for review before it touches your plan.")}</p></div>
+              </div>
+              <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
+                <button className="cta-editorial" onClick={startJourney}>
+                  <span className="cta-circle" aria-hidden="true">→</span>
+                  <span className="cta-text">{user ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
+                </button>
+              </div>
+            </ScrollFlow>
 
             <ScrollFlow>
               <div className="warn">{t(DISCLAIMER)}</div>
