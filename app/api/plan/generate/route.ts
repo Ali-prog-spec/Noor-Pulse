@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
+import { sanitizeAI } from "@/lib/safety";
+import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
+import type { Profile } from "@/lib/types";
+
+export async function POST(req: Request) {
+  let p: Profile;
+  try { p = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  const errors = validateProfile(p);
+  if (errors.length) return NextResponse.json({ errors }, { status: 400 });
+  p = { ...p, conditions: p.conditions ?? [], allergies: p.allergies ?? [] };
+
+  const est = estimate(p);
+  const plan = generatePlan(p);
+
+  // Only coarse, non-identifying signals go to the LLM (no full health profile).
+  const system = `${NOT_A_DOCTOR} Write ONE short, warm paragraph (max 45 words) introducing a person's 30-day Ramadan Sync routine. Mention Sehri/Iftar balance and local Pakistani foods. No medical advice. Return JSON {"summary": string}.`;
+  const ai = (await groqJSON(system, `Goal: ${p.goal}. Diet: ${p.diet}. Meals per day usually: ${p.mealsPerDay}. Sleep: ${p.sleepHours}h.`)) as any;
+  const summary =
+    sanitizeAI(ai?.summary, 320) ??
+    "Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.";
+
+  return NextResponse.json({ estimate: est, plan, summary, clinicianCheckpoint: needsClinicianReview(p), aiSource: ai?.summary ? "groq" : "fallback" });
+}

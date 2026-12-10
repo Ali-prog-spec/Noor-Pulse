@@ -1,0 +1,71 @@
+import { NextResponse } from "next/server";
+import { FOODS, foodById } from "@/lib/foods";
+import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
+import { fallbackParse } from "@/lib/parse";
+import { allergyHits, nutrition } from "@/lib/rules";
+import type { MealItem } from "@/lib/types";
+
+export async function POST(req: Request) {
+  let body: any;
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 400) : "";
+  const allergies: string[] = Array.isArray(body?.allergies) ? body.allergies.filter((a: unknown) => typeof a === "string").slice(0, 10) : [];
+  if (!text) return NextResponse.json({ error: "Please describe your meal." }, { status: 400 });
+
+  const catalogue = FOODS.map((f) => `${f.id} = ${f.name} (per ${f.unit})`).join("\n");
+  const system = `${NOT_A_DOCTOR}
+Use ONLY these food_id values:
+${catalogue}
+Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":number}],"unknown":[string],"assumptions":string,"confidence":"low"|"medium"|"high","clarification_question":string|null}.
+"portion" is the number of serving units. Put foods you cannot map in "unknown". Do not include calories.`;
+
+  let items: MealItem[] = [];
+  let unknown: string[] = [];
+  let assumptions = "";
+  let confidence: "low" | "medium" | "high" = "medium";
+  let source: "groq" | "fallback" = "fallback";
+
+  const ai = (await groqJSON(system, `Meal: ${text}`)) as any;
+  if (ai && Array.isArray(ai.items)) {
+    const valid: MealItem[] = [];
+    for (const it of ai.items.slice(0, 15)) {
+      const portion = Number(it?.portion);
+      if (typeof it?.food_id === "string" && foodById(it.food_id) && Number.isFinite(portion) && portion > 0 && portion <= 20) {
+        const ex = valid.find((v) => v.foodId === it.food_id);
+        if (ex) ex.qty += portion; else valid.push({ foodId: it.food_id, qty: portion });
+      } else if (typeof it?.food_id === "string") unknown.push(String(it.food_id).slice(0, 40));
+    }
+    if (valid.length) {
+      items = valid;
+      source = "groq";
+      if (Array.isArray(ai.unknown)) unknown.push(...ai.unknown.filter((u: unknown) => typeof u === "string").map((u: string) => u.slice(0, 40)));
+      assumptions = typeof ai.assumptions === "string" ? ai.assumptions.slice(0, 200) : "";
+      if (["low", "medium", "high"].includes(ai.confidence)) confidence = ai.confidence;
+    }
+  }
+  if (source === "fallback") {
+    const fb = fallbackParse(text);
+    items = fb.items;
+    unknown = fb.unknown;
+    assumptions = "Matched against the local catalogue; assuming 1 serving where no quantity was given.";
+    confidence = unknown.length || !items.length ? "low" : "medium";
+  }
+
+  const clarification =
+    !items.length
+      ? "We couldn't recognise those foods. Please add items manually from the catalogue."
+      : unknown.length
+        ? `We couldn't find: ${Array.from(new Set(unknown)).join(", ")}. Please pick the closest food or skip it.`
+        : null;
+
+  return NextResponse.json({
+    items,
+    nutrition: nutrition(items),
+    unknown: Array.from(new Set(unknown)),
+    assumptions,
+    confidence: clarification ? "low" : confidence,
+    clarification,
+    allergyWarnings: allergyHits(items, allergies),
+    source,
+  });
+}
