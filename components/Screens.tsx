@@ -57,6 +57,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   const [cam, setCam] = useState(false);
   const [camErr, setCamErr] = useState("");
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const stopCam = () => { streamRef.current?.getTracks().forEach((tr) => tr.stop()); streamRef.current = null; setCam(false); };
   useEffect(() => () => { streamRef.current?.getTracks().forEach((tr) => tr.stop()); }, []);
@@ -135,11 +136,9 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("2 rotis, one bowl daal and dahi at Sehri")} />
           <div className="row" style={{ marginTop: 12 }}>
             <button className="gold" disabled={busy || !text.trim()} onClick={parse}>{busy ? t("Understanding…") : t("Understand meal")}</button>
-            <button type="button" className="ghost photo-btn" disabled={busy} onClick={openCam}>📷 {t("Take a photo")}</button>
-            <label className="ghost photo-btn" aria-busy={busy}>
-              🖼️ {t("Choose from device")}
-              <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-            </label>
+            <button type="button" className="ghost" disabled={busy} onClick={openCam}>📷 {t("Take a photo")}</button>
+            <button type="button" className="ghost" disabled={busy} onClick={() => fileRef.current?.click()}>🖼️ {t("Choose from device")}</button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             <button className="ghost" onClick={() => { setItems([]); setInfo({ confidence: "low", assumptions: "", clarification: null, source: "manual" }); }}>{t("Enter manually")}</button>
           </div>
           <p className="muted" style={{ fontSize: "0.8rem", margin: "8px 0 0" }}>{t("Photos are sent to the AI only to identify the food and are not saved.")}</p>

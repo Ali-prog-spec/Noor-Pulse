@@ -1598,7 +1598,6 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 @media (max-width: 520px) { .topbar-user.user-menu-btn { display: inline-flex; } }
 
 /* Photo logging */
-.photo-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line); font-weight: 600; }
 .photo-result { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
 .photo-result img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); flex: none; }
 
