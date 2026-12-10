@@ -2142,3 +2142,15 @@ button.hero-stat:hover:not(:disabled) {
   box-shadow: 0 0 calc(2px + 9px * var(--glow)) calc(0.5px + 2px * var(--glow)) rgba(255, 214, 140, calc(0.15 + 0.85 * var(--glow)));
 }
 @media (max-width: 640px) { .noor-scroller-notch { display: block; width: 4px; height: 4px; } }
+
+/* No visible bar at all: the track and thumb are invisible (still draggable); only the light is drawn. */
+.noor-scroller-track, [data-theme="dark"] .noor-scroller-track { background: transparent !important; border-color: transparent !important; }
+.noor-scroller-thumb, .noor-scroller-thumb:hover, .noor-scroller.is-dragging .noor-scroller-thumb {
+  background: transparent !important; box-shadow: none !important; filter: none !important;
+}
+.noor-scroller.is-visible, .noor-scroller.is-visible:hover, .noor-scroller.is-visible.is-active, .noor-scroller.is-visible.is-dragging { opacity: 1; }
+.noor-scroller-notch, .noor-scroller-notch {
+  display: block !important; width: 4px; height: 22px; border-radius: 99px;
+  background: rgba(255, 226, 170, calc(0.4 + 0.6 * var(--glow)));
+  box-shadow: 0 0 calc(3px + 12px * var(--glow)) calc(1px + 2px * var(--glow)) rgba(255, 170, 50, calc(0.25 + 0.7 * var(--glow)));
+}
