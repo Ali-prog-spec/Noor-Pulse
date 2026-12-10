@@ -1560,11 +1560,11 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
    Only opacity + transform animate, so it runs on the compositor and fast scrolling can't make it lag. */
 .topbar-slot > .topbar-app {
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: rgba(255, 253, 249, 0.95);
+  background: #fffdf9;
   transition: opacity .32s ease, transform .5s cubic-bezier(.32,.72,0,1), visibility 0s linear .5s;
   will-change: transform, opacity;
 }
-[data-theme="dark"] .topbar-slot > .topbar-app { background: rgba(24, 18, 32, 0.96); }
+[data-theme="dark"] .topbar-slot > .topbar-app { background: #18121f; }
 .topbar-slot .bar-wide { opacity: 1; visibility: visible; transform: translate3d(0,0,0); transition-delay: 0s; }
 .topbar-slot .bar-compact {
   padding: 6px 12px; border-radius: 99px; gap: 8px; box-shadow: 0 12px 32px rgba(22,17,29,.14);
