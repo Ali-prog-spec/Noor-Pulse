@@ -26,6 +26,12 @@ function open(): Database.Database {
       state TEXT NOT NULL,
       updated_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS password_resets (
+      email TEXT PRIMARY KEY COLLATE NOCASE,
+      code_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0
+    );
   `);
   migrateLegacyUsers(db);
   return db;

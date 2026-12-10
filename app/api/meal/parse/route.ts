@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
 import { fallbackParse } from "@/lib/parse";
@@ -6,6 +7,8 @@ import { allergyHits, nutrition } from "@/lib/rules";
 import type { MealItem } from "@/lib/types";
 
 export async function POST(req: Request) {
+  const limited = aiLimit(req);
+  if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 400) : "";

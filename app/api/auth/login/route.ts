@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { findUserByEmail, SESSION_COOKIE, signSession, verifyPassword } from "@/lib/auth";
+import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
+
+// Verified against when the email is unknown, so response time doesn't reveal whether an account exists.
+const DUMMY_HASH = "00000000000000000000000000000000:" + "0".repeat(128);
 
 export async function POST(req: Request) {
   try {
@@ -11,8 +15,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     }
 
+    const ip = rateLimit(`login-ip:${clientIp(req)}`, 30, 15 * 60_000);
+    const em = rateLimit(`login:${clientIp(req)}:${email.toLowerCase()}`, 8, 15 * 60_000);
+    if (!ip.ok || !em.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter));
+
     const stored = findUserByEmail(email);
-    if (!stored || !verifyPassword(password, stored.passwordHash)) {
+    const valid = stored ? !stored.passwordHash.startsWith("google:") && verifyPassword(password, stored.passwordHash) : (verifyPassword(password, DUMMY_HASH), false);
+    if (!stored || !valid) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 

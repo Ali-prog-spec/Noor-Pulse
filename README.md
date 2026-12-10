@@ -33,3 +33,13 @@ Without a key the app still works: meal parsing falls back to a local catalogue 
 
 ## Safety
 Wellness and education tool only. It never decides fitness to fast, never gives medication advice, and routes diabetes/hypertension/other conditions to clinician guidance. Calories are estimates from a small catalogue and user-confirmed portions.
+
+## Security notes
+
+- Passwords: scrypt hashes, minimum 8 characters. Sessions: HMAC-signed httpOnly cookie.
+- Password reset: a 6-digit code (10-minute expiry, single use, 5 attempts) is **emailed** via Resend when
+  `RESEND_API_KEY` + `MAIL_FROM` are set. In development it is printed to the server console only; with
+  neither, reset is disabled. The code is never returned by the API, and responses don't reveal whether an account exists.
+- Rate limits (in-memory, per process): login, signup, reset, password change, account deletion and the AI endpoints.
+- `middleware.ts` rejects cross-origin state-changing API requests; security headers are set in `next.config.js`.
+- Secrets live only in `.env` (git-ignored).

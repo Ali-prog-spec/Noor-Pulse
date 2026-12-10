@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { createUser, SESSION_COOKIE, signSession } from "@/lib/auth";
+import { createUser, MIN_PASSWORD, SESSION_COOKIE, signSession } from "@/lib/auth";
+import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
   try {
+    const lim = rateLimit(`signup:${clientIp(req)}`, 10, 60 * 60_000);
+    if (!lim.ok) return tooMany(lim.retryAfter);
     const body = await req.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const email = typeof body?.email === "string" ? body.email.trim() : "";
@@ -16,8 +19,8 @@ export async function POST(req: Request) {
     if (!EMAIL_RE.test(email)) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters long." }, { status: 400 });
+    if (password.length < MIN_PASSWORD || password.length > 200) {
+      return NextResponse.json({ error: "Password must be at least 8 characters long." }, { status: 400 });
     }
 
     const user = createUser(name, email, password);

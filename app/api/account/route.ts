@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { deleteUser, getSessionUser, getStoredUserById, SESSION_COOKIE, updateUserProfile, verifyPassword } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,8 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const lim = rateLimit(`del:${user.id}`, 5, 15 * 60_000);
+  if (!lim.ok) return tooMany(lim.retryAfter);
   const b = await req.json().catch(() => ({}));
   const stored = getStoredUserById(user.id);
   const isGoogle = stored?.passwordHash.startsWith("google:");

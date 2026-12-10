@@ -60,7 +60,7 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
           <h3 style={{ marginTop: 20 }}>{t("Change password")}</h3>
           <div className="grid"><div><label>{t("Current password")}</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
             <div><label>{t("New password (6+ characters)")}</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
-          <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 6} onClick={changePw}>{t("Update password")}</button>
+          <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 8} onClick={changePw}>{t("Update password")}</button>
           {note("pw")}
           </>}
         </> : <>

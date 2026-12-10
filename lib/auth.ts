@@ -150,29 +150,34 @@ export function getSessionUser(): PublicUser | null {
   return findUserById(session.uid);
 }
 
-export function createResetToken(email: string): { code: string; resetToken: string } {
-  const code = String(crypto.randomInt(100000, 1000000));
-  const exp = Date.now() + 10 * 60 * 1000; // 10 minutes
+const RESET_TTL_MS = 10 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+const hashCode = (email: string, code: string) => crypto.createHmac("sha256", getSecret()).update(`reset:${email}:${code}`).digest("hex");
+
+/** Creates a fresh 6-digit code for this email (replacing any earlier one). Only a keyed hash is stored. */
+export function createResetCode(email: string): string {
   const norm = email.trim().toLowerCase();
-  const payload = Buffer.from(JSON.stringify({ email: norm, code, exp })).toString("base64url");
-  const sig = crypto.createHmac("sha256", getSecret()).update(`reset:${payload}`).digest("base64url");
-  return { code, resetToken: `${payload}.${sig}` };
+  const code = String(crypto.randomInt(100000, 1000000));
+  db().prepare("INSERT INTO password_resets (email, code_hash, expires_at, attempts) VALUES (?,?,?,0) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash, expires_at=excluded.expires_at, attempts=0")
+    .run(norm, hashCode(norm, code), Date.now() + RESET_TTL_MS);
+  return code;
 }
 
-export function verifyResetToken(resetToken: string, email: string, code: string): boolean {
-  const parts = resetToken.split(".");
-  if (parts.length !== 2) return false;
-  const [payload, sig] = parts;
-  const expectedSig = crypto.createHmac("sha256", getSecret()).update(`reset:${payload}`).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expectedSig);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!data?.email || !data?.code || typeof data.exp !== "number" || data.exp < Date.now()) return false;
-    const norm = email.trim().toLowerCase();
-    return data.email === norm && String(data.code) === code.trim();
-  } catch {
+/** Single-use check: wrong guesses are counted (max 5) and the code is deleted on success, expiry or too many attempts. */
+export function consumeResetCode(email: string, code: string): boolean {
+  const norm = email.trim().toLowerCase();
+  const row = db().prepare("SELECT code_hash, expires_at, attempts FROM password_resets WHERE email = ?").get(norm) as { code_hash: string; expires_at: number; attempts: number } | undefined;
+  if (!row) return false;
+  if (row.expires_at < Date.now() || row.attempts >= RESET_MAX_ATTEMPTS) {
+    db().prepare("DELETE FROM password_resets WHERE email = ?").run(norm);
     return false;
   }
+  db().prepare("UPDATE password_resets SET attempts = attempts + 1 WHERE email = ?").run(norm);
+  const a = Buffer.from(row.code_hash, "hex");
+  const b = Buffer.from(hashCode(norm, String(code).trim()), "hex");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  db().prepare("DELETE FROM password_resets WHERE email = ?").run(norm);
+  return true;
 }
+
+export const MIN_PASSWORD = 8;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aiLimit } from "@/lib/ratelimit";
 import { groqJSON } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import type { ConditionGroup, ConditionItem } from "@/lib/types";
@@ -42,6 +43,8 @@ function localExtract(text: string): ConditionItem[] {
 }
 
 export async function POST(req: Request) {
+  const limited = aiLimit(req);
+  if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";

@@ -120,7 +120,7 @@ const ur: Record<string, string> = {
   // Server errors
   "Not signed in": "آپ سائن اِن نہیں ہیں",
   "Current password is incorrect.": "موجودہ پاس ورڈ درست نہیں ہے۔",
-  "New password must be at least 6 characters.": "نیا پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے۔",
+  "New password must be at least 8 characters.": "نیا پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
   "Please enter your name (at least 2 characters).": "براہِ کرم اپنا نام لکھیں (کم از کم 2 حروف)۔",
   "Please enter a valid email address.": "براہِ کرم درست ای میل پتہ لکھیں۔",
   "That email is already in use.": "یہ ای میل پہلے سے استعمال میں ہے۔",
@@ -150,7 +150,7 @@ const ur: Record<string, string> = {
   "You signed in with Google, so there is no password to manage.": "آپ نے گوگل کے ذریعے سائن اِن کیا ہے، اس لیے پاس ورڈ سنبھالنے کی ضرورت نہیں۔",
   "Change password": "پاس ورڈ تبدیل کریں",
   "Current password": "موجودہ پاس ورڈ",
-  "New password (6+ characters)": "نیا پاس ورڈ (کم از کم 6 حروف)",
+  "New password (6+ characters)": "نیا پاس ورڈ (کم از کم 8 حروف)",
   "Update password": "پاس ورڈ اپ ڈیٹ کریں",
   "You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.": "آپ نور پلس بغیر اکاؤنٹ کے استعمال کر رہے ہیں۔ آپ کا ڈیٹا صرف اسی براؤزر میں ہے۔ اسے محفوظ رکھنے اور کسی بھی ڈیوائس پر استعمال کرنے کے لیے سائن اِن کریں۔",
   "Create account": "اکاؤنٹ بنائیں",

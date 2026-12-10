@@ -31,15 +31,15 @@ export default function AuthScreen({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [resetToken, setResetToken] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [resetCode, setResetCode] = useState("");
-  const [demoCode, setDemoCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(initialError);
   const [google, setGoogle] = useState(false);
-  useEffect(() => { fetch("/api/auth/providers").then((r) => r.json()).then((j) => setGoogle(!!j.google)).catch(() => {}); }, []);
+  const [resetMode, setResetMode] = useState<"email" | "console" | "off">("off");
+  useEffect(() => { fetch("/api/auth/providers").then((r) => r.json()).then((j) => { setGoogle(!!j.google); setResetMode(j.reset ?? "off"); }).catch(() => {}); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +47,7 @@ export default function AuthScreen({
     setBusy(true);
     try {
       if (mode === "forgot") {
-        if (!resetToken) {
+        if (!codeSent) {
           const r = await fetch("/api/auth/forgot-password", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -58,14 +58,13 @@ export default function AuthScreen({
             setErr(t(j.error ?? "Could not start password reset."));
             return;
           }
-          setResetToken(j.resetToken);
-          setDemoCode(j.demoCode ?? "");
+          setCodeSent(true);
           return;
         }
         const r = await fetch("/api/auth/reset-password", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, code: resetCode, resetToken, newPassword }),
+          body: JSON.stringify({ email, code: resetCode, newPassword }),
         });
         const j = await r.json();
         if (!r.ok) {
@@ -185,9 +184,9 @@ export default function AuthScreen({
                   ? t("Enter your email and password to continue your Ramadan journey.")
                   : mode === "signup"
                     ? t("Join Noor Pulse to personalize your 30-day Sehri & Iftar plan.")
-                    : !resetToken
+                    : !codeSent
                       ? t("Enter your account email to get a 6-digit reset code.")
-                      : t("Enter the 6-digit code and choose a new password.")}
+                      : t("If an account exists for that email, we've sent a 6-digit code. Enter it and choose a new password.")}
               </p>
             </div>
 
@@ -232,12 +231,10 @@ export default function AuthScreen({
               </div>
 
               {mode === "forgot" ? (
-                resetToken ? (
+                codeSent ? (
                   <>
-                    {demoCode && (
-                      <div className="warn" style={{ marginTop: 12 }}>
-                        <b>{t("Reset code:")}</b> <span style={{ fontFamily: "monospace", fontSize: "1rem", letterSpacing: "0.14em" }}>{demoCode}</span>
-                      </div>
+                    {resetMode === "console" && (
+                      <div className="warn" style={{ marginTop: 12 }}>{t("Development mode: the code is printed in the server terminal, not emailed.")}</div>
                     )}
                     <div>
                       <label htmlFor="reset-code">{t("6-digit reset code")}</label>
@@ -259,10 +256,10 @@ export default function AuthScreen({
                           id="reset-pass"
                           type={showPass ? "text" : "password"}
                           required
-                          minLength={6}
+                          minLength={8}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder={t("At least 6 characters")}
+                          placeholder={t("At least 8 characters")}
                           autoComplete="new-password"
                         />
                         <button
@@ -281,10 +278,10 @@ export default function AuthScreen({
                 <div>
                   <div className="row between" style={{ marginTop: 12, marginBottom: 5 }}>
                     <label htmlFor="auth-pass" style={{ margin: 0 }}>{t("Password")}</label>
-                    {mode === "login" && (
+                    {mode === "login" && resetMode !== "off" && (
                       <button
                         type="button"
-                        onClick={() => { setMode("forgot"); setErr(""); setResetToken(""); setResetCode(""); setDemoCode(""); setNewPassword(""); }}
+                        onClick={() => { setMode("forgot"); setErr(""); setCodeSent(false); setResetCode(""); setNewPassword(""); }}
                         style={{ background: "none", border: 0, boxShadow: "none", padding: 0, fontSize: "0.78rem", color: "var(--amber-deep)", fontWeight: 600 }}
                       >
                         {t("Forgot password?")}
@@ -296,10 +293,10 @@ export default function AuthScreen({
                       id="auth-pass"
                       type={showPass ? "text" : "password"}
                       required
-                      minLength={6}
+                      minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === "signup" ? t("At least 6 characters") : t("Enter your password")}
+                      placeholder={mode === "signup" ? t("At least 8 characters") : t("Enter your password")}
                       autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     />
                     <button
@@ -328,7 +325,7 @@ export default function AuthScreen({
                     ? t("Sign in →")
                     : mode === "signup"
                       ? t("Create account →")
-                      : !resetToken
+                      : !codeSent
                         ? t("Send reset code →")
                         : t("Reset password & sign in →")}
               </button>
@@ -345,7 +342,7 @@ export default function AuthScreen({
               <button
                 type="button"
                 className="ghost small"
-                onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(""); setResetToken(""); }}
+                onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(""); setCodeSent(false); }}
               >
                 {mode === "forgot"
                   ? t("Back to Sign In")

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aiLimit } from "@/lib/ratelimit";
 import { foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
@@ -6,6 +7,8 @@ import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@
 import type { ConditionGroup, Profile } from "@/lib/types";
 
 export async function POST(req: Request) {
+  const limited = aiLimit(req);
+  if (limited) return limited;
   let p: Profile;
   try { p = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const errors = validateProfile(p);

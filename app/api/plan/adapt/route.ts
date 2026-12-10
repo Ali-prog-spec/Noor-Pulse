@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aiLimit } from "@/lib/ratelimit";
 import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import { adaptRules } from "@/lib/rules";
@@ -7,6 +8,8 @@ import type { CheckIn } from "@/lib/types";
 const clamp = (n: unknown, lo: number, hi: number, d: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
 
 export async function POST(req: Request) {
+  const limited = aiLimit(req);
+  if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const day = clamp(body?.day, 1, 30, 1);
