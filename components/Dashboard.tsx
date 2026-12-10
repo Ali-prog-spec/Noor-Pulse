@@ -8,6 +8,7 @@ import { Ring } from "./ui";
 import { MacroSplitBar } from "./Charts";
 import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
+import TimesCard from "./TimesCard";
 import type { Ctx } from "./store";
 
 const Macro = ({ label, v, max }: { label: string; v: number; max: number }) => {
@@ -63,6 +64,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           <p className="muted" style={{ marginTop: 14, marginBottom: 0, position: "relative" }}>{locale === "ur" ? t("Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.") : s.summary}</p>
         </Card3D>
       </ScrollFlow>
+
+      <TimesCard ctx={ctx} />
 
       {needsClinicianReview(p) && (
         <ScrollFlow>

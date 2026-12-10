@@ -15,9 +15,11 @@ export type State = {
   checkins: CheckIn[];
   readings: Reading[];
   hydration: Record<number, boolean[]>;
+  city: string; // for Sehri / Iftar times
+  notify: boolean; // hydration reminders on
 };
 
-export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {} };
+export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false };
 const KEY = "ramadan-sync-v1";
 
 export function useStore() {
@@ -40,7 +42,7 @@ export function useStore() {
   }, [s, ready]);
   const update = useCallback((fn: Partial<State> | ((s: State) => Partial<State>)) => setS((p) => ({ ...p, ...(typeof fn === "function" ? fn(p) : fn) })), []);
   // Wipes health data but keeps display preferences (theme, language) so signing out never flips the look.
-  const reset = useCallback(() => { try { localStorage.removeItem(KEY); } catch {} setS((p) => ({ ...EMPTY, theme: p.theme, locale: p.locale })); }, []);
+  const reset = useCallback(() => { try { localStorage.removeItem(KEY); } catch {} setS((p) => ({ ...EMPTY, theme: p.theme, locale: p.locale, city: p.city })); }, []);
   const replace = useCallback((next: Partial<State>) => setS({ ...EMPTY, ...next }), []);
   return { s, update, reset, replace, ready };
 }

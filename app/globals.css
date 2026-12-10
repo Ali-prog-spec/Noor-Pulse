@@ -1596,3 +1596,34 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 .user-menu-pop button.danger { color: #c0392b; }
 .rtl .user-menu-pop { right: auto; left: 0; }
 @media (max-width: 520px) { .topbar-user.user-menu-btn { display: inline-flex; } }
+
+/* Photo logging */
+.photo-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line); font-weight: 600; }
+.photo-result { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.photo-result img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); flex: none; }
+
+/* Sehri / Iftar times */
+.times-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px 18px; margin-bottom: 16px; }
+.countdown { font-variant-numeric: tabular-nums; color: var(--amber-deep); }
+.times-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.times-grid > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--plum-100); border: 1px solid var(--line); }
+.times-grid b { font-size: 1.05rem; }
+
+.week-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.week-stats > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--plum-100); border: 1px solid var(--line); }
+.week-stats b { font-size: 1.1rem; }
+
+/* Clinician report: hidden on screen, the only thing printed */
+.print-report { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .print-report, .print-report * { visibility: visible !important; }
+  .print-report { display: block; position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; font: 10pt/1.4 system-ui, sans-serif; }
+  .print-report h1 { font-size: 15pt; margin: 0 0 2pt; }
+  .print-report h2 { font-size: 10.5pt; margin: 9pt 0 2pt; border-bottom: 1px solid #999; padding-bottom: 1pt; }
+  .print-report p, .print-report li { margin: 2pt 0; }
+  .print-report ul { margin: 2pt 0; padding-left: 14pt; }
+  .print-report .pr-sub { color: #444; margin-bottom: 4pt; }
+  .print-report .pr-foot { margin-top: 10pt; font-size: 8.5pt; color: #444; }
+}

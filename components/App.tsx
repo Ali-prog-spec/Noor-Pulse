@@ -9,6 +9,7 @@ import Dashboard from "./Dashboard";
 import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
 import AskNoor from "./AskNoor";
+import { useReminders } from "./useReminders";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
@@ -208,6 +209,8 @@ export default function App() {
     window.addEventListener("resize", measure);
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, [ready, screen, user, s.plan.length, s.locale]);
+
+  useReminders(s.notify, s.city, t);
 
   if (!ready) {
     return (

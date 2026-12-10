@@ -9,6 +9,9 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
 import { foodLabel, unitLabel, adjText, type Locale } from "@/lib/i18n";
 import type { Ctx } from "./store";
+import WeeklySummary from "./WeeklySummary";
+import EidPlan from "./EidPlan";
+import ClinicianReport from "./ClinicianReport";
 
 export const SLOTS = ["After Iftar", "After Taraweeh", "Before sleep", "At Sehri"];
 export const uid = () => Math.random().toString(36).slice(2, 10);
@@ -25,6 +28,43 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   const [items, setItems] = useState<MealItem[] | null>(null);
   const [info, setInfo] = useState<{ confidence: MealLog["confidence"]; assumptions: string; clarification: string | null; noItems?: boolean; unknown?: string[]; source: string } | null>(null);
   const [err, setErr] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null); // preview only; never stored
+  const [dish, setDish] = useState("");
+
+  // Downsize on the device first (faster upload, and the full-resolution photo never leaves the phone).
+  function shrink(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+  async function onPhoto(file?: File) {
+    if (!file) return;
+    setBusy(true); setErr(""); setItems(null); setInfo(null); setDish("");
+    try {
+      const image = await shrink(file);
+      setPhoto(image);
+      const r = await fetch("/api/meal/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, locale }) });
+      const j = await r.json();
+      if (!r.ok) { setErr(t(j.error ?? "Couldn't read the photo right now. You can type the meal instead.")); return; }
+      if (j.notFood) { setErr(t("That doesn't look like food. Try another photo.")); return; }
+      setDish(j.dish ?? "");
+      setItems(j.items);
+      setInfo({ confidence: j.confidence, assumptions: j.assumptions, clarification: null, noItems: !j.items?.length, unknown: j.unknown ?? [], source: "photo" });
+      if (!j.items?.length) setErr(t("We couldn't recognise the foods in this photo. Add them manually below."));
+    } catch { setErr(t("Couldn't read the photo right now. You can type the meal instead.")); }
+    finally { setBusy(false); }
+  }
 
   async function parse() {
     setBusy(true); setErr("");
@@ -41,9 +81,9 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   const hits = items ? allergyHits(items, allergenSet(p).tags, allergenSet(p).keywords, allergenSet(p).foodIds) : [];
   function save() {
     if (!items || !items.length) return;
-    const log: MealLog = { id: uid(), day: s.day, mealType, items, text, confidence: info?.confidence ?? "low", confirmed: true };
+    const log: MealLog = { id: uid(), day: s.day, mealType, items, text: text || dish, confidence: info?.confidence ?? "low", confirmed: true };
     update({ meals: [...s.meals, log] });
-    setItems(null); setInfo(null); setText("");
+    setItems(null); setInfo(null); setText(""); setPhoto(null); setDish("");
   }
   const todays = s.meals.filter((m) => m.day === s.day);
 
@@ -63,8 +103,13 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("2 rotis, one bowl daal and dahi at Sehri")} />
           <div className="row" style={{ marginTop: 12 }}>
             <button className="gold" disabled={busy || !text.trim()} onClick={parse}>{busy ? t("Understanding…") : t("Understand meal")}</button>
+            <label className="ghost photo-btn" aria-busy={busy}>
+              📷 {t("Add a photo")}
+              <input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
             <button className="ghost" onClick={() => { setItems([]); setInfo({ confidence: "low", assumptions: "", clarification: null, source: "manual" }); }}>{t("Enter manually")}</button>
           </div>
+          <p className="muted" style={{ fontSize: "0.8rem", margin: "8px 0 0" }}>{t("Photos are sent to the AI only to identify the food and are not saved.")}</p>
           {err && <p className="err">{err}</p>}
         </Card3D>
       </ScrollFlow>
@@ -73,6 +118,15 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
         <ScrollFlow>
           <Card3D intensity={5}>
             <h3>{t("Confirm foods & portions")}</h3>
+            {photo && (
+              <div className="photo-result">
+                <img src={photo} alt={t("Your meal photo")} />
+                <div>
+                  {dish && <p style={{ margin: 0 }}><b>{t("This looks like:")}</b> {dish}</p>}
+                  <p className="muted" style={{ margin: "4px 0 0" }}>{t("Check the foods and quantities below. Change anything that's off.")}</p>
+                </div>
+              </div>
+            )}
             {info.clarification && (
               <div className="warn">
                 {info.noItems || !info.unknown?.length
@@ -104,7 +158,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
             </select>
             <p style={{ marginTop: 12 }}><b>{t("≈ {kcal} kcal", { kcal: nut.kcal })}</b>{t(" · P {p} g · C {c} g · F {f} g · confidence: {conf}", { p: nut.protein, c: nut.carbs, f: nut.fat, conf: t(info.confidence) })}</p>
             {info.assumptions && (locale === "en" || t(info.assumptions) !== info.assumptions) && <p className="muted">{t("Assumptions: {text}", { text: t(info.assumptions) })}</p>}
-            <p className="muted">{t("Estimate only; recipe, oil and portion size vary. Parsed by: {source}.", { source: t(info.source === "groq" ? "Groq (validated against catalogue)" : info.source === "fallback" ? "local catalogue matcher" : "manual entry") })}</p>
+            <p className="muted">{t("Estimate only; recipe, oil and portion size vary. Parsed by: {source}.", { source: t(info.source === "photo" ? "Groq vision (validated against catalogue)" : info.source === "groq" ? "Groq (validated against catalogue)" : info.source === "fallback" ? "local catalogue matcher" : "manual entry") })}</p>
             <button disabled={!items.length} onClick={save}>{t("Confirm & save")}</button>
           </Card3D>
         </ScrollFlow>
@@ -246,6 +300,7 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
           </tbody></table>
         </ExpandTool>
       )}
+      <ClinicianReport ctx={ctx} />
     </div>
   );
 }
@@ -280,6 +335,8 @@ export function ProgressScreen({ ctx }: { ctx: Ctx }) {
         </Card3D>
       </ScrollFlow>
 
+      <WeeklySummary ctx={ctx} />
+
       <div className="grid-2">
         <ExpandTool eyebrow={t("NUTRITION TREND")} title={t("Estimated kcal per logged day")} defaultOpen>
           <Bars data={kcalByDay} target={est.target} unit="kcal" />
@@ -309,6 +366,8 @@ export function ProgressScreen({ ctx }: { ctx: Ctx }) {
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>{t("Averages: energy {e}/5 · appetite {a}/5 · sleep {s} h. Self-reported trends, not medical predictions.", { e: avg("energy"), a: avg("appetite"), s: avg("sleep") })}</p>
       </ExpandTool>
+
+      <EidPlan ctx={ctx} />
 
       <ExpandTool eyebrow={t("ADAPTATION LOG")} title={t("Plan adjustments so far")} badge={<span className="pill amber">{adj.length}</span>} defaultOpen>
         {adj.length === 0 ? (
