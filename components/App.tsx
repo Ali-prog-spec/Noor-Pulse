@@ -411,12 +411,6 @@ export default function App() {
                 <div><span className="micro-label">{t("AI EXPLAINS")}</span><p>{t("Groq only understands your words and photos, and rewords advice. It never prescribes.")}</p></div>
                 <div><span className="micro-label">{t("YOU STAY IN CONTROL")}</span><p>{t("Every AI suggestion is shown for review before it touches your plan.")}</p></div>
               </div>
-              <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
-                <button className="cta-editorial" onClick={startJourney}>
-                  <span className="cta-circle" aria-hidden="true">→</span>
-                  <span className="cta-text">{user ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
-                </button>
-              </div>
             </ScrollFlow>
 
             <ScrollFlow>
