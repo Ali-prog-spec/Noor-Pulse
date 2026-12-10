@@ -6,13 +6,13 @@ export const dynamic = "force-dynamic";
 const MAX = 1_500_000; // ~1.5 MB
 
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  return NextResponse.json(getUserState(user.id) ?? { state: null, updatedAt: 0 });
+  return NextResponse.json((await getUserState(user.id)) ?? { state: null, updatedAt: 0 });
 }
 
 export async function PUT(req: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const text = await req.text();
   if (text.length > MAX) return NextResponse.json({ error: "Too large" }, { status: 413 });
@@ -20,13 +20,13 @@ export async function PUT(req: Request) {
   try { body = JSON.parse(text); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const st = body?.state;
   if (!st || typeof st !== "object" || Array.isArray(st)) return NextResponse.json({ error: "Invalid state" }, { status: 400 });
-  saveUserState(user.id, st);
+  await saveUserState(user.id, st);
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  clearUserState(user.id);
+  await clearUserState(user.id);
   return NextResponse.json({ ok: true });
 }

@@ -19,10 +19,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "New password must be at least 8 characters long." }, { status: 400 });
     }
     // The code is single-use, expires in 10 minutes and allows 5 wrong guesses in total.
-    const stored = findUserByEmail(email);
-    if (!consumeResetCode(email, code) || !stored) return NextResponse.json({ error: "Invalid or expired reset code." }, { status: 400 });
+    const stored = await findUserByEmail(email);
+    if (!(await consumeResetCode(email, code)) || !stored) return NextResponse.json({ error: "Invalid or expired reset code." }, { status: 400 });
 
-    setPassword(stored.id, newPassword);
+    await setPassword(stored.id, newPassword);
     const user = { id: stored.id, name: stored.name, email: stored.email, createdAt: stored.createdAt };
     const res = NextResponse.json({ ok: true, user });
     res.cookies.set(SESSION_COOKIE, signSession(user.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7, secure: process.env.NODE_ENV === "production" });

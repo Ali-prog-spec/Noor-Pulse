@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password must be at least 8 characters long." }, { status: 400 });
     }
 
-    const user = createUser(name, email, password);
+    const user = await createUser(name, email, password);
     const token = signSession(user.id);
     const res = NextResponse.json({ user }, { status: 201 });
     res.cookies.set(SESSION_COOKIE, token, {

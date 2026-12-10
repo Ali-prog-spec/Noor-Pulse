@@ -18,9 +18,9 @@ export async function POST(req: Request) {
     const em = rateLimit(`forgot-email:${email}`, 3, 15 * 60_000);
     if (!ip.ok || !em.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter));
 
-    const user = findUserByEmail(email);
+    const user = await findUserByEmail(email);
     // Google-only accounts have no password to reset; send nothing but answer identically.
-    if (user && !user.passwordHash.startsWith("google:")) await sendResetCode(email, createResetCode(email));
+    if (user && !user.passwordHash.startsWith("google:")) await sendResetCode(email, await createResetCode(email));
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Could not start password reset." }, { status: 500 });

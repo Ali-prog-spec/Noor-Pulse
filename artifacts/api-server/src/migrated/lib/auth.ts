@@ -1,13 +1,18 @@
-// @ts-nocheck
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { db } from "./db";
+import { eq, sql } from "drizzle-orm";
+import {
+  db,
+  usersTable,
+  userStateTable,
+  passwordResetsTable,
+  type UserRow,
+} from "@workspace/db";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE = "noor_session";
 const DATA_DIR = path.join(process.cwd(), "data");
-const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SECRET_FILE = path.join(DATA_DIR, ".auth-secret");
 
 export type PublicUser = {
@@ -18,7 +23,7 @@ export type PublicUser = {
   google?: boolean; // signed up with Google (no password)
 };
 
-type StoredUser = PublicUser & {
+export type StoredUser = PublicUser & {
   passwordHash: string;
 };
 
@@ -80,71 +85,150 @@ export function verifySession(token: string): { uid: string; exp: number } | nul
   }
 }
 
-type Row = { id: string; name: string; email: string; password_hash: string; created_at: number };
-const toStored = (r: Row): StoredUser => ({ id: r.id, name: r.name, email: r.email, passwordHash: r.password_hash, createdAt: r.created_at });
-const toPublic = (r: Row): PublicUser => ({ id: r.id, name: r.name, email: r.email, createdAt: r.created_at, google: r.password_hash.startsWith("google:") });
+const toStored = (r: UserRow): StoredUser => ({
+  id: r.id,
+  name: r.name,
+  email: r.email,
+  passwordHash: r.passwordHash,
+  createdAt: Number(r.createdAt),
+});
 
-export function findUserByEmail(email: string): StoredUser | undefined {
-  const r = db().prepare("SELECT * FROM users WHERE email = ?").get(email.trim().toLowerCase()) as Row | undefined;
-  return r ? toStored(r) : undefined;
+const toPublic = (r: UserRow): PublicUser => ({
+  id: r.id,
+  name: r.name,
+  email: r.email,
+  createdAt: Number(r.createdAt),
+  google: r.passwordHash.startsWith("google:"),
+});
+
+export async function findUserByEmail(email: string): Promise<StoredUser | undefined> {
+  const norm = email.trim().toLowerCase();
+  const [row] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, norm))
+    .limit(1);
+  return row ? toStored(row) : undefined;
 }
 
-export function findUserById(id: string): PublicUser | null {
-  const r = db().prepare("SELECT * FROM users WHERE id = ?").get(id) as Row | undefined;
-  return r ? toPublic(r) : null;
+export async function findUserById(id: string): Promise<PublicUser | null> {
+  const [row] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, id))
+    .limit(1);
+  return row ? toPublic(row) : null;
 }
 
-export function getStoredUserById(id: string): StoredUser | undefined {
-  const r = db().prepare("SELECT * FROM users WHERE id = ?").get(id) as Row | undefined;
-  return r ? toStored(r) : undefined;
+export async function getStoredUserById(id: string): Promise<StoredUser | undefined> {
+  const [row] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, id))
+    .limit(1);
+  return row ? toStored(row) : undefined;
 }
 
-export function createUser(name: string, email: string, password: string): PublicUser {
+export async function createUser(name: string, email: string, password: string): Promise<PublicUser> {
   const normEmail = email.trim().toLowerCase();
-  if (findUserByEmail(normEmail)) throw new Error("EMAIL_EXISTS");
-  const user: StoredUser = { id: crypto.randomUUID(), name: name.trim(), email: normEmail, passwordHash: hashPassword(password), createdAt: Date.now() };
-  db().prepare("INSERT INTO users (id,name,email,password_hash,created_at) VALUES (?,?,?,?,?)").run(user.id, user.name, user.email, user.passwordHash, user.createdAt);
+  if (await findUserByEmail(normEmail)) throw new Error("EMAIL_EXISTS");
+  const user: StoredUser = {
+    id: crypto.randomUUID(),
+    name: name.trim(),
+    email: normEmail,
+    passwordHash: hashPassword(password),
+    createdAt: Date.now(),
+  };
+  try {
+    await db.insert(usersTable).values({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      passwordHash: user.passwordHash,
+      createdAt: user.createdAt,
+    });
+  } catch (err: any) {
+    if (err?.code === "23505" || err?.cause?.code === "23505") {
+      throw new Error("EMAIL_EXISTS");
+    }
+    throw err;
+  }
   return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
 }
 
 // Google accounts get an unusable password hash marker; they can never sign in with a password.
-export function createGoogleUser(name: string, email: string): PublicUser {
-  const user = { id: crypto.randomUUID(), name: name.trim().slice(0, 80) || "Friend", email: email.trim().toLowerCase(), createdAt: Date.now() };
-  db().prepare("INSERT INTO users (id,name,email,password_hash,created_at) VALUES (?,?,?,?,?)").run(user.id, user.name, user.email, "google:" + crypto.randomBytes(32).toString("hex"), user.createdAt);
+export async function createGoogleUser(name: string, email: string): Promise<PublicUser> {
+  const user = {
+    id: crypto.randomUUID(),
+    name: name.trim().slice(0, 80) || "Friend",
+    email: email.trim().toLowerCase(),
+    createdAt: Date.now(),
+  };
+  await db.insert(usersTable).values({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    passwordHash: "google:" + crypto.randomBytes(32).toString("hex"),
+    createdAt: user.createdAt,
+  });
   return { ...user, google: true };
 }
 
-export function updateUserProfile(id: string, name: string, email: string): PublicUser {
+export async function updateUserProfile(id: string, name: string, email: string): Promise<PublicUser> {
   const norm = email.trim().toLowerCase();
-  const other = findUserByEmail(norm);
+  const other = await findUserByEmail(norm);
   if (other && other.id !== id) throw new Error("EMAIL_EXISTS");
-  db().prepare("UPDATE users SET name = ?, email = ? WHERE id = ?").run(name.trim(), norm, id);
-  return findUserById(id)!;
+  await db
+    .update(usersTable)
+    .set({ name: name.trim(), email: norm })
+    .where(eq(usersTable.id, id));
+  const updated = await findUserById(id);
+  if (!updated) throw new Error("USER_NOT_FOUND");
+  return updated;
 }
 
-export function setPassword(id: string, password: string) {
-  db().prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), id);
+export async function setPassword(id: string, password: string): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({ passwordHash: hashPassword(password) })
+    .where(eq(usersTable.id, id));
 }
 
-export function deleteUser(id: string) {
-  db().prepare("DELETE FROM users WHERE id = ?").run(id); // user_state cascades
+export async function deleteUser(id: string): Promise<void> {
+  await db.delete(usersTable).where(eq(usersTable.id, id)); // user_state cascades
 }
 
-export function getUserState(id: string): { state: unknown; updatedAt: number } | null {
-  const r = db().prepare("SELECT state, updated_at FROM user_state WHERE user_id = ?").get(id) as { state: string; updated_at: number } | undefined;
-  if (!r) return null;
-  try { return { state: JSON.parse(r.state), updatedAt: r.updated_at }; } catch { return null; }
+export async function getUserState(id: string): Promise<{ state: unknown; updatedAt: number } | null> {
+  const [row] = await db
+    .select()
+    .from(userStateTable)
+    .where(eq(userStateTable.userId, id))
+    .limit(1);
+  if (!row) return null;
+  try {
+    return { state: JSON.parse(row.state), updatedAt: Number(row.updatedAt) };
+  } catch {
+    return null;
+  }
 }
 
-export function saveUserState(id: string, state: unknown) {
-  db().prepare("INSERT INTO user_state (user_id,state,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET state=excluded.state, updated_at=excluded.updated_at").run(id, JSON.stringify(state), Date.now());
+export async function saveUserState(id: string, state: unknown): Promise<void> {
+  const now = Date.now();
+  const serialized = JSON.stringify(state);
+  await db
+    .insert(userStateTable)
+    .values({ userId: id, state: serialized, updatedAt: now })
+    .onConflictDoUpdate({
+      target: userStateTable.userId,
+      set: { state: serialized, updatedAt: now },
+    });
 }
 
-export function clearUserState(id: string) {
-  db().prepare("DELETE FROM user_state WHERE user_id = ?").run(id);
+export async function clearUserState(id: string): Promise<void> {
+  await db.delete(userStateTable).where(eq(userStateTable.userId, id));
 }
 
-export function getSessionUser(): PublicUser | null {
+export async function getSessionUser(): Promise<PublicUser | null> {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const session = verifySession(token);
@@ -154,31 +238,46 @@ export function getSessionUser(): PublicUser | null {
 
 const RESET_TTL_MS = 10 * 60 * 1000;
 const RESET_MAX_ATTEMPTS = 5;
-const hashCode = (email: string, code: string) => crypto.createHmac("sha256", getSecret()).update(`reset:${email}:${code}`).digest("hex");
+const hashCode = (email: string, code: string) =>
+  crypto.createHmac("sha256", getSecret()).update(`reset:${email}:${code}`).digest("hex");
 
 /** Creates a fresh 6-digit code for this email (replacing any earlier one). Only a keyed hash is stored. */
-export function createResetCode(email: string): string {
+export async function createResetCode(email: string): Promise<string> {
   const norm = email.trim().toLowerCase();
   const code = String(crypto.randomInt(100000, 1000000));
-  db().prepare("INSERT INTO password_resets (email, code_hash, expires_at, attempts) VALUES (?,?,?,0) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash, expires_at=excluded.expires_at, attempts=0")
-    .run(norm, hashCode(norm, code), Date.now() + RESET_TTL_MS);
+  const codeHash = hashCode(norm, code);
+  const expiresAt = Date.now() + RESET_TTL_MS;
+  await db
+    .insert(passwordResetsTable)
+    .values({ email: norm, codeHash, expiresAt, attempts: 0 })
+    .onConflictDoUpdate({
+      target: passwordResetsTable.email,
+      set: { codeHash, expiresAt, attempts: 0 },
+    });
   return code;
 }
 
 /** Single-use check: wrong guesses are counted (max 5) and the code is deleted on success, expiry or too many attempts. */
-export function consumeResetCode(email: string, code: string): boolean {
+export async function consumeResetCode(email: string, code: string): Promise<boolean> {
   const norm = email.trim().toLowerCase();
-  const row = db().prepare("SELECT code_hash, expires_at, attempts FROM password_resets WHERE email = ?").get(norm) as { code_hash: string; expires_at: number; attempts: number } | undefined;
+  const [row] = await db
+    .select()
+    .from(passwordResetsTable)
+    .where(eq(passwordResetsTable.email, norm))
+    .limit(1);
   if (!row) return false;
-  if (row.expires_at < Date.now() || row.attempts >= RESET_MAX_ATTEMPTS) {
-    db().prepare("DELETE FROM password_resets WHERE email = ?").run(norm);
+  if (Number(row.expiresAt) < Date.now() || row.attempts >= RESET_MAX_ATTEMPTS) {
+    await db.delete(passwordResetsTable).where(eq(passwordResetsTable.email, norm));
     return false;
   }
-  db().prepare("UPDATE password_resets SET attempts = attempts + 1 WHERE email = ?").run(norm);
-  const a = Buffer.from(row.code_hash, "hex");
+  await db
+    .update(passwordResetsTable)
+    .set({ attempts: sql`${passwordResetsTable.attempts} + 1` })
+    .where(eq(passwordResetsTable.email, norm));
+  const a = Buffer.from(row.codeHash, "hex");
   const b = Buffer.from(hashCode(norm, String(code).trim()), "hex");
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  db().prepare("DELETE FROM password_resets WHERE email = ?").run(norm);
+  await db.delete(passwordResetsTable).where(eq(passwordResetsTable.email, norm));
   return true;
 }
 

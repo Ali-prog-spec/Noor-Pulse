@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     const em = rateLimit(`login:${clientIp(req)}:${email.toLowerCase()}`, 8, 15 * 60_000);
     if (!ip.ok || !em.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter));
 
-    const stored = findUserByEmail(email);
+    const stored = await findUserByEmail(email);
     const valid = stored ? !stored.passwordHash.startsWith("google:") && verifyPassword(password, stored.passwordHash) : (verifyPassword(password, DUMMY_HASH), false);
     if (!stored || !valid) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });

@@ -40,10 +40,10 @@ export async function GET(req: Request) {
     const info = await infoRes.json();
     if (!info?.email || info.email_verified !== true) return fail("google_unverified");
 
-    const existing = findUserByEmail(info.email);
+    const existing = await findUserByEmail(info.email);
     const user = existing
       ? { id: existing.id }
-      : createGoogleUser(String(info.name || info.email.split("@")[0]), info.email);
+      : await createGoogleUser(String(info.name || info.email.split("@")[0]), info.email);
 
     const res = NextResponse.redirect(`${origin}/?auth=google`);
     res.cookies.set(SESSION_COOKIE, signSession(user.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7, secure: process.env.NODE_ENV === "production" });
