@@ -78,9 +78,11 @@ export default function FlowerBackground() {
     let w = 0, h = 0, dpr = 1;
     let mx = 0, my = 0, tx = 0, ty = 0;
     let scrollProgress = 0;
+    let scrolling = false; // the canvas is frozen while the page scrolls, so the main thread is free for scrolling + the nav
+    let idleTimer = 0;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      dpr = Math.min(window.devicePixelRatio || 1, 1) * 0.75; // soft background: render at lower resolution, CSS scales it up
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -98,6 +100,9 @@ export default function FlowerBackground() {
     const onScroll = () => {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      scrolling = true;
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => { scrolling = false; }, 160);
     };
 
     resize();
@@ -285,7 +290,7 @@ export default function FlowerBackground() {
     const drawFrame = (timeMs: number) => {
       if (!prefersReduced) {
         // Cap at ~30fps and pause entirely while the tab is hidden, so scrolling keeps the main thread free.
-        if (document.hidden || timeMs - lastDraw < 33) {
+        if (document.hidden || scrolling || timeMs - lastDraw < 42) {
           raf = requestAnimationFrame(drawFrame);
           return;
         }
@@ -384,6 +389,7 @@ export default function FlowerBackground() {
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(idleTimer);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
