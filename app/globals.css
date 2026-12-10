@@ -2134,19 +2134,11 @@ button.hero-stat:hover:not(:disabled) {
 .day-chip.is-future { opacity: .85; }
 .day-chip:not(.is-cur):hover { transform: none; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 224, 178, 0.12); color: rgba(255, 240, 220, 0.65); }
 
-/* Scroll thumb as a light: --glow (0..1) is set while scrolling and decays back to a dim, soft glow */
+/* Scroll thumb: only a small light in the middle of the thumb glows (--glow 0..1 while scrolling, fades when idle). */
 .noor-scroller { --glow: 0; }
-.noor-scroller.is-visible { opacity: calc(0.5 + 0.5 * var(--glow)); }
-.noor-scroller.is-visible:hover, .noor-scroller.is-visible.is-dragging { opacity: 1; }
-.noor-scroller-thumb {
-  filter: brightness(calc(0.72 + 0.5 * var(--glow)));
-  box-shadow:
-    0 0 calc(5px + 22px * var(--glow)) rgba(255, 150, 30, calc(0.22 + 0.6 * var(--glow))),
-    inset 0 1px 0 rgba(255, 250, 242, 0.45);
-  transition: none; /* the value is animated frame by frame */
+.noor-scroller-notch {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(255, 244, 220, calc(0.55 + 0.45 * var(--glow)));
+  box-shadow: 0 0 calc(2px + 9px * var(--glow)) calc(0.5px + 2px * var(--glow)) rgba(255, 214, 140, calc(0.15 + 0.85 * var(--glow)));
 }
-.noor-scroller.is-dragging .noor-scroller-thumb, .noor-scroller-thumb:hover {
-  filter: brightness(1.15);
-  box-shadow: 0 0 24px rgba(255, 150, 30, 0.8), inset 0 1px 0 rgba(255, 250, 242, 0.45);
-}
-.noor-scroller-notch { opacity: calc(0.45 + 0.55 * var(--glow)); }
+@media (max-width: 640px) { .noor-scroller-notch { display: block; width: 4px; height: 4px; } }
