@@ -5,6 +5,7 @@ export type AllergyItem = {
   category: "dairy" | "gluten" | "nuts" | "egg" | "other";
   keywords: string[]; // lowercase food words used to exclude matching foods
   severity: "mild" | "severe" | "unknown";
+  foods?: { id: string; why?: string }[]; // catalogue foods the AI found to contain this allergen ([] = analysed, none found)
 };
 
 export type Profile = {

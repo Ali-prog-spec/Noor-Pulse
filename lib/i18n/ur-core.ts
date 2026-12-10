@@ -99,6 +99,10 @@ const ur: Record<string, string> = {
   "Water per day": "روزانہ پانی",
   "1 glass ≈ 250 mL": "1 گلاس ≈ 250 ملی لیٹر",
 
+  "Analysing which foods contain this…": "تجزیہ ہو رہا ہے کہ کن کھانوں میں یہ شامل ہے…",
+  "None of the dishes in our list contain this. We'll still warn you if you log it.": "ہماری فہرست کے کسی کھانے میں یہ شامل نہیں۔ اگر آپ ایسا کھانا درج کریں گے تو ہم پھر بھی خبردار کریں گے۔",
+  "Foods we'll skip (tap to allow):": "جو کھانے ہم نکال دیں گے (دوبارہ شامل کرنے کے لیے دبائیں):",
+
   // common units / words
   "kcal": "کلو کیلوری",
   "Sehri": "سحری",

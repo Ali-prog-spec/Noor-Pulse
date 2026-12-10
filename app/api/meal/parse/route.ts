@@ -11,6 +11,9 @@ export async function POST(req: Request) {
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 400) : "";
   const allergies: string[] = Array.isArray(body?.allergies) ? body.allergies.filter((a: unknown) => typeof a === "string").slice(0, 10) : [];
   const allergyKeywords: string[] = Array.isArray(body?.allergyKeywords) ? body.allergyKeywords.filter((a: unknown) => typeof a === "string").map((a: string) => a.toLowerCase().slice(0, 30)).slice(0, 30) : [];
+  const allergyFoodIds: Record<string, string> = {};
+  if (body?.allergyFoodIds && typeof body.allergyFoodIds === "object")
+    for (const [k, v] of Object.entries(body.allergyFoodIds).slice(0, 60)) if (foodById(k) && typeof v === "string") allergyFoodIds[k] = v.slice(0, 40);
   if (!text) return NextResponse.json({ error: "Please describe your meal." }, { status: 400 });
 
   const catalogue = FOODS.map((f) => `${f.id} = ${f.name} (per ${f.unit})`).join("\n");
@@ -66,7 +69,7 @@ Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":num
     assumptions,
     confidence: clarification ? "low" : confidence,
     clarification,
-    allergyWarnings: allergyHits(items, allergies, allergyKeywords),
+    allergyWarnings: allergyHits(items, allergies, allergyKeywords, allergyFoodIds),
     source,
   });
 }

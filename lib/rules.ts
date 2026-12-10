@@ -50,7 +50,10 @@ export function allergenSet(p: Pick<Profile, "allergies" | "customAllergies">) {
   const custom = p.customAllergies ?? [];
   const tags = Array.from(new Set([...p.allergies, ...custom.map((c) => c.category).filter((c) => TAGS.includes(c))]));
   const keywords = Array.from(new Set(custom.flatMap((c) => c.keywords).map((k) => k.toLowerCase().trim()).filter((k) => k.length >= 3)));
-  return { tags, keywords };
+  // catalogue foods the AI identified as containing a free-text allergen: foodId -> allergy name
+  const foodIds: Record<string, string> = {};
+  for (const c of custom) for (const f of c.foods ?? []) if (foodById(f.id)) foodIds[f.id] = c.name;
+  return { tags, keywords, foodIds };
 }
 const keywordHit = (f: Food, keywords: string[]) => {
   const hay = [f.name, ...f.aliases].join(" ").toLowerCase();
@@ -59,19 +62,20 @@ const keywordHit = (f: Food, keywords: string[]) => {
 
 export function allowedFood(f: Food, p: Profile): boolean {
   const al = allergenSet(p);
-  if (f.tags.some((t) => al.tags.includes(t)) || keywordHit(f, al.keywords)) return false;
+  if (f.tags.some((t) => al.tags.includes(t)) || keywordHit(f, al.keywords) || f.id in al.foodIds) return false;
   if (p.diet === "vegetarian" && f.tags.includes("nonveg")) return false;
   // Lower-sodium education only for hypertension; other conditions get general (non-prescriptive) options.
   if (p.conditions.includes("hypertension") && !needsStrongReview(p) && f.sodium === "high") return false;
   return true;
 }
 
-export function allergyHits(items: MealItem[], allergies: string[], keywords: string[] = []): string[] {
+export function allergyHits(items: MealItem[], allergies: string[], keywords: string[] = [], foodIds: Record<string, string> = {}): string[] {
   const hits = new Set<string>();
   for (const it of items) {
     const f = foodById(it.foodId);
     f?.tags.forEach((t) => allergies.includes(t) && hits.add(t));
     if (f && keywords.length) keywords.forEach((k) => keywordHit(f, [k]) && hits.add(k));
+    if (f && f.id in foodIds) hits.add(foodIds[f.id]);
   }
   return Array.from(hits);
 }

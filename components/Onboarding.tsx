@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AllergyItem, MealItem, Profile } from "@/lib/types";
 import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
@@ -181,7 +181,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
     if (!text) return;
     setFoodBusy(true); setFoodMsg("");
     try {
-      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords }) });
+      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords, allergyFoodIds: allergenSet(p).foodIds }) });
       const j = await r.json();
       if (!r.ok) { setFoodMsg(t(j.error ?? "Could not read that. Please try again.")); return; }
       if (j.items?.length) setUsual(mergeFoods(usual, j.items));
@@ -192,6 +192,24 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
     } catch { setFoodMsg(t("Network problem. Please try again.")); }
     finally { setFoodBusy(false); }
   }
+
+  // Allergies without an AI food analysis yet (e.g. added earlier) get analysed automatically.
+  const analysed = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    (p.customAllergies ?? []).filter((c) => !c.foods && !analysed.current.has(c.id)).forEach(async (c) => {
+      analysed.current.add(c.id);
+      let foods: { id: string; why?: string }[] = [];
+      try {
+        const r = await fetch("/api/allergies/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: c.name }) });
+        const j = await r.json();
+        const m = (j.allergies ?? []).find((a: AllergyItem) => a.id === c.id || a.name.toLowerCase() === c.name.toLowerCase()) ?? j.allergies?.[0];
+        foods = m?.foods ?? [];
+      } catch {}
+      setP((o) => ({ ...o, customAllergies: (o.customAllergies ?? []).map((x) => (x.id === c.id ? { ...x, foods } : x)) }));
+    });
+  }, [p.customAllergies]);
+  const allowFood = (allergyId: string, foodId: string) =>
+    setP((o) => ({ ...o, customAllergies: (o.customAllergies ?? []).map((x) => (x.id === allergyId ? { ...x, foods: (x.foods ?? []).filter((f) => f.id !== foodId) } : x)) }));
 
   async function extractAllergies() {
     const text = allergyText.trim();
@@ -361,7 +379,24 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                     <span className="pill">{t(`allergy.${a.category}`)}</span>
                     {a.severity !== "unknown" && <span className="pill amber">{t(`allergy.${a.severity}`)}</span>}
                   </div>
-                  <span className="muted allergy-kw">{t("Avoiding:")} {a.keywords.join(", ")}</span>
+                  <div className="allergy-foods">
+                    {a.foods === undefined ? (
+                      <span className="muted allergy-kw">{t("Analysing which foods contain this…")}</span>
+                    ) : a.foods.length === 0 ? (
+                      <span className="muted allergy-kw">{t("None of the dishes in our list contain this. We'll still warn you if you log it.")}</span>
+                    ) : (
+                      <>
+                        <span className="muted allergy-kw">{t("Foods we'll skip (tap to allow):")}</span>
+                        <div className="allergy-foodchips">
+                          {a.foods.map((f) => (
+                            <button key={f.id} type="button" className="food-chip" title={locale === "en" ? f.why : undefined} onClick={() => allowFood(a.id, f.id)}>
+                              {foodLabel(foodById(f.id), f.id, locale)} ✕
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -465,7 +500,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                     {usual.map((u) => {
                       const f = foodById(u.foodId);
                       if (!f) return null;
-                      const hits = allergyHits([u], allergenSet(p).tags, allergenSet(p).keywords);
+                      const hits = allergyHits([u], allergenSet(p).tags, allergenSet(p).keywords, allergenSet(p).foodIds);
                       return (
                         <div key={u.foodId} className={`allergy-card ${hits.length ? "severe" : ""}`}>
                           <button type="button" className="allergy-x" aria-label={t("Remove")} onClick={() => setUsual(usual.filter((x) => x.foodId !== u.foodId))}>✕</button>

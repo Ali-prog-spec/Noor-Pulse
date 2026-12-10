@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON } from "@/lib/groq";
 import type { AllergyItem } from "@/lib/types";
 
@@ -13,6 +14,13 @@ const KNOWN: { re: RegExp; name: string; nameUr: string; category: AllergyItem["
   { re: /\b(fish|machli|machhli)\b|مچھلی/i, name: "Fish", nameUr: "مچھلی", category: "other", keywords: ["fish", "machli"] },
   { re: /\b(shellfish|shrimp|prawns?|jhinga)\b|جھینگ/i, name: "Shellfish", nameUr: "جھینگے", category: "other", keywords: ["shrimp", "prawn", "jhinga"] },
 ];
+
+// Fallback knowledge (used only when the AI is unreachable): allergen word -> catalogue food ids that usually contain it.
+const LOCAL_FOODS: Record<string, { id: string; why: string }[]> = {
+  sesame: [{ id: "naan", why: "Naan is often topped with sesame seeds" }],
+  til: [{ id: "naan", why: "Naan is often topped with sesame seeds" }],
+};
+const FALLBACK_FOODS = (name: string) => LOCAL_FOODS[name.toLowerCase().trim()] ?? [];
 
 function localKnown(text: string): AllergyItem[] {
   const out: AllergyItem[] = [];
@@ -29,7 +37,7 @@ function localExtract(text: string): AllergyItem[] {
     const words = part.trim().split(/\s+/).filter((w) => w && !stop.test(w) && /^[\p{L}-]+$/u.test(w));
     const phrase = words.join(" ").toLowerCase();
     if (phrase.length >= 3 && phrase.length <= 40 && !KNOWN.some((k) => k.re.test(phrase))) {
-      out.push({ id: "o-" + phrase, name: phrase.replace(/^./, (c) => c.toUpperCase()), category: "other", keywords: [words[words.length - 1].toLowerCase()], severity: "unknown" });
+      out.push({ id: "o-" + phrase, name: phrase.replace(/^./, (c) => c.toUpperCase()), category: "other", keywords: [words[words.length - 1].toLowerCase()], severity: "unknown", foods: FALLBACK_FOODS(phrase) });
     }
   }
   return out;
@@ -42,10 +50,13 @@ export async function POST(req: Request) {
   if (!text) return NextResponse.json({ error: "Please describe your allergies." }, { status: 400 });
 
   // Only the allergy sentence is sent to the AI: no name, no profile, no health history.
-  const system = `You extract food allergies, intolerances and food exclusions from a user's short note (English, Urdu, or Roman Urdu). You are NOT a doctor: never give medical advice, diagnosis or treatment. Only include things the user actually mentioned.
-Return strict JSON: {"allergies":[{"name":string (short English label),"name_ur":string (same in Urdu script),"category":"dairy"|"gluten"|"nuts"|"egg"|"other","keywords":[1-4 lowercase English food words, include common Pakistani names, that identify foods to avoid],"severity":"mild"|"severe"|"unknown"}]}
-Use "severe" only if the user says so (e.g. anaphylaxis, hospital, very serious). Peanuts and tree nuts are category "nuts". Return {"allergies":[]} only if no food is mentioned.
-Example (Urdu script): "مجھے انڈے اور مچھلی سے الرجی ہے" -> {"allergies":[{"name":"Egg","name_ur":"انڈا","category":"egg","keywords":["egg","anda"],"severity":"unknown"},{"name":"Fish","name_ur":"مچھلی","category":"other","keywords":["fish","machli"],"severity":"unknown"}]}`;
+  const catalogue = FOODS.map((f) => `${f.id} = ${f.name}`).join("\n");
+  const system = `You analyse a user's note about food allergies, intolerances or exclusions (English, Urdu, or Roman Urdu). The note may name an ALLERGEN (e.g. "sesame", "soy", "mustard", "gluten") or a FOOD. You are NOT a doctor: never give medical advice, diagnosis or treatment. Only include things the user actually mentioned.
+For each allergy decide which dishes from THIS catalogue contain it or commonly contain it (as an ingredient, topping, or typical preparation; when plausible, include it: it is safer to exclude too much than too little):
+${catalogue}
+Return strict JSON: {"allergies":[{"name":string (short English label),"name_ur":string (same in Urdu script),"category":"dairy"|"gluten"|"nuts"|"egg"|"other","keywords":[1-4 lowercase English food words, include common Pakistani names],"severity":"mild"|"severe"|"unknown","foods":[{"id":"<catalogue id>","why":"<max 12 words, e.g. Naan is often topped with sesame seeds>"}]}]}
+"foods" may only use ids from the catalogue above; use [] if none apply. Use "severe" only if the user says so. Peanuts and tree nuts are category "nuts". Return {"allergies":[]} only if no allergen or food is mentioned.
+Example (Urdu script): "مجھے انڈے اور مچھلی سے الرجی ہے" -> {"allergies":[{"name":"Egg","name_ur":"انڈا","category":"egg","keywords":["egg","anda"],"severity":"unknown","foods":[{"id":"omelette","why":"Made from eggs"},{"id":"egg_boiled","why":"It is an egg"}]},{"name":"Fish","name_ur":"مچھلی","category":"other","keywords":["fish","machli"],"severity":"unknown","foods":[]}]}`;
   const ai = (await groqJSON(system, text)) as any;
 
   let items: AllergyItem[] = [];
@@ -63,6 +74,10 @@ Example (Urdu script): "مجھے انڈے اور مچھلی سے الرجی ہے
         category,
         keywords: keywords.length ? keywords : [name.toLowerCase().split(/\s+/).pop()!],
         severity: a?.severity === "severe" || a?.severity === "mild" ? a.severity : "unknown",
+        foods: (Array.isArray(a?.foods) ? a.foods : [])
+          .filter((f: any) => f && typeof f.id === "string" && foodById(f.id))
+          .slice(0, 15)
+          .map((f: any) => ({ id: f.id as string, why: typeof f.why === "string" ? f.why.trim().slice(0, 100) : undefined })),
       });
     }
     if (items.length) source = "groq";

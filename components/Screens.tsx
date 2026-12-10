@@ -29,7 +29,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   async function parse() {
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords }) });
+      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords, allergyFoodIds: allergenSet(p).foodIds }) });
       const j = await r.json();
       if (!r.ok) { setErr(j.error ? t(j.error) : t("Could not parse")); return; }
       setItems(j.items); setInfo({ confidence: j.confidence, assumptions: j.assumptions, clarification: j.clarification, noItems: !j.items?.length, unknown: j.unknown ?? [], source: j.source });
@@ -38,7 +38,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
     } finally { setBusy(false); }
   }
   const nut = nutrition(items ?? []);
-  const hits = items ? allergyHits(items, allergenSet(p).tags, allergenSet(p).keywords) : [];
+  const hits = items ? allergyHits(items, allergenSet(p).tags, allergenSet(p).keywords, allergenSet(p).foodIds) : [];
   function save() {
     if (!items || !items.length) return;
     const log: MealLog = { id: uid(), day: s.day, mealType, items, text, confidence: info?.confidence ?? "low", confirmed: true };

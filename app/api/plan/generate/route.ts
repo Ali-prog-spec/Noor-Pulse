@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
     category: (["dairy", "gluten", "nuts", "egg"].includes(c?.category) ? c.category : "other") as "dairy" | "gluten" | "nuts" | "egg" | "other",
     keywords: (Array.isArray(c?.keywords) ? c.keywords : []).filter((k: unknown) => typeof k === "string").map((k: string) => k.toLowerCase().slice(0, 30)).slice(0, 6),
     severity: (["mild", "severe"].includes(c?.severity) ? c.severity : "unknown") as "mild" | "severe" | "unknown",
+    foods: (Array.isArray(c?.foods) ? c.foods : []).filter((f: any) => f && typeof f.id === "string" && foodById(f.id)).slice(0, 15).map((f: any) => ({ id: f.id as string, why: typeof f.why === "string" ? f.why.slice(0, 100) : undefined })),
   }));
 
   const est = estimate(p);

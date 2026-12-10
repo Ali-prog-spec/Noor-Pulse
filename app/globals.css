@@ -1538,3 +1538,8 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 .bigval-input:focus { outline: 0; border-bottom-color: var(--amber, #f5820d); box-shadow: none; }
 .rtl .bigval { direction: ltr; }
 .rtl .bigval small { direction: rtl; }
+
+.allergy-foods { margin-top: 4px; }
+.allergy-foodchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.food-chip { padding: 3px 9px; border-radius: 99px; font-size: .74rem; font-weight: 600; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; line-height: 1.5; }
+.food-chip:hover:not(:disabled) { border-color: #e9a29c; color: #b3261e; transform: none; }
