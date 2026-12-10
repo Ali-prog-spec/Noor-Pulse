@@ -39,7 +39,8 @@ export function useStore() {
     }
   }, [s, ready]);
   const update = useCallback((fn: Partial<State> | ((s: State) => Partial<State>)) => setS((p) => ({ ...p, ...(typeof fn === "function" ? fn(p) : fn) })), []);
-  const reset = useCallback(() => { try { localStorage.removeItem(KEY); } catch {} setS(EMPTY); }, []);
+  // Wipes health data but keeps display preferences (theme, language) so signing out never flips the look.
+  const reset = useCallback(() => { try { localStorage.removeItem(KEY); } catch {} setS((p) => ({ ...EMPTY, theme: p.theme, locale: p.locale })); }, []);
   const replace = useCallback((next: Partial<State>) => setS({ ...EMPTY, ...next }), []);
   return { s, update, reset, replace, ready };
 }
