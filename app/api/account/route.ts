@@ -23,8 +23,11 @@ export async function DELETE(req: Request) {
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   const stored = getStoredUserById(user.id);
-  if (!stored || typeof b?.password !== "string" || !verifyPassword(b.password, stored.passwordHash))
-    return NextResponse.json({ error: "Password is incorrect." }, { status: 403 });
+  const isGoogle = stored?.passwordHash.startsWith("google:");
+  const ok = isGoogle
+    ? typeof b?.confirmEmail === "string" && b.confirmEmail.trim().toLowerCase() === stored!.email
+    : !!stored && typeof b?.password === "string" && verifyPassword(b.password, stored.passwordHash);
+  if (!ok) return NextResponse.json({ error: isGoogle ? "Email doesn't match." : "Password is incorrect." }, { status: 403 });
   deleteUser(user.id);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });

@@ -9,7 +9,19 @@ import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, Logo, ThemeToggle } from "./ui";
-import { Card3D, EditorialBackdrop, ExpandTool, ScrollFlow } from "./Motion";
+import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
+
+const SCREEN_LABELS: Record<string, string> = {
+  welcome: "Welcome",
+  auth: "Account",
+  onboard: "Personalize Plan",
+  home: "Today",
+  log: "Log Meal",
+  checkin: "Daily Check-in",
+  health: "Health & Safety",
+  progress: "Progress",
+  settings: "Settings",
+};
 
 const SCREEN_INDEX: Record<string, string> = {
   welcome: "01",
@@ -29,8 +41,45 @@ export default function App() {
   const [synced, setSynced] = useState<string | null>(null);
   const [syncing, setSyncing] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const skipSave = useRef(true);
+  const [authError, setAuthError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [splash, setSplash] = useState<{ active: boolean; label: string }>({ active: false, label: "" });
+  const splashTimers = useRef<number[]>([]);
   const t = makeT(s.locale);
+
+  function navigate(next: string) {
+    if (next === screen) return;
+    splashTimers.current.forEach((id) => clearTimeout(id));
+    splashTimers.current = [];
+    setSplash({ active: true, label: SCREEN_LABELS[next] ?? "" });
+    const t1 = window.setTimeout(() => {
+      setScreen(next);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }, 200);
+    const t2 = window.setTimeout(() => {
+      setSplash((prev) => ({ ...prev, active: false }));
+    }, 440);
+    splashTimers.current = [t1, t2];
+  }
+
+  // Returning from Google sign-in
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const err = q.get("auth_error");
+    if (q.get("auth") === "google") setScreen("home");
+    if (err) {
+      const msg: Record<string, string> = {
+        google_not_configured: "Google sign-in isn't set up on this server yet.",
+        google_cancelled: "Google sign-in was cancelled. Please try again.",
+        google_unverified: "That Google account's email isn't verified.",
+        google_failed: "Google sign-in failed. Please try again.",
+      };
+      setAuthError(msg[err] ?? "Sign-in failed.");
+      setAuthMode("login");
+      setScreen("auth");
+    }
+    if (q.has("auth") || err) window.history.replaceState({}, "", window.location.pathname);
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -83,7 +132,7 @@ export default function App() {
 
   function openAuth(mode: "login" | "signup") {
     setAuthMode(mode);
-    setScreen("auth");
+    navigate("auth");
   }
 
   if (!ready) {
@@ -94,12 +143,13 @@ export default function App() {
       </>
     );
   }
-  const ctx: Ctx = { s, update, t, go: setScreen };
+  const ctx: Ctx = { s, update, t, go: navigate };
   const hasPlan = !!s.profile && s.plan.length > 0;
   const view = screen === "auth" ? "auth" : !hasPlan && screen !== "onboard" ? "welcome" : screen === "welcome" ? "home" : screen;
 
   return (
     <div className={s.locale === "ur" ? "rtl" : ""}>
+      <PageSplash active={splash.active} label={splash.label} />
       <EditorialBackdrop indexLabel={SCREEN_INDEX[view] ?? "01"} />
       <main>
         {view === "welcome" && (
@@ -145,7 +195,7 @@ export default function App() {
               </p>
 
               <div className="row" style={{ gap: 16, marginBottom: 24 }}>
-                <button className="cta-editorial" onClick={() => setScreen("onboard")}>
+                <button className="cta-editorial" onClick={() => navigate("onboard")}>
                   <span className="cta-circle" aria-hidden="true">→</span>
                   <span className="cta-text">Explore the journey · 2 min</span>
                 </button>
@@ -168,7 +218,7 @@ export default function App() {
                   Profile → 30-day plan → plain-language meal log → evening check-in → transparent daily adjustments.
                 </p>
                 <div className="row">
-                  <button className="gold big" onClick={() => setScreen("onboard")}>Build my plan · 2 min</button>
+                  <button className="gold big" onClick={() => navigate("onboard")}>Build my plan · 2 min</button>
                 </div>
               </Card3D>
             </ScrollFlow>
@@ -223,11 +273,12 @@ export default function App() {
             theme={s.theme}
             onToggleTheme={() => update({ theme: s.theme === "dark" ? "light" : "dark" })}
             initialMode={authMode}
+            initialError={authError}
             onSuccess={(u) => {
               setUser(u);
-              setScreen("home"); // sync effect routes brand-new accounts to the survey
+              navigate("home"); // sync effect routes brand-new accounts to the survey
             }}
-            onBack={() => setScreen(hasPlan ? "home" : "welcome")}
+            onBack={() => navigate(hasPlan ? "home" : "welcome")}
           />
         )}
 
@@ -270,7 +321,7 @@ export default function App() {
       {hasPlan && view !== "onboard" && view !== "auth" && (
         <nav className="nav" aria-label="Primary">
           {(["home", "log", "checkin", "health", "progress", "settings"] as const).map((k) => (
-            <button key={k} className={view === k ? "on" : ""} onClick={() => setScreen(k)}>
+            <button key={k} className={view === k ? "on" : ""} onClick={() => navigate(k)}>
               {ICONS[k]}
               {t(k)}
             </button>

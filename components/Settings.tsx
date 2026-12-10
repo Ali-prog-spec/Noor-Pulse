@@ -39,7 +39,7 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
     onWipe();
   }
   async function deleteAccount() {
-    const { ok, j } = await post("/api/account", "DELETE", { password: delPw });
+    const { ok, j } = await post("/api/account", "DELETE", user?.google ? { confirmEmail: delPw } : { password: delPw });
     if (ok) onDeleted(); else flash("del", false, j.error ?? "Could not delete account.");
   }
 
@@ -54,11 +54,13 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
           <label>Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="row" style={{ marginTop: 12 }}><button className="small" onClick={saveAccount}>Save changes</button><button className="ghost small" onClick={onLogout}>Sign out</button></div>
           {note("acct")}
+          {user.google ? <p className="muted" style={{ marginTop: 16 }}>You signed in with Google, so there is no password to manage.</p> : <>
           <h3 style={{ marginTop: 20 }}>Change password</h3>
           <div className="grid"><div><label>Current password</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
             <div><label>New password (6+ characters)</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
           <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 6} onClick={changePw}>Update password</button>
           {note("pw")}
+          </>}
         </> : <>
           <p className="muted">You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.</p>
           <div className="row"><button className="small" onClick={() => openAuth("signup")}>Create account</button><button className="ghost small" onClick={() => openAuth("login")}>Sign in</button></div>
@@ -87,7 +89,7 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
         <div className="card" style={{ borderColor: "#f0b8b4" }}><h3 style={{ color: "var(--red)" }}>Danger zone</h3>
           <p className="muted">Deleting your account permanently removes your login and all saved data from the database. This can't be undone.</p>
           {!confirmDel ? <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => setConfirmDel(true)}>Delete my account…</button> : <>
-            <label>Enter your password to confirm</label><input type="password" value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
+            <label>{user.google ? "Type your email to confirm" : "Enter your password to confirm"}</label><input type={user.google ? "text" : "password"} value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
             <div className="row" style={{ marginTop: 12 }}><button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!delPw} onClick={deleteAccount}>Permanently delete</button><button className="ghost small" onClick={() => { setConfirmDel(false); setDelPw(""); }}>Cancel</button></div>
           </>}
           {note("del")}

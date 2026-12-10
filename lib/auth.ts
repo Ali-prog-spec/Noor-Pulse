@@ -14,6 +14,7 @@ export type PublicUser = {
   name: string;
   email: string;
   createdAt: number;
+  google?: boolean; // signed up with Google (no password)
 };
 
 type StoredUser = PublicUser & {
@@ -79,7 +80,7 @@ export function verifySession(token: string): { uid: string; exp: number } | nul
 
 type Row = { id: string; name: string; email: string; password_hash: string; created_at: number };
 const toStored = (r: Row): StoredUser => ({ id: r.id, name: r.name, email: r.email, passwordHash: r.password_hash, createdAt: r.created_at });
-const toPublic = (r: Row): PublicUser => ({ id: r.id, name: r.name, email: r.email, createdAt: r.created_at });
+const toPublic = (r: Row): PublicUser => ({ id: r.id, name: r.name, email: r.email, createdAt: r.created_at, google: r.password_hash.startsWith("google:") });
 
 export function findUserByEmail(email: string): StoredUser | undefined {
   const r = db().prepare("SELECT * FROM users WHERE email = ?").get(email.trim().toLowerCase()) as Row | undefined;
@@ -102,6 +103,13 @@ export function createUser(name: string, email: string, password: string): Publi
   const user: StoredUser = { id: crypto.randomUUID(), name: name.trim(), email: normEmail, passwordHash: hashPassword(password), createdAt: Date.now() };
   db().prepare("INSERT INTO users (id,name,email,password_hash,created_at) VALUES (?,?,?,?,?)").run(user.id, user.name, user.email, user.passwordHash, user.createdAt);
   return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
+}
+
+// Google accounts get an unusable password hash marker; they can never sign in with a password.
+export function createGoogleUser(name: string, email: string): PublicUser {
+  const user = { id: crypto.randomUUID(), name: name.trim().slice(0, 80) || "Friend", email: email.trim().toLowerCase(), createdAt: Date.now() };
+  db().prepare("INSERT INTO users (id,name,email,password_hash,created_at) VALUES (?,?,?,?,?)").run(user.id, user.name, user.email, "google:" + crypto.randomBytes(32).toString("hex"), user.createdAt);
+  return { ...user, google: true };
 }
 
 export function updateUserProfile(id: string, name: string, email: string): PublicUser {

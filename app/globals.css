@@ -3,7 +3,7 @@
 :root {
   --bg: #f4efe6;
   --bg2: #ebe4d7;
-  --card: rgba(255, 253, 249, 0.80);
+  --card: rgba(255, 253, 249, 0.91);
   --card-solid: #fffdf9;
   --ink: #16111d;
   --muted: #6b6075;
@@ -40,7 +40,7 @@
 [data-theme="dark"] {
   --bg: #110c17;
   --bg2: #191222;
-  --card: rgba(28, 21, 37, 0.78);
+  --card: rgba(26, 19, 36, 0.90);
   --card-solid: #1c1525;
   --ink: #faf5ec;
   --muted: #b4a9bf;
@@ -284,7 +284,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 body {
   margin: 0;
@@ -467,7 +467,6 @@ main {
 
 /* 3D Cards & Scroll Flow */
 .scroll-flow {
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
   transform-origin: center center;
   will-change: transform, opacity;
 }
@@ -479,17 +478,20 @@ main {
 .card3d {
   position: relative;
   background: var(--card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.72);
   outline: 1px solid var(--line);
   border-radius: var(--r);
   padding: 20px;
   margin-bottom: 16px;
   box-shadow: var(--shadow);
-  transform-style: preserve-3d;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1), outline-color 0.3s ease;
   overflow: hidden;
+  contain: layout style;
+}
+.card3d:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-3d);
+  outline-color: rgba(245, 130, 13, 0.32);
 }
 .card3d.is-tilting {
   box-shadow: var(--shadow-3d);
@@ -1175,3 +1177,84 @@ td, th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line
   font-size: 1.25rem;
   line-height: 1.2;
 }
+
+
+/* Page-to-Page Splash Transition */
+.page-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(245, 130, 13, 0.24) 0%, rgba(22, 17, 29, 0.96) 58%, #110c17 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  clip-path: circle(0% at 50% 50%);
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-splash.is-active {
+  opacity: 1;
+  clip-path: circle(150% at 50% 50%);
+  pointer-events: all;
+}
+.splash-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  transform: scale(0.88);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.page-splash.is-active .splash-core {
+  transform: scale(1);
+  opacity: 1;
+}
+.splash-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  top: -18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 158, 27, 0.45);
+  animation: splashPulse 0.9s ease-out infinite;
+}
+@keyframes splashPulse {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.splash-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #261d30, #16111d);
+  border: 1px solid rgba(255, 195, 110, 0.38);
+  box-shadow: 0 12px 32px rgba(245, 130, 13, 0.32);
+  display: grid;
+  place-items: center;
+}
+.splash-brand {
+  font-family: "Syne", "Fraunces", sans-serif;
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  color: #fffaf2;
+}
+.splash-sub {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffbe5c;
+}
+
+/* Google sign-in */
+.google-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin-top:16px; padding:12px 16px; border-radius:14px; border:1.5px solid var(--line); background:#fff; color:#1f1f1f; font-weight:600; text-decoration:none; transition:transform .12s, box-shadow .12s; }
+.google-btn:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,.12); }
+.or-line { display:flex; align-items:center; gap:10px; margin:16px 0 0; color:var(--muted); font-size:.78rem; }
+.or-line::before,.or-line::after { content:""; flex:1; height:1px; background:var(--line); }
