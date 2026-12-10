@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
-import type { AllergyItem, Profile } from "@/lib/types";
+import type { AllergyItem, MealItem, Profile } from "@/lib/types";
+import { foodById } from "@/lib/foods";
+import { foodLabel, unitLabel } from "@/lib/i18n";
 import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER } from "@/lib/safety";
-import { allergenSet, needsClinicianReview, needsStrongReview } from "@/lib/rules";
+import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import type { Ctx } from "./store";
 import { Logo, ThemeToggle } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
@@ -11,9 +13,9 @@ import { useLocale, useT } from "./LocaleContext";
 const DEFAULT: Profile = {
   age: 30, sex: "male", heightCm: 170, weightKg: 70, activity: "light", goal: "maintain", diet: "any",
   allergies: [], customAllergies: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
-  mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "",
+  mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "", usualFoods: [],
 };
-const SAMPLE: Profile = { ...DEFAULT, age: 45, sex: "female", heightCm: 158, weightKg: 68, activity: "light", conditions: ["hypertension"], typicalDay: "2 rotis, daal and chai for breakfast, rice and chicken curry for lunch" };
+const SAMPLE: Profile = { ...DEFAULT, age: 45, sex: "female", heightCm: 158, weightKg: 68, activity: "light", conditions: ["hypertension"], typicalDay: "", usualFoods: [{ foodId: "roti", qty: 2 }, { foodId: "daal", qty: 1 }, { foodId: "chai", qty: 1 }, { foodId: "rice", qty: 1 }, { foodId: "chicken_karahi", qty: 1 }] };
 
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const STEPS = ["goal", "body", "life", "habits", "health", "review"] as const;
@@ -25,7 +27,16 @@ const STEP_LABELS: Record<(typeof STEPS)[number], string> = {
   health: "Health",
   review: "Review",
 };
-const FOOD_CHIPS = ["2 rotis", "daal", "paratha", "chai", "rice & chicken curry", "dahi", "sabzi", "dates & fruit chaat"];
+const FOOD_CHIPS: { label: string; items: MealItem[] }[] = [
+  { label: "2 rotis", items: [{ foodId: "roti", qty: 2 }] },
+  { label: "daal", items: [{ foodId: "daal", qty: 1 }] },
+  { label: "paratha", items: [{ foodId: "paratha", qty: 1 }] },
+  { label: "chai", items: [{ foodId: "chai", qty: 1 }] },
+  { label: "rice & chicken curry", items: [{ foodId: "rice", qty: 1 }, { foodId: "chicken_karahi", qty: 1 }] },
+  { label: "dahi", items: [{ foodId: "dahi", qty: 1 }] },
+  { label: "sabzi", items: [{ foodId: "sabzi", qty: 1 }] },
+  { label: "dates & fruit chaat", items: [{ foodId: "dates", qty: 3 }, { foodId: "fruit_chaat", qty: 1 }] },
+];
 
 function Opt({ on, em, title, desc, onClick }: { on: boolean; em: string; title: string; desc?: string; onClick: () => void }) {
   const t = useT();
@@ -110,17 +121,42 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [allergyBusy, setAllergyBusy] = useState(false);
   const [allergyMsg, setAllergyMsg] = useState("");
   const [est, setEst] = useState<any>(null);
-  const [baseline, setBaseline] = useState<any>(null);
+  const [foodText, setFoodText] = useState("");
+  const [foodBusy, setFoodBusy] = useState(false);
+  const [foodMsg, setFoodMsg] = useState("");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((o) => ({ ...o, [k]: v }));
   const step = STEPS[i];
 
   // Live resting-energy preview so sliders feel responsive & rewarding
   const liveBmr = Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : -161));
 
-  function addFoodChip(chip: string) {
-    const cur = p.typicalDay.trim();
-    if (cur.toLowerCase().includes(chip.toLowerCase())) return;
-    set("typicalDay", cur ? `${cur}, ${chip}` : chip);
+  const usual = p.usualFoods ?? [];
+  const setUsual = (items: MealItem[]) => setP((o) => ({ ...o, usualFoods: items }));
+  const mergeFoods = (cur: MealItem[], add: MealItem[]) => {
+    const out = cur.map((x) => ({ ...x }));
+    for (const a of add) { const ex = out.find((x) => x.foodId === a.foodId); if (ex) ex.qty = Math.min(20, ex.qty + a.qty); else out.push({ ...a }); }
+    return out;
+  };
+  const chipOn = (items: MealItem[]) => items.every((i) => usual.some((u) => u.foodId === i.foodId));
+  function toggleFoodChip(items: MealItem[]) {
+    if (chipOn(items)) setUsual(usual.filter((u) => !items.some((i) => i.foodId === u.foodId)));
+    else setUsual(mergeFoods(usual, items.filter((i) => !usual.some((u) => u.foodId === i.foodId))));
+  }
+  async function addFoodsWithAI() {
+    const text = foodText.trim();
+    if (!text) return;
+    setFoodBusy(true); setFoodMsg("");
+    try {
+      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords }) });
+      const j = await r.json();
+      if (!r.ok) { setFoodMsg(t(j.error ?? "Could not read that. Please try again.")); return; }
+      if (j.items?.length) setUsual(mergeFoods(usual, j.items));
+      if (!j.items?.length) setFoodMsg(t("We couldn't recognise those foods. Please add items manually from the catalogue."));
+      else if (j.unknown?.length) setFoodMsg(t("We couldn't find: {list}. Please pick the closest food or skip it.", { list: j.unknown.join(", ") }));
+      else { setFoodText(""); setFoodMsg(j.source === "groq" ? t("Added with AI. Please check the cards below.") : t("Added. Please check the cards below.")); }
+      if (j.items?.length && j.unknown?.length) setFoodText("");
+    } catch { setFoodMsg(t("Network problem. Please try again.")); }
+    finally { setFoodBusy(false); }
   }
 
   async function extractAllergies() {
@@ -153,10 +189,6 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
         const j = await r.json();
         if (!r.ok) { setErrs(j.errors ?? [j.error ?? "Something went wrong"]); setBusy(false); return; }
         setEst(j.estimate);
-        if (p.typicalDay.trim()) {
-          const m = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: p.typicalDay, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords }) });
-          if (m.ok) setBaseline(await m.json());
-        }
       } catch { setErrs(["Network problem. Please try again."]); setBusy(false); return; }
       setBusy(false);
     }
@@ -326,18 +358,49 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
           <ScrollFlow>
             <Card3D intensity={5}>
               <label style={{ margin: "0 0 6px" }}>{t("Tap foods you usually eat, or type your own")} <span className="muted">{t("(optional)")}</span></label>
-              <div className="quick" style={{ marginBottom: 10 }}>
+              <div className="chips" style={{ marginTop: 6 }}>
                 {FOOD_CHIPS.map((fc) => (
-                  <button key={fc} type="button" onClick={() => addFoodChip(fc)}>+ {t(fc)}</button>
+                  <button key={fc.label} type="button" className={`chip ${chipOn(fc.items) ? "on" : ""}`} onClick={() => toggleFoodChip(fc.items)}>{t(fc.label)}</button>
                 ))}
               </div>
-              <textarea rows={3} value={p.typicalDay} onChange={(e) => set("typicalDay", e.target.value)} placeholder={t("e.g. 2 rotis with daal and chai, rice and chicken curry…")} />
-              <div className="quick">
-                <button type="button" onClick={() => set("typicalDay", "2 parathas with chai, rice and chicken curry, samosa")}>{t("Example 1")}</button>
-                <button type="button" onClick={() => set("typicalDay", "oats with banana, 2 rotis with sabzi and dahi")}>{t("Example 2")}</button>
-                {p.typicalDay && <button type="button" onClick={() => set("typicalDay", "")}>{t("Clear")}</button>}
+              <div className="allergy-add">
+                <label htmlFor="food-text" style={{ marginTop: 14 }}>{t("Something not listed? Tell us in your own words")}</label>
+                <div className="allergy-row">
+                  <input id="food-text" type="text" value={foodText} maxLength={300} onChange={(e) => setFoodText(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFoodsWithAI(); } }}
+                    placeholder={t("e.g. biryani, 2 samosas, a glass of lassi")} />
+                  <button type="button" className="gold" disabled={foodBusy || !foodText.trim()} onClick={addFoodsWithAI}>{foodBusy ? t("Reading…") : t("Add with AI ✨")}</button>
+                </div>
+                <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
+                {foodMsg && <p className="muted" role="status">{foodMsg}</p>}
               </div>
-              <p className="muted" style={{ marginTop: 8, marginBottom: 0 }}>{t("We'll turn this into a rough baseline, marked as low confidence.")}</p>
+              {usual.length > 0 ? (
+                <>
+                  <div className="allergy-grid">
+                    {usual.map((u) => {
+                      const f = foodById(u.foodId);
+                      if (!f) return null;
+                      const hits = allergyHits([u], allergenSet(p).tags, allergenSet(p).keywords);
+                      return (
+                        <div key={u.foodId} className={`allergy-card ${hits.length ? "severe" : ""}`}>
+                          <button type="button" className="allergy-x" aria-label={t("Remove")} onClick={() => setUsual(usual.filter((x) => x.foodId !== u.foodId))}>✕</button>
+                          <b>{foodLabel(f, u.foodId, locale)}</b>
+                          <span className="muted allergy-kw">{t("per {unit}", { unit: unitLabel(f.unit, locale) })} · ≈ {Math.round(f.kcal * u.qty)} {t("kcal")}</span>
+                          <div className="food-qty">
+                            <button type="button" aria-label={t("Less")} disabled={u.qty <= 0.5} onClick={() => setUsual(usual.map((x) => x.foodId === u.foodId ? { ...x, qty: Math.max(0.5, x.qty - 0.5) } : x))}>−</button>
+                            <span>{u.qty}</span>
+                            <button type="button" aria-label={t("More")} disabled={u.qty >= 20} onClick={() => setUsual(usual.map((x) => x.foodId === u.foodId ? { ...x, qty: Math.min(20, x.qty + 0.5) } : x))}>+</button>
+                          </div>
+                          {hits.length > 0 && <span className="pill amber">{t("Contains an allergen you listed")}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="muted" style={{ marginTop: 10, marginBottom: 0 }}>{t("Rough total: ~{n} kcal per day", { n: nutrition(usual).kcal })} · {t("Your picks become a rough baseline, marked as low confidence.")}</p>
+                </>
+              ) : (
+                <p className="muted" style={{ marginTop: 12, marginBottom: 0 }}>{t("Nothing added yet. Tap a food above or describe it.")}</p>
+              )}
             </Card3D>
           </ScrollFlow>
         </>}
@@ -408,7 +471,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               {(p.customAllergies ?? []).map((a) => <span key={a.id} className="pill">{t("no {x}", { x: locale === "ur" && a.nameUr ? a.nameUr : a.name })}</span>)}
               {p.conditions.map((c) => <span key={c} className="pill">{t(CONDITION_LABELS[c])}</span>)}
             </p>
-            {baseline && <p className="muted" style={{ marginBottom: 0 }}>{t("Baseline from your typical day: ~{n} kcal (low confidence).", { n: baseline.nutrition.kcal })}{baseline.unknown?.length ? " " + t("We couldn't find: {list}. Please pick the closest food or skip it.", { list: baseline.unknown.join(", ") }) : ""}</p>}
+            {usual.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>{t("Baseline from your typical day: ~{n} kcal (low confidence).", { n: nutrition(usual).kcal })}</p>}
           </Card3D>
           <div className="warn">{t(DISCLAIMER)}</div>
         </>}

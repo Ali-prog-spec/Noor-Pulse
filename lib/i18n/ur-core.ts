@@ -78,6 +78,17 @@ const ur: Record<string, string> = {
   "allergy.severe": "شدید",
   "allergy.unknown": "نامعلوم",
 
+  // usual foods cards
+  "Something not listed? Tell us in your own words": "کوئی کھانا فہرست میں نہیں؟ اپنے الفاظ میں بتائیں",
+  "e.g. biryani, 2 samosas, a glass of lassi": "مثلاً بریانی، 2 سموسے، ایک گلاس لسی",
+  "per {unit}": "فی {unit}",
+  "Less": "کم",
+  "More": "زیادہ",
+  "Contains an allergen you listed": "اس میں آپ کی بتائی ہوئی الرجی والی چیز شامل ہے",
+  "Rough total: ~{n} kcal per day": "اندازاً کل: ~{n} کلو کیلوری روزانہ",
+  "Your picks become a rough baseline, marked as low confidence.": "آپ کے منتخب کھانے ایک اندازاً بنیاد بنتے ہیں، جس پر کم اعتماد کا نشان لگایا جاتا ہے۔",
+  "Nothing added yet. Tap a food above or describe it.": "ابھی کچھ شامل نہیں ہوا۔ اوپر سے کوئی کھانا چنیں یا اس کا حال لکھیں۔",
+
   // common units / words
   "kcal": "کلو کیلوری",
   "Sehri": "سحری",

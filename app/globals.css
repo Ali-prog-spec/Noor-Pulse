@@ -1528,3 +1528,7 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 .allergy-kw { font-size: .74rem; }
 .allergy-x { position: absolute; top: 8px; inset-inline-end: 8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: transparent; color: var(--muted); box-shadow: none; font-size: .8rem; line-height: 1; }
 .allergy-x:hover:not(:disabled) { background: rgba(224, 90, 79, .14); color: #b3261e; transform: none; }
+
+.food-qty { display: flex; align-items: center; gap: 10px; margin-top: 4px; direction: ltr; }
+.food-qty button { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 1.1rem; line-height: 1; box-shadow: none; }
+.food-qty span { min-width: 34px; text-align: center; font-weight: 700; }

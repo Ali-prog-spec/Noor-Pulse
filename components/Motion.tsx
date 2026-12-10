@@ -4,32 +4,8 @@ import FlowerBackground from "./FlowerBackground";
 import { Logo } from "./ui";
 import { useT } from "./LocaleContext";
 
-export function EditorialBackdrop({ indexLabel }: { indexLabel?: string }) {
-  const fillRef = useRef<HTMLDivElement | null>(null);
-  const pctRef = useRef<HTMLSpanElement | null>(null);
-
-  useEffect(() => {
-    // Update rail without React re-renders
-    const updateRail = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const pct = Math.round((window.scrollY / max) * 100);
-      if (fillRef.current) fillRef.current.style.height = `${Math.max(12, pct)}%`;
-      if (pctRef.current) pctRef.current.textContent = `${String(pct).padStart(2, "0")}%`;
-    };
-    updateRail();
-    let railRaf = 0;
-    const onRailScroll = () => {
-      if (railRaf) return;
-      railRaf = requestAnimationFrame(() => { railRaf = 0; updateRail(); });
-    };
-    window.addEventListener("scroll", onRailScroll, { passive: true });
-
-    return () => {
-      cancelAnimationFrame(railRaf);
-      window.removeEventListener("scroll", onRailScroll);
-    };
-  }, []);
-
+// The side rail (section number + scroll %) was removed; the prop is kept so callers don't change.
+export function EditorialBackdrop(_props: { indexLabel?: string }) {
   return (
     <>
       <FlowerBackground />
@@ -38,15 +14,6 @@ export function EditorialBackdrop({ indexLabel }: { indexLabel?: string }) {
           <div key={i} className="editorial-col" />
         ))}
       </div>
-      {indexLabel && (
-        <div className="editorial-rail" aria-hidden="true">
-          <span className="rail-num">{indexLabel}</span>
-          <div className="rail-track">
-            <div ref={fillRef} className="rail-fill" style={{ height: "12%" }} />
-          </div>
-          <span ref={pctRef} className="rail-pct">00%</span>
-        </div>
-      )}
     </>
   );
 }

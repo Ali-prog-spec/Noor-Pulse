@@ -24,7 +24,8 @@ export type Profile = {
   mealsPerDay: number;
   sleepHours: number;
   usualWater: number;
-  typicalDay: string;
+  typicalDay: string; // legacy free text (no longer shown)
+  usualFoods?: MealItem[]; // foods the user usually eats in a day (cards in the survey)
 };
 
 export type MealItem = { foodId: string; qty: number };
