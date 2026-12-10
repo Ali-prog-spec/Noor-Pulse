@@ -17,6 +17,9 @@ export function CustomScroller() {
   useEffect(() => {
     let raf = 0;
     let hideTimer = 0;
+    // Cached: reading scrollHeight on every scroll frame forces a synchronous layout (jank).
+    let docHRef = document.documentElement.scrollHeight;
+    const measure = () => { docHRef = document.documentElement.scrollHeight; };
 
     const sync = () => {
       raf = 0;
@@ -25,7 +28,7 @@ export function CustomScroller() {
       const thumb = thumbRef.current;
       if (!wrap || !track || !thumb) return;
 
-      const docH = document.documentElement.scrollHeight;
+      const docH = docHRef;
       const winH = window.innerHeight;
       const maxScroll = docH - winH;
 
@@ -75,16 +78,18 @@ export function CustomScroller() {
 
     sync();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    const onResize = () => { measure(); schedule(); };
+    window.addEventListener("resize", onResize, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { measure(); schedule(); }) : null;
     ro?.observe(document.documentElement);
+    ro?.observe(document.body);
 
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(glowRaf);
       clearTimeout(hideTimer);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
       ro?.disconnect();
     };
   }, []);

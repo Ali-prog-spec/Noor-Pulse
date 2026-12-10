@@ -89,7 +89,7 @@ export function startFlowers(
     }));
 
     const buildPetalMesh = (spec: PetalSpec, bloom: number, scale: number) => {
-      const steps = 9;
+      const steps = 6;
       const leftPts: Vec3[] = [];
       const rightPts: Vec3[] = [];
       const centerPts: Vec3[] = [];

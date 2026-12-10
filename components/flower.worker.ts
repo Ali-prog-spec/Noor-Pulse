@@ -21,7 +21,7 @@ g.onmessage = (e: MessageEvent) => {
     ctx = canvas.getContext("2d");
     size(m.w, m.h, m.dpr);
     Object.assign(st, m.state);
-    stop = startFlowers(ctx, st, !!m.reduced, (cb) => g.requestAnimationFrame(cb), (id) => g.cancelAnimationFrame(id));
+    stop = startFlowers(ctx, st, !!m.reduced, (cb) => g.requestAnimationFrame(cb), (id) => g.cancelAnimationFrame(id), 33);
   } else if (m.type === "size" && canvas) {
     size(m.w, m.h, m.dpr);
   } else if (m.type === "state") {

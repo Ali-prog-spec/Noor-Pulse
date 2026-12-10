@@ -15,9 +15,15 @@ export default function FlowerBackground() {
     host.appendChild(canvas);
 
     const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const dprOf = () => Math.min(window.devicePixelRatio || 1, 1) * 0.75; // soft background: lower resolution, CSS scales it up
+    const dprOf = () => Math.min(window.devicePixelRatio || 1, 1) * 0.65; // soft background: lower resolution, CSS scales it up
     const st: FlowerState = { w: window.innerWidth, h: window.innerHeight, tx: 0, ty: 0, scrollProgress: 0, hidden: document.hidden };
-    const progress = () => Math.min(1, Math.max(0, window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)));
+    // Cached max scroll: reading scrollHeight on every scroll event forces a synchronous layout.
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(document.documentElement);
+    ro?.observe(document.body);
+    const progress = () => Math.min(1, Math.max(0, window.scrollY / maxScroll));
     st.scrollProgress = progress();
 
     let worker: Worker | null = null;
@@ -64,6 +70,7 @@ export default function FlowerBackground() {
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
+      ro?.disconnect();
       cancelAnimationFrame(flushRaf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
