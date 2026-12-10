@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { foodById } from "@/lib/foods";
 import { adjText, foodLabel, unitLabel } from "@/lib/i18n";
 import { useLocale, useT } from "./LocaleContext";
@@ -11,57 +12,192 @@ import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import type { Ctx } from "./store";
 
-const Macro = ({ label, v, max }: { label: string; v: number; max: number }) => {
+const PHASES = [
+  { id: 0, label: "Learning your pattern", range: "D1–3", maxDay: 3, tip: "Observing your baseline Sehri, Iftar & energy." },
+  { id: 1, label: "Fine-tuning portions", range: "D4–7", maxDay: 7, tip: "Gently balancing calories & protein to match your hunger." },
+  { id: 2, label: "Spotting patterns", range: "D8–14", maxDay: 14, tip: "Connecting sleep, hydration & afternoon energy." },
+  { id: 3, label: "Refining variety", range: "D15–21", maxDay: 21, tip: "Rotating Pakistani staples to keep meals enjoyable." },
+  { id: 4, label: "Keeping it steady", range: "D22–30", maxDay: 30, tip: "Locking in sustainable habits through Eid." },
+];
+
+const Macro = ({
+  label,
+  v,
+  max,
+  active,
+  onSelect,
+}: {
+  label: string;
+  v: number;
+  max: number;
+  active: boolean;
+  onSelect: () => void;
+}) => {
   const t = useT();
+  const pct = Math.min(100, Math.round((v / Math.max(1, max)) * 100));
   return (
-  <div className="macro">
-    <div className="top"><span>{label}</span><span>{t("{v} / {max} g", { v, max })}</span></div>
-    <div className="tr"><div style={{ width: `${Math.min(100, (v / Math.max(1, max)) * 100)}%` }} /></div>
-  </div>
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`macro macro-btn ${active ? "is-hot" : ""}`}
+    >
+      <div className="top">
+        <span>{label}</span>
+        <span>
+          {t("{v} / {max} g", { v, max })} <em className="macro-pct">{pct}%</em>
+        </span>
+      </div>
+      <div className="tr"><div style={{ width: `${pct}%` }} /></div>
+    </button>
   );
 };
 
 export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const { s, update, go } = ctx;
   const t = useT(), locale = useLocale();
+  const [focusMacro, setFocusMacro] = useState<string | null>(null);
+  const [previewPhase, setPreviewPhase] = useState<number | null>(null);
   const p = s.profile!, est = s.estimate!;
   const plan = s.plan[s.day - 1];
   const today = s.meals.filter((m) => m.day === s.day && m.confirmed);
   const tot = nutrition(today.flatMap((m) => m.items));
   const hyd = s.hydration[s.day] ?? SLOTS.map(() => false);
+  const hydDone = hyd.filter(Boolean).length;
+  const hasCheckin = s.checkins.some((c) => c.day === s.day);
   const pct = Math.round((tot.kcal / est.target) * 100);
-  const phase =
-    s.day <= 3 ? "Learning your pattern" :
-    s.day <= 7 ? "Fine-tuning portions" :
-    s.day <= 14 ? "Spotting patterns" :
-    s.day <= 21 ? "Refining variety" : "Keeping it steady";
+  const remaining = Math.max(0, est.target - tot.kcal);
+  const activePhaseIdx =
+    s.day <= 3 ? 0 :
+    s.day <= 7 ? 1 :
+    s.day <= 14 ? 2 :
+    s.day <= 21 ? 3 : 4;
+  const shownPhase = PHASES[previewPhase ?? activePhaseIdx];
 
   return (
     <div className="fade">
       <ScrollFlow>
-        <Card3D dark intensity={7} className="hero">
+        <Card3D dark intensity={7} className="hero pattern-hero">
           <div className="stars" />
-          <div className="row between" style={{ position: "relative" }}>
+          <div className="hero-orb" aria-hidden="true" />
+
+          <div className="row between" style={{ position: "relative", alignItems: "flex-start" }}>
             <div>
-              <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>{t(phase)}</span>
-              <h2 style={{ margin: "2px 0 0" }}>
-                {t("day")} {s.day} <span style={{ opacity: 0.58, fontSize: "1rem" }}>{t("of 30")}</span>
+              <span className="phase-badge">
+                <span className="phase-dot" />
+                {t(shownPhase.label)} · {shownPhase.range}
+              </span>
+              <h2 className="hero-day-title">
+                {t("day")} <span>{s.day}</span>
+                <small>{t("of 30")}</small>
               </h2>
             </div>
-            <div className="row" style={{ gap: 6 }}>
-              <button className="ghost small" disabled={s.day <= 1} onClick={() => update({ day: s.day - 1 })}>◀</button>
-              <button className="gold small" disabled={s.day >= 30} onClick={() => update({ day: s.day + 1 })}>{t("Next day ▶")}</button>
+
+            <div className="day-nav-pill">
+              <button
+                type="button"
+                className="day-nav-btn"
+                aria-label="Previous day"
+                disabled={s.day <= 1}
+                onClick={() => { setPreviewPhase(null); update({ day: s.day - 1 }); }}
+              >
+                ◀
+              </button>
+              <span className="day-nav-pct">{Math.round((s.day / 30) * 100)}%</span>
+              <button
+                type="button"
+                className="day-nav-next"
+                disabled={s.day >= 30}
+                onClick={() => { setPreviewPhase(null); update({ day: s.day + 1 }); }}
+              >
+                {t("Next day ▶")}
+              </button>
             </div>
           </div>
-          <div className="ringwrap" style={{ position: "relative" }}>
-            <Ring pct={pct}><b>{tot.kcal}</b><span>{t("of ~{n} kcal", { n: est.target })}</span></Ring>
-            <div className="macros">
-              <Macro label={t("Protein")} v={tot.protein} max={est.proteinHigh} />
-              <Macro label={t("Carbs")} v={tot.carbs} max={Math.round((est.target * 0.5) / 4)} />
-              <Macro label={t("Fat")} v={tot.fat} max={Math.round((est.target * 0.3) / 9)} />
+
+          {/* Interactive 5-phase Ramadan journey bar */}
+          <div className="hero-phases" role="tablist" aria-label="Ramadan phases">
+            {PHASES.map((ph, idx) => {
+              const isCur = idx === activePhaseIdx;
+              const isDone = idx < activePhaseIdx;
+              const isPreview = previewPhase === idx;
+              return (
+                <button
+                  key={ph.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCur || isPreview}
+                  className={`hero-phase ${isCur ? "is-cur" : isDone ? "is-done" : ""} ${isPreview ? "is-preview" : ""}`}
+                  onClick={() => setPreviewPhase(previewPhase === idx ? null : idx)}
+                  title={`${ph.label} (${ph.range})`}
+                >
+                  <span className="hp-bar" />
+                  <span className="hp-lbl">{ph.range}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hero-body-grid" style={{ position: "relative" }}>
+            <div className="ringwrap" style={{ marginTop: 0 }}>
+              <Ring pct={pct}>
+                <b>{tot.kcal}</b>
+                <span>{t("of ~{n} kcal", { n: est.target })}</span>
+              </Ring>
+              <div className="macros">
+                <Macro
+                  label={t("Protein")}
+                  v={tot.protein}
+                  max={est.proteinHigh}
+                  active={focusMacro === "protein"}
+                  onSelect={() => setFocusMacro(focusMacro === "protein" ? null : "protein")}
+                />
+                <Macro
+                  label={t("Carbs")}
+                  v={tot.carbs}
+                  max={Math.round((est.target * 0.5) / 4)}
+                  active={focusMacro === "carbs"}
+                  onSelect={() => setFocusMacro(focusMacro === "carbs" ? null : "carbs")}
+                />
+                <Macro
+                  label={t("Fat")}
+                  v={tot.fat}
+                  max={Math.round((est.target * 0.3) / 9)}
+                  active={focusMacro === "fat"}
+                  onSelect={() => setFocusMacro(focusMacro === "fat" ? null : "fat")}
+                />
+              </div>
+            </div>
+
+            <div className="hero-stats">
+              <button type="button" className="hero-stat" onClick={() => go("log")}>
+                <span className="hs-val">{today.length}</span>
+                <span className="hs-lbl">{t("Meals logged")}</span>
+              </button>
+              <div className="hero-stat">
+                <span className="hs-val">{remaining}</span>
+                <span className="hs-lbl">{t("kcal left")}</span>
+              </div>
+              <div className="hero-stat">
+                <span className="hs-val">{hydDone}/{SLOTS.length}</span>
+                <span className="hs-lbl">{t("Hydration")}</span>
+              </div>
+              <button type="button" className="hero-stat" onClick={() => go("checkin")}>
+                <span className="hs-val">{hasCheckin ? "✓" : "–"}</span>
+                <span className="hs-lbl">{t("Check-in")}</span>
+              </button>
             </div>
           </div>
-          <p className="muted" style={{ marginTop: 14, marginBottom: 0, position: "relative" }}>{locale === "ur" ? t("Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.") : s.summary}</p>
+
+          <div className="hero-note" style={{ position: "relative" }}>
+            <span className="hn-tag">✦ {previewPhase !== null ? t(shownPhase.label) : "Noor Pulse"}</span>
+            <p style={{ margin: 0 }}>
+              {previewPhase !== null
+                ? t(shownPhase.tip)
+                : locale === "ur"
+                  ? t("Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.")
+                  : s.summary}
+            </p>
+          </div>
         </Card3D>
       </ScrollFlow>
 

@@ -3,6 +3,7 @@ const ur: Record<string, string> = {
   // photo logging
   "Which meal was this?": "یہ کون سا کھانا تھا؟",
   "The AI is busy right now. Please try again in about {n} seconds.": "AI ابھی مصروف ہے۔ براہِ کرم تقریباً {n} سیکنڈ بعد دوبارہ کوشش کریں۔",
+  "New password (8+ characters)": "نیا پاس ورڈ (کم از کم 8 حروف)",
   "Take a photo": "تصویر کھینچیں",
   "Choose from device": "ڈیوائس سے منتخب کریں",
   "📸 Capture": "📸 کھینچیں",

@@ -4,6 +4,7 @@ import { DISCLAIMER } from "@/lib/safety";
 import type { Ctx } from "./store";
 import type { AuthUser } from "./AuthScreen";
 import { useT } from "./LocaleContext";
+import { ScrollFlow } from "./Motion";
 
 export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWipe, openAuth, syncing }: {
   ctx: Ctx; user: AuthUser | null; onUser: (u: AuthUser) => void; onLogout: () => void; onDeleted: () => void; onWipe: () => void;
@@ -47,58 +48,70 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
 
   return (
     <div className="fade">
-      <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>⚙️ {t("Settings")}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>{t("Account, appearance, your data and privacy.")}</p></div>
+      <ScrollFlow>
+        <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>⚙️ {t("Settings")}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>{t("Account, appearance, your data and privacy.")}</p></div>
 
-      <div className="card"><h3>👤 {t("Account")}</h3>
-        {user ? <>
-          <p className="muted">{t("Signed in as")} <b>{user.email}</b> · {syncing === "saving" ? t("saving…") : syncing === "error" ? t("⚠ couldn't sync") : t("☁️ your data is saved to your account")}</p>
-          <label>{t("Name")}</label><input value={name} onChange={(e) => setName(e.target.value)} />
-          <label>{t("Email")}</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <div className="row" style={{ marginTop: 12 }}><button className="small" onClick={saveAccount}>{t("Save changes")}</button><button className="ghost small" onClick={onLogout}>{t("Sign out")}</button></div>
-          {note("acct")}
-          {user.google ? <p className="muted" style={{ marginTop: 16 }}>{t("You signed in with Google, so there is no password to manage.")}</p> : <>
-          <h3 style={{ marginTop: 20 }}>{t("Change password")}</h3>
-          <div className="grid"><div><label>{t("Current password")}</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
-            <div><label>{t("New password (6+ characters)")}</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
-          <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 8} onClick={changePw}>{t("Update password")}</button>
-          {note("pw")}
+        <div className="card"><h3>👤 {t("Account")}</h3>
+          {user ? <>
+            <p className="muted">{t("Signed in as")} <b>{user.email}</b> · {syncing === "saving" ? t("saving…") : syncing === "error" ? t("⚠ couldn't sync") : t("☁️ your data is saved to your account")}</p>
+            <label>{t("Name")}</label><input value={name} onChange={(e) => setName(e.target.value)} />
+            <label>{t("Email")}</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div className="row" style={{ marginTop: 12 }}><button className="small" onClick={saveAccount}>{t("Save changes")}</button><button className="ghost small" onClick={onLogout}>{t("Sign out")}</button></div>
+            {note("acct")}
+            {user.google ? <p className="muted" style={{ marginTop: 16 }}>{t("You signed in with Google, so there is no password to manage.")}</p> : <>
+            <h3 style={{ marginTop: 20 }}>{t("Change password")}</h3>
+            <div className="grid"><div><label>{t("Current password")}</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
+              <div><label>{t("New password (8+ characters)")}</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
+            <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 8} onClick={changePw}>{t("Update password")}</button>
+            {note("pw")}
+            </>}
+          </> : <>
+            <p className="muted">{t("You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.")}</p>
+            <div className="row"><button className="small" onClick={() => openAuth("signup")}>{t("Create account")}</button><button className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button></div>
           </>}
-        </> : <>
-          <p className="muted">{t("You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.")}</p>
-          <div className="row"><button className="small" onClick={() => openAuth("signup")}>{t("Create account")}</button><button className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button></div>
-        </>}
-      </div>
-
-      <div className="card"><h3>🎨 {t("Appearance & language")}</h3>
-        <div className="grid">
-          <div><label>{t("Theme")}</label><select value={s.theme} onChange={(e) => update({ theme: e.target.value as "light" | "dark" })}><option value="light">{t("Light")}</option><option value="dark">{t("Dark")}</option></select></div>
-          <div><label>{t("Language")}</label><select value={s.locale} onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">اردو</option></select></div>
         </div>
-      </div>
+      </ScrollFlow>
 
-      <div className="card"><h3>🗓️ {t("Plan")}</h3>
-        <p className="muted">{t("Changed your weight, goal or allergies? Re-run the survey to rebuild your 30-day plan.")}</p>
-        <div className="row"><button className="small" onClick={() => go("onboard")}>{t("Edit profile & regenerate plan")}</button>
-          <button className="ghost small" onClick={() => update({ day: 1 })}>{t("Jump back to Day 1")}</button></div>
-      </div>
+      <ScrollFlow>
+        <div className="card"><h3>🎨 {t("Appearance & language")}</h3>
+          <div className="grid">
+            <div><label>{t("Theme")}</label><select value={s.theme} onChange={(e) => update({ theme: e.target.value as "light" | "dark" })}><option value="light">{t("Light")}</option><option value="dark">{t("Dark")}</option></select></div>
+            <div><label>{t("Language")}</label><select value={s.locale} onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">اردو</option></select></div>
+          </div>
+        </div>
+      </ScrollFlow>
 
-      <div className="card"><h3>🔒 {t("Your data")}</h3>
-        <p className="muted">{user ? t("Saved in this app's database under your account.") : t("Stored only in this browser.")} {t("Only meal text, allergies and coarse signals are sent to the AI; passwords are hashed.")}</p>
-        <div className="row"><button className="ghost small" onClick={exportData}>{t("⬇ Export my data (JSON)")}</button><button className="ghost small" onClick={wipe}>{t("Clear plan & logs")}</button></div>
-      </div>
+      <ScrollFlow>
+        <div className="card"><h3>🗓️ {t("Plan")}</h3>
+          <p className="muted">{t("Changed your weight, goal or allergies? Re-run the survey to rebuild your 30-day plan.")}</p>
+          <div className="row"><button className="small" onClick={() => go("onboard")}>{t("Edit profile & regenerate plan")}</button>
+            <button className="ghost small" onClick={() => update({ day: 1 })}>{t("Jump back to Day 1")}</button></div>
+        </div>
+      </ScrollFlow>
+
+      <ScrollFlow>
+        <div className="card"><h3>🔒 {t("Your data")}</h3>
+          <p className="muted">{user ? t("Saved in this app's database under your account.") : t("Stored only in this browser.")} {t("Only meal text, allergies and coarse signals are sent to the AI; passwords are hashed.")}</p>
+          <div className="row"><button className="ghost small" onClick={exportData}>{t("⬇ Export my data (JSON)")}</button><button className="ghost small" onClick={wipe}>{t("Clear plan & logs")}</button></div>
+        </div>
+      </ScrollFlow>
 
       {user && (
-        <div className="card" style={{ borderColor: "#f0b8b4" }}><h3 style={{ color: "var(--red)" }}>{t("Danger zone")}</h3>
-          <p className="muted">{t("Deleting your account permanently removes your login and all saved data from the database. This can't be undone.")}</p>
-          {!confirmDel ? <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => setConfirmDel(true)}>{t("Delete my account…")}</button> : <>
-            <label>{user.google ? t("Type your email to confirm") : t("Enter your password to confirm")}</label><input type={user.google ? "text" : "password"} value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
-            <div className="row" style={{ marginTop: 12 }}><button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!delPw} onClick={deleteAccount}>{t("Permanently delete")}</button><button className="ghost small" onClick={() => { setConfirmDel(false); setDelPw(""); }}>{t("Cancel")}</button></div>
-          </>}
-          {note("del")}
-        </div>
+        <ScrollFlow>
+          <div className="card" style={{ borderColor: "#f0b8b4" }}><h3 style={{ color: "var(--red)" }}>{t("Danger zone")}</h3>
+            <p className="muted">{t("Deleting your account permanently removes your login and all saved data from the database. This can't be undone.")}</p>
+            {!confirmDel ? <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => setConfirmDel(true)}>{t("Delete my account…")}</button> : <>
+              <label>{user.google ? t("Type your email to confirm") : t("Enter your password to confirm")}</label><input type={user.google ? "text" : "password"} value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
+              <div className="row" style={{ marginTop: 12 }}><button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!delPw} onClick={deleteAccount}>{t("Permanently delete")}</button><button className="ghost small" onClick={() => { setConfirmDel(false); setDelPw(""); }}>{t("Cancel")}</button></div>
+            </>}
+            {note("del")}
+          </div>
+        </ScrollFlow>
       )}
 
-      <div className="warn">{t(DISCLAIMER)}</div>
+      <ScrollFlow>
+        <div className="warn">{t(DISCLAIMER)}</div>
+      </ScrollFlow>
     </div>
   );
 }
