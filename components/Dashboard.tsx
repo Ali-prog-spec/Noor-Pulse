@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { foodById } from "@/lib/foods";
 import { adjText, foodLabel, unitLabel } from "@/lib/i18n";
 import { useLocale, useT } from "./LocaleContext";
@@ -10,6 +10,7 @@ import { MacroSplitBar } from "./Charts";
 import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
+import PeriodCard from "./PeriodCard";
 import type { Ctx } from "./store";
 
 const PHASES = [
@@ -57,6 +58,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const t = useT(), locale = useLocale();
   const [focusMacro, setFocusMacro] = useState<string | null>(null);
   const [previewPhase, setPreviewPhase] = useState<number | null>(null);
+  const dayRibbonRef = useRef<HTMLDivElement | null>(null);
   const p = s.profile!, est = s.estimate!;
   const plan = s.plan[s.day - 1];
   const today = s.meals.filter((m) => m.day === s.day && m.confirmed);
@@ -66,6 +68,16 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const hasCheckin = s.checkins.some((c) => c.day === s.day);
   const pct = Math.round((tot.kcal / est.target) * 100);
   const remaining = Math.max(0, est.target - tot.kcal);
+  const ashra = s.day <= 10 ? "1st Ashra · Mercy" : s.day <= 20 ? "2nd Ashra · Forgiveness" : "3rd Ashra · Refuge";
+  const loggedDays = new Set([
+    ...s.meals.filter((m) => m.confirmed).map((m) => m.day),
+    ...s.checkins.map((c) => c.day),
+  ]);
+
+  useEffect(() => {
+    const el = dayRibbonRef.current?.querySelector<HTMLButtonElement>(`[data-day="${s.day}"]`);
+    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [s.day]);
   const activePhaseIdx =
     s.day <= 3 ? 0 :
     s.day <= 7 ? 1 :
@@ -82,10 +94,13 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
 
           <div className="row between" style={{ position: "relative", alignItems: "flex-start" }}>
             <div>
-              <span className="phase-badge">
-                <span className="phase-dot" />
-                {t(shownPhase.label)} · {shownPhase.range}
-              </span>
+              <div className="row" style={{ gap: 6 }}>
+                <span className="phase-badge">
+                  <span className="phase-dot" />
+                  {t(shownPhase.label)} · {shownPhase.range}
+                </span>
+                <span className="ashra-badge">{t(ashra)}</span>
+              </div>
               <h2 className="hero-day-title">
                 {t("day")} <span>{s.day}</span>
                 <small>{t("of 30")}</small>
@@ -112,6 +127,29 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
                 {t("Next day ▶")}
               </button>
             </div>
+          </div>
+
+          {/* Interactive 30-day Ramadan ribbon */}
+          <div ref={dayRibbonRef} className="day-ribbon" role="tablist" aria-label="Select Ramadan day">
+            {Array.from({ length: 30 }, (_, idx) => {
+              const d = idx + 1;
+              const isCur = d === s.day;
+              const hasLog = loggedDays.has(d) || (s.hydration[d]?.some(Boolean) ?? false);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  data-day={d}
+                  role="tab"
+                  aria-selected={isCur}
+                  className={`day-chip ${isCur ? "is-cur" : ""} ${hasLog ? "has-log" : ""}`}
+                  onClick={() => { setPreviewPhase(null); update({ day: d }); }}
+                >
+                  <span className="dc-num">{d}</span>
+                  <span className="dc-dot" />
+                </button>
+              );
+            })}
           </div>
 
           {/* Interactive 5-phase Ramadan journey bar */}
@@ -241,7 +279,9 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </ExpandTool>
       )}
 
-      <div className="grid-2">
+      {p.sex === "female" && <PeriodCard ctx={ctx} today={s.period.includes(s.day)} />}
+
+      {!(p.sex === "female" && s.period.includes(s.day)) && <div className="grid-2">
         {(["sehri", "iftar"] as const).map((k) => (
           <ExpandTool
             key={k}
@@ -280,7 +320,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
             })}
           </ExpandTool>
         ))}
-      </div>
+      </div>}
 
       <ExpandTool
         eyebrow={t("EVENING TO SEHRI")}

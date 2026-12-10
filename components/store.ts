@@ -17,9 +17,10 @@ export type State = {
   hydration: Record<number, boolean[]>;
   city: string; // for Sehri / Iftar times
   notify: boolean; // hydration reminders on
+  period: number[]; // Ramadan days marked as period days (private, women only)
 };
 
-export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false };
+export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [] };
 const KEY = "ramadan-sync-v1";
 
 export function useStore() {

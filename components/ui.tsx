@@ -66,6 +66,102 @@ export function Ring({ pct, size = 132, stroke = 11, children }: { pct: number; 
   );
 }
 
+export function MultiRing({
+  calPct,
+  proPct,
+  hydPct,
+  size = 152,
+  children,
+}: {
+  calPct: number;
+  proPct: number;
+  hydPct: number;
+  size?: number;
+  children?: ReactNode;
+}) {
+  const rings = [
+    { pct: calPct, r: 64, stroke: 10, color: "#ff9e1b", track: "rgba(255,158,27,0.16)" },
+    { pct: proPct, r: 50, stroke: 8.5, color: "#ffe6b8", track: "rgba(255,230,184,0.14)" },
+    { pct: hydPct, r: 38, stroke: 7.5, color: "#60c5ff", track: "rgba(96,197,255,0.14)" },
+  ];
+  const half = size / 2;
+  return (
+    <div className="ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+        {rings.map((rg, idx) => {
+          const c = 2 * Math.PI * rg.r;
+          const v = Math.min(100, Math.max(0, rg.pct));
+          return (
+            <g key={idx}>
+              <circle cx={half} cy={half} r={rg.r} fill="none" stroke={rg.track} strokeWidth={rg.stroke} />
+              <circle
+                cx={half}
+                cy={half}
+                r={rg.r}
+                fill="none"
+                stroke={rg.color}
+                strokeWidth={rg.stroke}
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={c - (v / 100) * c}
+                style={{ transition: "stroke-dashoffset .7s cubic-bezier(0.22, 1, 0.36, 1)" }}
+              />
+            </g>
+          );
+        })}
+      </svg>
+      <div className="c">{children}</div>
+    </div>
+  );
+}
+
+export function MacroArc({
+  label,
+  v,
+  max,
+  color,
+  active,
+  onSelect,
+}: {
+  label: string;
+  v: number;
+  max: number;
+  color: string;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const pct = Math.min(100, Math.round((v / Math.max(1, max)) * 100));
+  const size = 68, stroke = 6.5, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`macro-arc ${active ? "is-hot" : ""}`}
+    >
+      <div className="ma-ring">
+        <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c - (pct / 100) * c}
+            style={{ transition: "stroke-dashoffset .65s cubic-bezier(0.22, 1, 0.36, 1)" }}
+          />
+        </svg>
+        <span className="ma-pct">{pct}%</span>
+      </div>
+      <b className="ma-lbl">{label}</b>
+      <span className="ma-val">{v}/{max}g</span>
+    </button>
+  );
+}
+
 export function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: () => void }) {
   const t = useT();
   const isDark = theme === "dark";
