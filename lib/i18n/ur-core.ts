@@ -89,6 +89,16 @@ const ur: Record<string, string> = {
   "Your picks become a rough baseline, marked as low confidence.": "آپ کے منتخب کھانے ایک اندازاً بنیاد بنتے ہیں، جس پر کم اعتماد کا نشان لگایا جاتا ہے۔",
   "Nothing added yet. Tap a food above or describe it.": "ابھی کچھ شامل نہیں ہوا۔ اوپر سے کوئی کھانا چنیں یا اس کا حال لکھیں۔",
 
+  "Drag the slider or type the number": "سلائیڈر کھینچیں یا نمبر خود لکھ دیں",
+
+  // water units
+  "Fluid between Iftar and Sehri:": "افطار اور سحری کے درمیان پانی:",
+  "Glasses": "گلاس",
+  "Liters": "لیٹر",
+  "glasses": "گلاس",
+  "Water per day": "روزانہ پانی",
+  "1 glass ≈ 250 mL": "1 گلاس ≈ 250 ملی لیٹر",
+
   // common units / words
   "kcal": "کلو کیلوری",
   "Sehri": "سحری",

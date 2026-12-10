@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AllergyItem, MealItem, Profile } from "@/lib/types";
 import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
@@ -56,6 +56,8 @@ function Slider({
   max,
   step = 1,
   presets,
+  hardMin,
+  hardMax,
   onChange,
 }: {
   label: string;
@@ -65,19 +67,51 @@ function Slider({
   max: number;
   step?: number;
   presets?: number[];
+  hardMin?: number; // lowest value you may type (slider only spans min..max)
+  hardMax?: number;
   onChange: (n: number) => void;
 }) {
   const t = useT();
   const u = t(unit);
+  const lo = hardMin ?? min, hi = hardMax ?? max;
+  const [text, setText] = useState(String(v));
+  // Keep the box in sync when the slider / presets change the value.
+  useEffect(() => { if (parseFloat(text) !== v) setText(String(v)); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const parse = (x: string) => { const n = parseFloat(x.replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 10) / 10 : NaN; };
+  const typed = (x: string) => {
+    if (!/^\d{0,3}([.,]\d{0,1})?$/.test(x)) return; // digits only, one optional decimal
+    setText(x);
+    const n = parse(x);
+    if (Number.isFinite(n) && n >= lo && n <= hi) onChange(n); // slider follows as soon as the number is valid
+  };
+  const commit = () => {
+    const n = parse(text);
+    const fixed = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : v; // clamp out-of-range / empty input
+    setText(String(fixed));
+    onChange(fixed);
+  };
   return (
     <ScrollFlow>
       <Card3D intensity={6}>
         <div className="row between">
           <label style={{ margin: 0 }}>{t(label)}</label>
-          <span className="micro-label">{min}–{max} {u}</span>
+          <span className="micro-label">{lo}–{hi} {u}</span>
         </div>
-        <div className="bigval">{v}<small> {u}</small></div>
-        <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => onChange(Number(e.target.value))} />
+        <div className="bigval">
+          <input
+            className="bigval-input"
+            type="text"
+            inputMode="decimal"
+            value={text}
+            aria-label={`${t(label)} (${u})`}
+            onChange={(e) => typed(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
+          />
+          <small> {u}</small>
+        </div>
+        <input type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, v))} onChange={(e) => onChange(Number(e.target.value))} />
+        <p className="muted" style={{ margin: "4px 0 0", textAlign: "center", fontSize: ".74rem" }}>{t("Drag the slider or type the number")}</p>
         {presets && (
           <div className="quick" style={{ justifyContent: "center", marginTop: 10 }}>
             {presets.map((pv) => (
@@ -272,9 +306,9 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
             <Opt on={p.sex === "female"} em="👩" title="Female" onClick={() => set("sex", "female")} />
           </div>
           <div style={{ height: 14 }} />
-          <Slider label="Age" unit="years" v={p.age} min={18} max={90} presets={[22, 30, 42, 55]} onChange={(n) => set("age", n)} />
-          <Slider label="Height" unit="cm" v={p.heightCm} min={130} max={210} presets={[158, 168, 175, 182]} onChange={(n) => set("heightCm", n)} />
-          <Slider label="Weight" unit="kg" v={p.weightKg} min={35} max={200} presets={[55, 68, 78, 90]} onChange={(n) => set("weightKg", n)} />
+          <Slider label="Age" unit="years" v={p.age} min={18} max={90} presets={[22, 30, 42, 55]} hardMin={18} hardMax={90} onChange={(n) => set("age", n)} />
+          <Slider label="Height" unit="cm" v={p.heightCm} min={130} max={210} presets={[158, 168, 175, 182]} hardMin={120} hardMax={220} onChange={(n) => set("heightCm", n)} />
+          <Slider label="Weight" unit="kg" v={p.weightKg} min={35} max={200} presets={[55, 68, 78, 90]} hardMin={30} hardMax={250} onChange={(n) => set("weightKg", n)} />
         </>}
 
         {step === "life" && <>
@@ -345,7 +379,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               <Stepper v={p.mealsPerDay} min={1} max={6} onChange={(n) => set("mealsPerDay", n)} />
             </Card3D>
           </ScrollFlow>
-          <Slider label="Usual sleep" unit="hours" v={p.sleepHours} min={3} max={11} step={0.5} presets={[5.5, 7, 8]} onChange={(n) => set("sleepHours", n)} />
+          <Slider label="Usual sleep" unit="hours" v={p.sleepHours} min={3} max={11} step={0.5} presets={[5.5, 7, 8]} hardMin={1} hardMax={16} onChange={(n) => set("sleepHours", n)} />
           <ScrollFlow>
             <Card3D intensity={5}>
               <div className="row between" style={{ marginBottom: 6 }}>
