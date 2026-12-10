@@ -2143,18 +2143,17 @@ button.hero-stat:hover:not(:disabled) {
 }
 @media (max-width: 640px) { .noor-scroller-notch { display: block; width: 4px; height: 4px; } }
 
-/* No visible bar at all: the track and thumb are invisible (still draggable); only the light is drawn. */
-.noor-scroller-track, [data-theme="dark"] .noor-scroller-track { background: transparent !important; border-color: transparent !important; }
-.noor-scroller-thumb, .noor-scroller-thumb:hover, .noor-scroller.is-dragging .noor-scroller-thumb {
-  background: transparent !important; box-shadow: none !important; filter: none !important;
-}
+/* Scroll indicator: a glowing particle that travels along a short, fading path of light on the right edge. */
+.noor-scroller { top: 50% !important; bottom: auto !important; height: min(150px, 28vh) !important; transform: translateY(-50%); width: 16px !important; right: 6px !important; }
 .noor-scroller.is-visible, .noor-scroller.is-visible:hover, .noor-scroller.is-visible.is-active, .noor-scroller.is-visible.is-dragging { opacity: 1; }
-.noor-scroller-notch, .noor-scroller-notch {
-  display: block !important; width: 4px; height: 22px; border-radius: 99px;
-  background: rgba(255, 226, 170, calc(0.4 + 0.6 * var(--glow)));
-  box-shadow: 0 0 calc(3px + 12px * var(--glow)) calc(1px + 2px * var(--glow)) rgba(255, 170, 50, calc(0.25 + 0.7 * var(--glow)));
+.noor-scroller-track, [data-theme="dark"] .noor-scroller-track {
+  width: 2px !important; margin: 0 auto; border: 0 !important; border-radius: 99px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 170, 60, calc(0.28 + 0.3 * var(--glow))) 28%, rgba(255, 170, 60, calc(0.28 + 0.3 * var(--glow))) 72%, transparent) !important;
 }
-
-/* Travelling light: a small dot (no bar) that follows scroll progress down the right edge. */
-.noor-scroller-thumb { height: 18px !important; min-height: 0 !important; }
-.noor-scroller-notch { width: 4px; height: 18px; }
+.noor-scroller-thumb, .noor-scroller-thumb:hover, .noor-scroller.is-dragging .noor-scroller-thumb {
+  left: 50% !important; right: auto !important; width: 12px !important; height: 12px !important; min-height: 0 !important; margin-left: -6px;
+  border-radius: 50% !important; filter: none !important;
+  background: radial-gradient(circle at 38% 34%, #fff7e2 0%, #ffc66b 38%, #f5820d 100%) !important;
+  box-shadow: 0 0 calc(5px + 16px * var(--glow)) calc(1px + 3px * var(--glow)) rgba(255, 160, 40, calc(0.45 + 0.5 * var(--glow))) !important;
+}
+.noor-scroller-notch { display: none !important; }
