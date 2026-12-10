@@ -1,5 +1,12 @@
 "use client";
 import { useState } from "react";
+import { useLocale, useT } from "./LocaleContext";
+
+const UNIT_UR: Record<string, string> = { kcal: "کلو کیلوری", slots: "اوقات", h: "گھنٹے" };
+function useUnit() {
+  const ur = useLocale() === "ur";
+  return (u: string) => (ur ? UNIT_UR[u] ?? u : u);
+}
 
 export function LineChart({
   data,
@@ -12,8 +19,12 @@ export function LineChart({
   label: string;
   unit?: string;
 }) {
+  const t = useT();
+  const ur = useLocale() === "ur";
+  const un = useUnit();
   const [active, setActive] = useState<number | null>(null);
-  if (data.length < 2) return <p className="muted">Log at least 2 days to see your {label} trend.</p>;
+  const shown = ur ? (label === "sleep" ? "نیند" : t(label)) : label;
+  if (data.length < 2) return <p className="muted">{ur ? t("Log at least 2 days to see your {label} trend.", { label: shown }) : <>Log at least 2 days to see your {label} trend.</>}</p>;
 
   const w = 340, pad = 22;
   const xs = data.map((d) => d.x), ys = data.map((d) => d.y);
@@ -26,7 +37,7 @@ export function LineChart({
 
   return (
     <div>
-      <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={label}>
+      <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={shown}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#f5820d" stopOpacity="0.28" />
@@ -43,14 +54,14 @@ export function LineChart({
               <circle cx={cx} cy={cy} r={isHot ? 5.5 : 3.6} fill="#f5820d" stroke="var(--card-solid)" strokeWidth="1.5" />
               {isHot && (
                 <text x={cx} y={Math.max(12, cy - 9)} fontSize="9.5" fontWeight="700" textAnchor="middle" fill="var(--ink)">
-                  Day {d.x}: {d.y}{unit}
+                  {t("Day {n}", { n: d.x })}: {d.y}{un(unit)}
                 </text>
               )}
             </g>
           );
         })}
-        <text x={pad} y={11} fontSize="9" fill="var(--muted)">{y1}{unit}</text>
-        <text x={pad} y={height - 4} fontSize="9" fill="var(--muted)">{y0}{unit}</text>
+        <text x={pad} y={11} fontSize="9" fill="var(--muted)">{y1}{un(unit)}</text>
+        <text x={pad} y={height - 4} fontSize="9" fill="var(--muted)">{y0}{un(unit)}</text>
       </svg>
     </div>
   );
@@ -67,8 +78,10 @@ export function Bars({
   height?: number;
   unit?: string;
 }) {
+  const t = useT();
+  const un = useUnit();
   const [active, setActive] = useState<number | null>(null);
-  if (!data.length) return <p className="muted">No days logged yet.</p>;
+  if (!data.length) return <p className="muted">{t("No days logged yet.")}</p>;
 
   const w = 340, pad = 20;
   const max = Math.max(...data.map((d) => d.y), target ?? 0, 1);
@@ -76,7 +89,7 @@ export function Bars({
   const bw = Math.min(24, Math.max(8, slotW - 5));
 
   return (
-    <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={`Daily ${unit}`}>
+    <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={t("Daily {unit}", { unit: un(unit) })}>
       {data.map((d, i) => {
         const h = (d.y / max) * (height - 2 * pad);
         const x = pad + i * slotW + (slotW - bw) / 2;
@@ -85,10 +98,10 @@ export function Bars({
         return (
           <g key={d.x} style={{ cursor: "pointer" }} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onClick={() => setActive(i)}>
             <rect x={x} y={y} width={bw} height={h} fill={isHot ? "#f5820d" : "var(--ink)"} rx="4" opacity={isHot ? 1 : 0.86} />
-            <text x={x + bw / 2} y={height - 4} fontSize="8.5" textAnchor="middle" fill="var(--muted)">D{d.x}</text>
+            <text x={x + bw / 2} y={height - 4} fontSize="8.5" textAnchor="middle" fill="var(--muted)">{t("D{n}", { n: d.x })}</text>
             {isHot && (
               <text x={x + bw / 2} y={Math.max(11, y - 5)} fontSize="9" fontWeight="700" textAnchor="middle" fill="var(--ink)">
-                {d.y} {unit}
+                {d.y} {un(unit)}
               </text>
             )}
           </g>
@@ -110,24 +123,25 @@ export function Bars({
 }
 
 export function MacroSplitBar({ protein, carbs, fat }: { protein: number; carbs: number; fat: number }) {
+  const t = useT();
   const pCal = protein * 4, cCal = carbs * 4, fCal = fat * 9;
   const total = pCal + cCal + fCal;
-  if (total <= 0) return <p className="muted" style={{ margin: 0 }}>Log a meal today to see your protein, carb, and fat balance.</p>;
+  if (total <= 0) return <p className="muted" style={{ margin: 0 }}>{t("Log a meal today to see your protein, carb, and fat balance.")}</p>;
   const pp = Math.round((pCal / total) * 100);
   const cp = Math.round((cCal / total) * 100);
   const fp = Math.max(0, 100 - pp - cp);
 
   return (
     <div>
-      <div className="macro-split" aria-label="Macro calorie split">
+      <div className="macro-split" aria-label={t("Macro calorie split")}>
         <div className="macro-seg" style={{ width: `${pp}%`, background: "#f5820d" }} />
         <div className="macro-seg" style={{ width: `${cp}%`, background: "#3a2d46" }} />
         <div className="macro-seg" style={{ width: `${fp}%`, background: "#d4a23a" }} />
       </div>
       <div className="chart-legend">
-        <span><span className="chart-dot" style={{ background: "#f5820d" }} />Protein {pp}% ({protein}g)</span>
-        <span><span className="chart-dot" style={{ background: "#3a2d46" }} />Carbs {cp}% ({carbs}g)</span>
-        <span><span className="chart-dot" style={{ background: "#d4a23a" }} />Fat {fp}% ({fat}g)</span>
+        <span><span className="chart-dot" style={{ background: "#f5820d" }} />{t("Protein {p}% ({g}g)", { p: pp, g: protein })}</span>
+        <span><span className="chart-dot" style={{ background: "#3a2d46" }} />{t("Carbs {p}% ({g}g)", { p: cp, g: carbs })}</span>
+        <span><span className="chart-dot" style={{ background: "#d4a23a" }} />{t("Fat {p}% ({g}g)", { p: fp, g: fat })}</span>
       </div>
     </div>
   );

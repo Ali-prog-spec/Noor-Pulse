@@ -182,6 +182,7 @@ export function adaptRules(day: number, checkins: CheckIn[]): AdaptResult {
     adjustments.push({
       day: next, ruleId: "poor_sleep",
       change: "Earlier wind-down and a short nap if possible.",
+      params: { hours: today.sleep },
       reason: `You slept ${today.sleep}h, so we suggest a realistic earlier bedtime or a short nap tomorrow${caveat}.`,
     });
   }

@@ -19,7 +19,7 @@ export type Profile = {
 
 export type MealItem = { foodId: string; qty: number };
 
-export type Adjustment = { day: number; ruleId: string; change: string; reason: string };
+export type Adjustment = { day: number; ruleId: string; change: string; reason: string; params?: Record<string, number> };
 
 export type PlanDay = {
   day: number;

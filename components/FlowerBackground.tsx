@@ -80,7 +80,7 @@ export default function FlowerBackground() {
     let scrollProgress = 0;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -281,7 +281,16 @@ export default function FlowerBackground() {
       ctx.stroke();
     };
 
+    let lastDraw = 0;
     const drawFrame = (timeMs: number) => {
+      if (!prefersReduced) {
+        // Cap at ~30fps and pause entirely while the tab is hidden, so scrolling keeps the main thread free.
+        if (document.hidden || timeMs - lastDraw < 33) {
+          raf = requestAnimationFrame(drawFrame);
+          return;
+        }
+        lastDraw = timeMs;
+      }
       const t = prefersReduced ? 0 : timeMs * 0.001;
       mx += (tx - mx) * 0.05;
       my += (ty - my) * 0.05;

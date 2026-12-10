@@ -4,6 +4,8 @@ import { URGENT_PANEL } from "@/lib/safety";
 import type { CheckIn } from "@/lib/types";
 import type { Ctx } from "./store";
 import { Card3D, ScrollFlow } from "./Motion";
+import { useLocale } from "./LocaleContext";
+import { adjText } from "@/lib/i18n";
 
 function Scale({ v, onChange, faces, lo, hi }: { v: number; onChange: (n: number) => void; faces: string[]; lo: string; hi: string }) {
   return (
@@ -22,6 +24,7 @@ function Scale({ v, onChange, faces, lo, hi }: { v: number; onChange: (n: number
 
 export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
   const { s, update, t } = ctx;
+  const locale = useLocale();
   const existing = s.checkins.find((c) => c.day === s.day);
   const hydCount = (s.hydration[s.day] ?? []).filter(Boolean).length;
   const [c, setC] = useState<CheckIn>(existing ?? { day: s.day, energy: 3, appetite: 3, sleep: 7, glasses: hydCount, symptoms: "", missedSehri: false });
@@ -37,10 +40,10 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
       const r = await fetch("/api/plan/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: s.day, checkins }) });
       if (r.ok) result = await r.json();
     } catch {}
-    if (!result) setErr("Saved your check-in, but couldn't adapt tomorrow's plan right now. Prebuilt suggestions stay in place.");
+    if (!result) setErr(t("Saved your check-in, but couldn't adapt tomorrow's plan right now. Prebuilt suggestions stay in place."));
     const plan = s.plan.map((d) => d.day === s.day + 1 && result ? { ...d, scale: { ...d.scale, ...result.scale }, adjustments: result.adjustments } : d);
     update({ checkins, plan });
-    setMsg(result ? (result.adjustments.length ? result.adjustments.map((a) => `${a.change} — ${a.reason}`) : ["Nothing needs to change. Tomorrow stays as planned."]) : []);
+    setMsg(result ? (result.adjustments.length ? result.adjustments.map((a) => { const x = adjText(a, t, locale); return `${x.change} — ${x.reason}`; }) : [t("Nothing needs to change. Tomorrow stays as planned.")]) : []);
     setBusy(false);
   }
 
@@ -49,45 +52,45 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
       <ScrollFlow>
         <Card3D dark intensity={7} className="hero">
           <div className="stars" />
-          <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>DAILY REFLECTION</span>
-          <h2 style={{ position: "relative", marginTop: 4 }}>Evening check-in · {t("day")} {s.day}</h2>
-          <p className="muted" style={{ position: "relative", margin: 0 }}>Takes 20 seconds. Tomorrow&apos;s plan adapts to how today went.</p>
+          <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>{t("DAILY REFLECTION")}</span>
+          <h2 style={{ position: "relative", marginTop: 4 }}>{t("Evening check-in")} · {t("day")} {s.day}</h2>
+          <p className="muted" style={{ position: "relative", margin: 0 }}>{t("Takes 20 seconds. Tomorrow's plan adapts to how today went.")}</p>
         </Card3D>
       </ScrollFlow>
 
       <ScrollFlow>
         <Card3D intensity={6}>
           <label style={{ marginTop: 0 }}>⚡ {t("energy")}</label>
-          <Scale v={c.energy} onChange={(n) => setC({ ...c, energy: n })} faces={["😩", "😕", "😐", "🙂", "😄"]} lo="Very low" hi="Great" />
+          <Scale v={c.energy} onChange={(n) => setC({ ...c, energy: n })} faces={["😩", "😕", "😐", "🙂", "😄"]} lo={t("Very low")} hi={t("Great")} />
         </Card3D>
       </ScrollFlow>
 
       <ScrollFlow>
         <Card3D intensity={6}>
           <label style={{ marginTop: 0 }}>🍽️ {t("appetite")}</label>
-          <Scale v={c.appetite} onChange={(n) => setC({ ...c, appetite: n })} faces={["🥣", "😶", "😐", "🙂", "😋"]} lo="None" hi="Hungry" />
+          <Scale v={c.appetite} onChange={(n) => setC({ ...c, appetite: n })} faces={["🥣", "😶", "😐", "🙂", "😋"]} lo={t("None")} hi={t("Hungry")} />
         </Card3D>
       </ScrollFlow>
 
       <ScrollFlow>
         <Card3D intensity={5}>
-          <label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}h</b></label>
+          <label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}{t("h")}</b></label>
           <input type="range" min={0} max={12} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} />
-          <label>💧 Glasses of fluid between Iftar and Sehri: <b>{c.glasses}</b></label>
+          <label>💧 {t("Glasses of fluid between Iftar and Sehri:")} <b>{c.glasses}</b></label>
           <input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
           <label className="chk" style={{ marginTop: 12 }}>
             <input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />
-            I missed Sehri today
+            {t("I missed Sehri today")}
           </label>
-          <label>Any symptoms? <span className="muted">(optional, stays on this device)</span></label>
-          <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder="e.g. headache" />
-          {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{URGENT_PANEL}</div>}
+          <label>{t("Any symptoms?")} <span className="muted">{t("(optional, stays on this device)")}</span></label>
+          <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder={t("e.g. headache")} />
+          {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{t(URGENT_PANEL)}</div>}
         </Card3D>
       </ScrollFlow>
 
       <ScrollFlow>
         <button className="gold big" style={{ width: "100%", marginBottom: 14 }} disabled={busy} onClick={submit}>
-          {busy ? "Adapting tomorrow…" : "Save & adapt tomorrow ✨"}
+          {busy ? t("Adapting tomorrow…") : t("Save & adapt tomorrow ✨")}
         </button>
       </ScrollFlow>
 
@@ -95,9 +98,9 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
       {msg && (
         <ScrollFlow>
           <Card3D intensity={6} className="fade">
-            <h3>Tomorrow&apos;s adjustments</h3>
+            <h3>{t("Tomorrow's adjustments")}</h3>
             {msg.map((m, i) => (
-              <div key={i} className="why"><b>Why am I seeing this?</b> {m}</div>
+              <div key={i} className="why"><b>{t("Why am I seeing this?")}</b> {m}</div>
             ))}
           </Card3D>
         </ScrollFlow>

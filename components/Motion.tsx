@@ -2,61 +2,13 @@
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import FlowerBackground from "./FlowerBackground";
 import { Logo } from "./ui";
-
-// Shared, zero-re-render ScrollFlow registry
-type FlowEntry = { el: HTMLDivElement; focused: boolean };
-const flowEntries = new Set<FlowEntry>();
-let flowScheduled = false;
-
-function runFlowFrame() {
-  flowScheduled = false;
-  const vh = window.innerHeight || 800;
-  flowEntries.forEach((entry) => {
-    const { el } = entry;
-    const rect = el.getBoundingClientRect();
-    // Skip work for cards far outside viewport
-    if (rect.bottom < -180 || rect.top > vh + 180) return;
-    const center = rect.top + rect.height * 0.5;
-    const dist = (center - vh * 0.5) / (vh * 0.68);
-    const absD = Math.min(1.2, Math.abs(dist));
-    const focus = Math.max(0, 1 - Math.pow(absD, 1.55));
-    const scale = 0.986 + focus * 0.014;
-    const y = dist > 0 ? Math.min(14, dist * 12) : Math.max(-5, dist * 4);
-    const opacity = 0.84 + focus * 0.16;
-
-    el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-    el.style.opacity = opacity.toFixed(3);
-
-    const isFocused = focus > 0.45;
-    if (isFocused !== entry.focused) {
-      entry.focused = isFocused;
-      el.classList.toggle("is-expanded", isFocused);
-      el.classList.toggle("is-contracted", !isFocused);
-    }
-  });
-}
-
-function scheduleFlow() {
-  if (flowScheduled) return;
-  flowScheduled = true;
-  requestAnimationFrame(runFlowFrame);
-}
-
-let listenersAttached = false;
-function ensureFlowListeners() {
-  if (listenersAttached || typeof window === "undefined") return;
-  listenersAttached = true;
-  window.addEventListener("scroll", scheduleFlow, { passive: true });
-  window.addEventListener("resize", scheduleFlow, { passive: true });
-}
+import { useT } from "./LocaleContext";
 
 export function EditorialBackdrop({ indexLabel }: { indexLabel?: string }) {
   const fillRef = useRef<HTMLDivElement | null>(null);
   const pctRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
     // Update rail without React re-renders
     const updateRail = () => {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -65,61 +17,16 @@ export function EditorialBackdrop({ indexLabel }: { indexLabel?: string }) {
       if (pctRef.current) pctRef.current.textContent = `${String(pct).padStart(2, "0")}%`;
     };
     updateRail();
-    window.addEventListener("scroll", updateRail, { passive: true });
-
-    // Silky momentum wheel smoother for desktop mouse wheels
-    let targetY = window.scrollY;
-    let currentY = window.scrollY;
-    let wheelRaf = 0;
-    let animating = false;
-
-    const tickWheel = () => {
-      const diff = targetY - currentY;
-      if (Math.abs(diff) < 0.4) {
-        currentY = targetY;
-        window.scrollTo(0, currentY);
-        animating = false;
-        return;
-      }
-      currentY += diff * 0.14;
-      window.scrollTo(0, currentY);
-      wheelRaf = requestAnimationFrame(tickWheel);
+    let railRaf = 0;
+    const onRailScroll = () => {
+      if (railRaf) return;
+      railRaf = requestAnimationFrame(() => { railRaf = 0; updateRail(); });
     };
-
-    const onWheel = (e: WheelEvent) => {
-      if (prefersReduced || e.ctrlKey || e.metaKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest("textarea, select, input")) return;
-      // Only smooth-lerp vertical wheel on coarse/stepped mouse wheels; let native trackpad momentum stay crisp
-      if (Math.abs(e.deltaY) < 4) return;
-      e.preventDefault();
-      if (!animating) {
-        currentY = window.scrollY;
-        targetY = window.scrollY;
-      }
-      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      targetY = Math.min(max, Math.max(0, targetY + e.deltaY * 1.05));
-      if (!animating) {
-        animating = true;
-        wheelRaf = requestAnimationFrame(tickWheel);
-      }
-    };
-
-    const onNativeScroll = () => {
-      if (!animating) {
-        currentY = window.scrollY;
-        targetY = window.scrollY;
-      }
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    window.addEventListener("scroll", onRailScroll, { passive: true });
 
     return () => {
-      cancelAnimationFrame(wheelRaf);
-      window.removeEventListener("scroll", updateRail);
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("scroll", onNativeScroll);
+      cancelAnimationFrame(railRaf);
+      window.removeEventListener("scroll", onRailScroll);
     };
   }, []);
 
@@ -145,6 +52,7 @@ export function EditorialBackdrop({ indexLabel }: { indexLabel?: string }) {
 }
 
 export function PageSplash({ active, label }: { active: boolean; label?: string }) {
+  const t = useT();
   return (
     <div className={`page-splash ${active ? "is-active" : ""}`} aria-hidden={!active}>
       <div className="splash-core">
@@ -152,7 +60,7 @@ export function PageSplash({ active, label }: { active: boolean; label?: string 
         <div className="splash-logo">
           <Logo size={28} />
         </div>
-        <span className="splash-brand">Noor Pulse</span>
+        <span className="splash-brand">{t("Noor Pulse")}</span>
         {label && <span className="splash-sub">{label}</span>}
       </div>
     </div>
@@ -213,25 +121,25 @@ export function ScrollFlow({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
+  // One-time reveal: no per-frame work while scrolling.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      el.style.transform = "none";
-      el.style.opacity = "1";
-      el.classList.add("is-expanded");
+    if (typeof IntersectionObserver === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      el.classList.add("in");
       return;
     }
-
-    ensureFlowListeners();
-    const entry: FlowEntry = { el, focused: false };
-    flowEntries.add(entry);
-    scheduleFlow();
-
-    return () => {
-      flowEntries.delete(entry);
-    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          el.classList.add("in");
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.01 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   return (

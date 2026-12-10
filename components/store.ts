@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import type { TFn } from "@/lib/i18n";
 import type { CheckIn, Estimate, MealLog, PlanDay, Profile, Reading } from "@/lib/types";
 
 export type State = {
@@ -33,6 +34,8 @@ export function useStore() {
     if (ready) {
       try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
       document.documentElement.setAttribute("data-theme", s.theme);
+      document.documentElement.lang = s.locale;
+      document.documentElement.dir = s.locale === "ur" ? "rtl" : "ltr";
     }
   }, [s, ready]);
   const update = useCallback((fn: Partial<State> | ((s: State) => Partial<State>)) => setS((p) => ({ ...p, ...(typeof fn === "function" ? fn(p) : fn) })), []);
@@ -41,21 +44,6 @@ export function useStore() {
   return { s, update, reset, replace, ready };
 }
 
-export type Ctx = { s: State; update: ReturnType<typeof useStore>["update"]; t: (k: string) => string; go: (screen: string) => void };
+export type Ctx = { s: State; update: ReturnType<typeof useStore>["update"]; t: TFn; go: (screen: string) => void };
 
-const DICT: Record<string, { en: string; ur: string }> = {
-  home: { en: "Today", ur: "آج" },
-  log: { en: "Log meal", ur: "کھانا درج کریں" },
-  checkin: { en: "Check-in", ur: "چیک اِن" },
-  health: { en: "Health", ur: "صحت" },
-  progress: { en: "Progress", ur: "پیش رفت" },
-  settings: { en: "Settings", ur: "ترتیبات" },
-  sehri: { en: "Sehri", ur: "سحری" },
-  iftar: { en: "Iftar", ur: "افطار" },
-  day: { en: "Day", ur: "دن" },
-  energy: { en: "Energy", ur: "توانائی" },
-  appetite: { en: "Appetite", ur: "بھوک" },
-  sleep: { en: "Sleep (hours)", ur: "نیند (گھنٹے)" },
-  hydration: { en: "Hydration slots", ur: "پانی کے اوقات" },
-};
-export const makeT = (locale: "en" | "ur") => (k: string) => DICT[k]?.[locale] ?? k;
+export { makeT } from "@/lib/i18n";

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DISCLAIMER } from "@/lib/safety";
 import { Ctx, makeT, useStore } from "./store";
+import { LocaleContext } from "./LocaleContext";
 import Onboarding from "./Onboarding";
 import { HealthScreen, MealLogger, ProgressScreen } from "./Screens";
 import Dashboard from "./Dashboard";
@@ -45,13 +46,42 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [splash, setSplash] = useState<{ active: boolean; label: string }>({ active: false, label: "" });
   const splashTimers = useRef<number[]>([]);
+  const topbarRef = useRef<HTMLDivElement | null>(null);
   const t = makeT(s.locale);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const el = topbarRef.current;
+        if (el) {
+          if (y <= 36) {
+            el.classList.remove("is-compact");
+          } else if (y > lastY + 3) {
+            el.classList.add("is-compact");
+          } else if (y < lastY - 3) {
+            el.classList.remove("is-compact");
+          }
+        }
+        lastY = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   function navigate(next: string) {
     if (next === screen) return;
     splashTimers.current.forEach((id) => clearTimeout(id));
     splashTimers.current = [];
-    setSplash({ active: true, label: SCREEN_LABELS[next] ?? "" });
+    setSplash({ active: true, label: SCREEN_LABELS[next] ? t(SCREEN_LABELS[next]) : "" });
     const t1 = window.setTimeout(() => {
       setScreen(next);
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
@@ -74,7 +104,7 @@ export default function App() {
         google_unverified: "That Google account's email isn't verified.",
         google_failed: "Google sign-in failed. Please try again.",
       };
-      setAuthError(msg[err] ?? "Sign-in failed.");
+      setAuthError(t(msg[err] ?? "Sign-in failed."));
       setAuthMode("login");
       setScreen("auth");
     }
@@ -135,19 +165,35 @@ export default function App() {
     navigate("auth");
   }
 
+  function startJourney() {
+    if (user) {
+      navigate("onboard");
+    } else {
+      openAuth("signup");
+    }
+  }
+
   if (!ready) {
     return (
-      <>
+      <LocaleContext.Provider value={{ locale: s.locale, t }}>
         <EditorialBackdrop />
-        <main><div className="loading"><div className="spin" /><p className="muted">Awakening Noor Pulse…</p></div></main>
-      </>
+        <main><div className="loading"><div className="spin" /><p className="muted">{t("Awakening Noor Pulse…")}</p></div></main>
+      </LocaleContext.Provider>
     );
   }
   const ctx: Ctx = { s, update, t, go: navigate };
   const hasPlan = !!s.profile && s.plan.length > 0;
-  const view = screen === "auth" ? "auth" : !hasPlan && screen !== "onboard" ? "welcome" : screen === "welcome" ? "home" : screen;
+  const view =
+    screen === "auth" || (screen === "onboard" && !user)
+      ? "auth"
+      : !hasPlan && screen !== "onboard"
+        ? "welcome"
+        : screen === "welcome"
+          ? "home"
+          : screen;
 
   return (
+    <LocaleContext.Provider value={{ locale: s.locale, t }}>
     <div className={s.locale === "ur" ? "rtl" : ""}>
       <PageSplash active={splash.active} label={splash.label} />
       <EditorialBackdrop indexLabel={SCREEN_INDEX[view] ?? "01"} />
@@ -157,23 +203,23 @@ export default function App() {
             <div className="topbar" style={{ marginTop: 0 }}>
               <div className="brand">
                 <span className="logo"><Logo /></span>
-                <span>Noor Pulse</span>
+                <span>{t("Noor Pulse")}</span>
               </div>
               <div className="row" style={{ gap: 8 }}>
                 {user ? (
                   <>
                     <span className="pill amber" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
-                    <button type="button" className="ghost small" onClick={logout}>Sign out</button>
+                    <button type="button" className="ghost small" onClick={logout}>{t("Sign out")}</button>
                   </>
                 ) : (
                   <>
-                    <button type="button" className="ghost small" onClick={() => openAuth("login")}>Sign in</button>
-                    <button type="button" className="gold small" onClick={() => openAuth("signup")}>Sign up</button>
+                    <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
+                    <button type="button" className="gold small" onClick={() => openAuth("signup")}>{t("Sign up")}</button>
                   </>
                 )}
                 <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
                 <select
-                  aria-label="Language"
+                  aria-label={t("Language")}
                   style={{ width: "auto", padding: "6px 12px", borderRadius: 12 }}
                   value={s.locale}
                   onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}
@@ -185,19 +231,19 @@ export default function App() {
             </div>
 
             <div className="hero-editorial">
-              <span className="micro-label">A CALMER RAMADAN · BUILT FOR PAKISTAN</span>
+              <span className="micro-label">{t("A CALMER RAMADAN · BUILT FOR PAKISTAN")}</span>
               <h1 className="hero-title-fx">
-                Noor Pulse<br />
-                <span className="amber-ink">is your rhythm.</span>
+                {t("Noor Pulse")}<br />
+                <span className="amber-ink">{t("is your rhythm.")}</span>
               </h1>
               <p className="muted" style={{ maxWidth: 460, fontSize: "0.98rem", marginBottom: 18 }}>
-                A mindful 30-day Sehri &amp; Iftar companion that adapts to your energy, appetite, and sleep — built around the Pakistani foods you actually eat.
+                {t("A mindful 30-day Sehri & Iftar companion that adapts to your energy, appetite, and sleep — built around the Pakistani foods you actually eat.")}
               </p>
 
               <div className="row" style={{ gap: 16, marginBottom: 24 }}>
-                <button className="cta-editorial" onClick={() => navigate("onboard")}>
+                <button className="cta-editorial" onClick={startJourney}>
                   <span className="cta-circle" aria-hidden="true">→</span>
-                  <span className="cta-text">Explore the journey · 2 min</span>
+                  <span className="cta-text">{user ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
                 </button>
               </div>
             </div>
@@ -207,18 +253,27 @@ export default function App() {
                 <div className="stars" />
                 <div className="row between" style={{ marginBottom: 10 }}>
                   <span className="pill" style={{ background: "rgba(255, 158, 27, 0.2)", color: "#ffe6b8" }}>
-                    🌙 Ramadan 2027 · Adaptive Engine
+                    {t("🌙 Ramadan 2027 · Adaptive Engine")}
                   </span>
-                  <span className="micro-label" style={{ color: "rgba(255,230,184,0.65)" }}>01 / FLOW</span>
+                  <span className="micro-label" style={{ color: "rgba(255,230,184,0.65)" }}>{t("01 / FLOW")}</span>
                 </div>
                 <h2 style={{ fontSize: "1.65rem", marginBottom: 8 }}>
-                  Your 30-day Ramadan, tuned to <span style={{ color: "#ff9e1b" }}>you</span>.
+                  {s.locale === "ur" ? t("Your 30-day Ramadan, tuned to you.") : <>Your 30-day Ramadan, tuned to <span style={{ color: "#ff9e1b" }}>you</span>.</>}
                 </h2>
                 <p className="muted" style={{ maxWidth: 470, marginBottom: 16 }}>
-                  Profile → 30-day plan → plain-language meal log → evening check-in → transparent daily adjustments.
+                  {user
+                    ? t("Profile → 30-day plan → plain-language meal log → evening check-in → transparent daily adjustments.")
+                    : t("Sign in or create your account first, then build your personalized 30-day Sehri & Iftar plan.")}
                 </p>
                 <div className="row">
-                  <button className="gold big" onClick={() => navigate("onboard")}>Build my plan · 2 min</button>
+                  {user ? (
+                    <button className="gold big" onClick={startJourney}>{t("Build my plan · 2 min")}</button>
+                  ) : (
+                    <>
+                      <button className="gold big" onClick={() => openAuth("signup")}>{t("Sign up & build my plan ✨")}</button>
+                      <button className="ghost big" onClick={() => openAuth("login")}>{t("Sign in")}</button>
+                    </>
+                  )}
                 </div>
               </Card3D>
             </ScrollFlow>
@@ -227,43 +282,43 @@ export default function App() {
               <ScrollFlow delay={40}>
                 <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
                   <span className="feat-em">🗓️</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>01 · ADAPTIVE</span>
-                  <h3>30-day living plan</h3>
-                  <p className="muted">Deterministic rules, never random AI. Every portion shift explains why.</p>
+                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("01 · ADAPTIVE")}</span>
+                  <h3>{t("30-day living plan")}</h3>
+                  <p className="muted">{t("Deterministic rules, never random AI. Every portion shift explains why.")}</p>
                 </Card3D>
               </ScrollFlow>
               <ScrollFlow delay={90}>
                 <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
                   <span className="feat-em">🍛</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>02 · NATURAL</span>
-                  <h3>Log in plain words</h3>
-                  <p className="muted">&ldquo;2 rotis, daal and dahi&rdquo; — Groq understands, verified catalogue counts.</p>
+                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("02 · NATURAL")}</span>
+                  <h3>{t("Log in plain words")}</h3>
+                  <p className="muted">{t("“2 rotis, daal and dahi” — Groq understands, verified catalogue counts.")}</p>
                 </Card3D>
               </ScrollFlow>
               <ScrollFlow delay={140}>
                 <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
                   <span className="feat-em">🩺</span>
-                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>03 · CLINICAL</span>
-                  <h3>Safety first</h3>
-                  <p className="muted">Diabetes &amp; BP support that routes medical decisions to your clinician.</p>
+                  <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t("03 · CLINICAL")}</span>
+                  <h3>{t("Safety first")}</h3>
+                  <p className="muted">{t("Diabetes & BP support that routes medical decisions to your clinician.")}</p>
                 </Card3D>
               </ScrollFlow>
             </div>
 
             <ExpandTool
-              eyebrow="HOW NOOR PULSE WORKS"
-              title="Tap to inspect the 5-step rhythm"
+              eyebrow={t("HOW NOOR PULSE WORKS")}
+              title={t("Tap to inspect the 5-step rhythm")}
               defaultOpen={false}
             >
-              <div className="opt-line"><b>1. Mindful Onboarding</b> — Set your goal, activity, allergies, and any health checkpoints in under 2 minutes.</div>
-              <div className="opt-line"><b>2. 30-Day Sehri &amp; Iftar</b> — Receive balanced Pakistani meal options with clear kcal &amp; protein estimates.</div>
-              <div className="opt-line"><b>3. Natural Meal Logging</b> — Type what you ate in everyday words; review and confirm portions.</div>
-              <div className="opt-line"><b>4. Evening Check-in</b> — Rate energy, appetite, sleep, and hydration in 20 seconds.</div>
-              <div className="opt-line"><b>5. Transparent Adaptation</b> — Tomorrow&apos;s portions gently adjust with a clear &ldquo;Why am I seeing this?&rdquo; note.</div>
+              <div className="opt-line"><b>{t("1. Mindful Onboarding")}</b> — {t("Set your goal, activity, allergies, and any health checkpoints in under 2 minutes.")}</div>
+              <div className="opt-line"><b>{t("2. 30-Day Sehri & Iftar")}</b> — {t("Receive balanced Pakistani meal options with clear kcal & protein estimates.")}</div>
+              <div className="opt-line"><b>{t("3. Natural Meal Logging")}</b> — {t("Type what you ate in everyday words; review and confirm portions.")}</div>
+              <div className="opt-line"><b>{t("4. Evening Check-in")}</b> — {t("Rate energy, appetite, sleep, and hydration in 20 seconds.")}</div>
+              <div className="opt-line"><b>{t("5. Transparent Adaptation")}</b> — {t("Tomorrow's portions gently adjust with a clear “Why am I seeing this?” note.")}</div>
             </ExpandTool>
 
             <ScrollFlow>
-              <div className="warn">{DISCLAIMER}</div>
+              <div className="warn">{t(DISCLAIMER)}</div>
             </ScrollFlow>
           </div>
         )}
@@ -283,19 +338,29 @@ export default function App() {
         )}
 
         {hasPlan && view !== "onboard" && view !== "welcome" && view !== "auth" && (
-          <div className="topbar">
+          <div ref={topbarRef} className="topbar topbar-app">
             <div className="brand">
               <span className="logo"><Logo /></span>
-              <span>Noor Pulse</span>
+              <span className="brand-name">{t("Noor Pulse")}</span>
             </div>
-            <div className="row" style={{ gap: 8 }}>
+
+            <nav className="top-nav" aria-label={t("Primary")}>
+              {(["home", "log", "checkin", "health", "progress", "settings"] as const).map((k) => (
+                <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => navigate(k)}>
+                  {ICONS[k]}
+                  <span className="top-nav-label">{t(k)}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="row topbar-right" style={{ gap: 8 }}>
               {user ? (
-                <span className="pill" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
+                <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
               ) : (
-                <button type="button" className="ghost small" onClick={() => openAuth("login")}>Sign in</button>
+                <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
               )}
               <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
-              <span className="pill amber" style={{ margin: 0 }}>Day {s.day} / 30</span>
+              <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
             </div>
           </div>
         )}
@@ -317,17 +382,7 @@ export default function App() {
           />
         )}
       </main>
-
-      {hasPlan && view !== "onboard" && view !== "auth" && (
-        <nav className="nav" aria-label="Primary">
-          {(["home", "log", "checkin", "health", "progress", "settings"] as const).map((k) => (
-            <button key={k} className={view === k ? "on" : ""} onClick={() => navigate(k)}>
-              {ICONS[k]}
-              {t(k)}
-            </button>
-          ))}
-        </nav>
-      )}
     </div>
+    </LocaleContext.Provider>
   );
 }

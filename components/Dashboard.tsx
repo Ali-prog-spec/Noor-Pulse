@@ -1,5 +1,7 @@
 "use client";
 import { foodById } from "@/lib/foods";
+import { adjText, foodLabel, unitLabel } from "@/lib/i18n";
+import { useLocale, useT } from "./LocaleContext";
 import { nutrition, needsClinicianReview } from "@/lib/rules";
 import { CLINICIAN_CHECKPOINT } from "@/lib/safety";
 import { Ring } from "./ui";
@@ -8,15 +10,19 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import type { Ctx } from "./store";
 
-const Macro = ({ label, v, max }: { label: string; v: number; max: number }) => (
+const Macro = ({ label, v, max }: { label: string; v: number; max: number }) => {
+  const t = useT();
+  return (
   <div className="macro">
-    <div className="top"><span>{label}</span><span>{v} / {max} g</span></div>
+    <div className="top"><span>{label}</span><span>{t("{v} / {max} g", { v, max })}</span></div>
     <div className="tr"><div style={{ width: `${Math.min(100, (v / Math.max(1, max)) * 100)}%` }} /></div>
   </div>
-);
+  );
+};
 
 export default function Dashboard({ ctx }: { ctx: Ctx }) {
-  const { s, update, t, go } = ctx;
+  const { s, update, go } = ctx;
+  const t = useT(), locale = useLocale();
   const p = s.profile!, est = s.estimate!;
   const plan = s.plan[s.day - 1];
   const today = s.meals.filter((m) => m.day === s.day && m.confirmed);
@@ -36,48 +42,48 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           <div className="stars" />
           <div className="row between" style={{ position: "relative" }}>
             <div>
-              <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>{phase}</span>
+              <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>{t(phase)}</span>
               <h2 style={{ margin: "2px 0 0" }}>
-                {t("day")} {s.day} <span style={{ opacity: 0.58, fontSize: "1rem" }}>of 30</span>
+                {t("day")} {s.day} <span style={{ opacity: 0.58, fontSize: "1rem" }}>{t("of 30")}</span>
               </h2>
             </div>
             <div className="row" style={{ gap: 6 }}>
               <button className="ghost small" disabled={s.day <= 1} onClick={() => update({ day: s.day - 1 })}>◀</button>
-              <button className="gold small" disabled={s.day >= 30} onClick={() => update({ day: s.day + 1 })}>Next day ▶</button>
+              <button className="gold small" disabled={s.day >= 30} onClick={() => update({ day: s.day + 1 })}>{t("Next day ▶")}</button>
             </div>
           </div>
           <div className="ringwrap" style={{ position: "relative" }}>
-            <Ring pct={pct}><b>{tot.kcal}</b><span>of ~{est.target} kcal</span></Ring>
+            <Ring pct={pct}><b>{tot.kcal}</b><span>{t("of ~{n} kcal", { n: est.target })}</span></Ring>
             <div className="macros">
-              <Macro label="Protein" v={tot.protein} max={est.proteinHigh} />
-              <Macro label="Carbs" v={tot.carbs} max={Math.round((est.target * 0.5) / 4)} />
-              <Macro label="Fat" v={tot.fat} max={Math.round((est.target * 0.3) / 9)} />
+              <Macro label={t("Protein")} v={tot.protein} max={est.proteinHigh} />
+              <Macro label={t("Carbs")} v={tot.carbs} max={Math.round((est.target * 0.5) / 4)} />
+              <Macro label={t("Fat")} v={tot.fat} max={Math.round((est.target * 0.3) / 9)} />
             </div>
           </div>
-          <p className="muted" style={{ marginTop: 14, marginBottom: 0, position: "relative" }}>{s.summary}</p>
+          <p className="muted" style={{ marginTop: 14, marginBottom: 0, position: "relative" }}>{locale === "ur" ? t("Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.") : s.summary}</p>
         </Card3D>
       </ScrollFlow>
 
       {needsClinicianReview(p) && (
         <ScrollFlow>
           <div className="warn">
-            <b>🩺 Clinician checkpoint:</b> {CLINICIAN_CHECKPOINT}{" "}
-            <b>{p.clinicianStatus === "discussed" ? "(Discussed with clinician)" : "(Not yet discussed)"}</b>
+            <b>{t("🩺 Clinician checkpoint:")}</b> {t(CLINICIAN_CHECKPOINT)}{" "}
+            <b>{p.clinicianStatus === "discussed" ? t("(Discussed with clinician)") : t("(Not yet discussed)")}</b>
           </div>
         </ScrollFlow>
       )}
 
       <ScrollFlow>
         <div className="grid" style={{ marginBottom: 16 }}>
-          <button className="big" onClick={() => go("log")}>🍽️ Log a meal</button>
-          <button className="ghost big" onClick={() => go("checkin")}>🌙 Daily check-in</button>
+          <button className="big" onClick={() => go("log")}>{t("🍽️ Log a meal")}</button>
+          <button className="ghost big" onClick={() => go("checkin")}>{t("🌙 Daily check-in")}</button>
         </div>
       </ScrollFlow>
 
       <ExpandTool
-        eyebrow="TODAY'S FUEL BALANCE"
-        title="Macro split"
-        badge={<span className="pill">{tot.kcal} kcal</span>}
+        eyebrow={t("TODAY'S FUEL BALANCE")}
+        title={t("Macro split")}
+        badge={<span className="pill">{t("{n} kcal", { n: tot.kcal })}</span>}
         defaultOpen={tot.kcal > 0}
       >
         <MacroSplitBar protein={tot.protein} carbs={tot.carbs} fat={tot.fat} />
@@ -85,18 +91,21 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
 
       {plan.adjustments.length > 0 && (
         <ExpandTool
-          eyebrow="TRANSPARENT RULES"
-          title="✨ Adjusted for today"
-          badge={<span className="pill amber">{plan.adjustments.length} update{plan.adjustments.length > 1 ? "s" : ""}</span>}
+          eyebrow={t("TRANSPARENT RULES")}
+          title={t("✨ Adjusted for today")}
+          badge={<span className="pill amber">{plan.adjustments.length > 1 ? t("{n} updates", { n: plan.adjustments.length }) : t("{n} update", { n: plan.adjustments.length })}</span>}
           defaultOpen
         >
-          {plan.adjustments.map((a, i) => (
-            <div key={i} className="why">
-              <b>{a.change}</b>
-              <br />
-              Why am I seeing this? {a.reason}
-            </div>
-          ))}
+          {plan.adjustments.map((a, i) => {
+            const x = adjText(a, t, locale);
+            return (
+              <div key={i} className="why">
+                <b>{x.change}</b>
+                <br />
+                {t("Why am I seeing this? {reason}", { reason: x.reason })}
+              </div>
+            );
+          })}
         </ExpandTool>
       )}
 
@@ -104,13 +113,13 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         {(["sehri", "iftar"] as const).map((k) => (
           <ExpandTool
             key={k}
-            eyebrow={k === "sehri" ? "PRE-DAWN FUEL" : "SUNSET NOURISHMENT"}
+            eyebrow={t(k === "sehri" ? "PRE-DAWN FUEL" : "SUNSET NOURISHMENT")}
             title={<>{k === "sehri" ? "🌅" : "🌇"} {t(k)}</>}
             badge={
               plan.scale[k] !== 1 ? (
-                <span className="pill amber">portions ×{plan.scale[k]}</span>
+                <span className="pill amber">{t("portions ×{n}", { n: plan.scale[k] })}</span>
               ) : (
-                <span className="pill">{plan[k].length} options</span>
+                <span className="pill">{t("{n} options", { n: plan[k].length })}</span>
               )
             }
             defaultOpen
@@ -120,8 +129,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
               return (
                 <div key={i} className="mealcard">
                   <div className="mealcard-top">
-                    <span className="pill amber" style={{ margin: 0 }}>Option {i + 1}</span>
-                    <span className="muted" style={{ fontWeight: 600 }}>≈ {n.kcal} kcal · {n.protein} g protein</span>
+                    <span className="pill amber" style={{ margin: 0 }}>{t("Option {n}", { n: i + 1 })}</span>
+                    <span className="muted" style={{ fontWeight: 600 }}>{t("≈ {kcal} kcal · {protein} g protein", { kcal: n.kcal, protein: n.protein })}</span>
                   </div>
                   <div className="meal-chips">
                     {opt.map((item, idx) => {
@@ -129,7 +138,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
                       const q = Math.round(item.qty * plan.scale[k] * 10) / 10;
                       return (
                         <span key={idx} className="meal-chip">
-                          {q} {f?.unit ?? ""} {f?.name ?? item.foodId}
+                          {q} {f ? unitLabel(f.unit, locale) : ""} {foodLabel(f, item.foodId, locale)}
                         </span>
                       );
                     })}
@@ -142,12 +151,12 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
       </div>
 
       <ExpandTool
-        eyebrow="EVENING TO SEHRI"
+        eyebrow={t("EVENING TO SEHRI")}
         title={<>💧 {t("hydration")}</>}
-        badge={<span className="pill amber">{hyd.filter(Boolean).length}/{SLOTS.length} done</span>}
+        badge={<span className="pill amber">{t("{done}/{total} done", { done: hyd.filter(Boolean).length, total: SLOTS.length })}</span>}
         defaultOpen
       >
-        <p className="muted">Tap when done. Your own reminders between Iftar and Sehri; no fixed volume is prescribed.</p>
+        <p className="muted">{t("Tap when done. Your own reminders between Iftar and Sehri; no fixed volume is prescribed.")}</p>
         <div className="drops">
           {SLOTS.map((sl, i) => (
             <button
@@ -161,16 +170,16 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
               }}
             >
               <span className="e">💧</span>
-              {sl}
+              {t(sl)}
             </button>
           ))}
         </div>
       </ExpandTool>
 
-      <ExpandTool eyebrow="DAILY RHYTHM" title="🧭 Routine" defaultOpen={false}>
+      <ExpandTool eyebrow={t("DAILY RHYTHM")} title={t("🧭 Routine")} defaultOpen={false}>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {plan.routine.map((r, i) => (
-            <li key={i} style={{ marginBottom: 6 }}>{r}</li>
+            <li key={i} style={{ marginBottom: 6 }}>{t(r)}</li>
           ))}
         </ul>
       </ExpandTool>

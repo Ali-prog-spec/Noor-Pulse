@@ -3,24 +3,26 @@ import { useState } from "react";
 import { DISCLAIMER } from "@/lib/safety";
 import type { Ctx } from "./store";
 import type { AuthUser } from "./AuthScreen";
+import { useT } from "./LocaleContext";
 
 export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWipe, openAuth, syncing }: {
   ctx: Ctx; user: AuthUser | null; onUser: (u: AuthUser) => void; onLogout: () => void; onDeleted: () => void; onWipe: () => void;
   openAuth: (m: "login" | "signup") => void; syncing: "idle" | "saving" | "saved" | "error";
 }) {
   const { s, update, go } = ctx;
+  const t = useT();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [cur, setCur] = useState(""), [nw, setNw] = useState("");
   const [delPw, setDelPw] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState<{ k: string; ok: boolean; t: string } | null>(null);
-  const flash = (k: string, ok: boolean, t: string) => setMsg({ k, ok, t });
+  const flash = (k: string, ok: boolean, text: string) => setMsg({ k, ok, t: text });
   const post = async (url: string, method: string, body: unknown) => {
     const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return { ok: r.ok, j: await r.json().catch(() => ({})) };
   };
-  const note = (k: string) => msg?.k === k && <p className={msg.ok ? "muted" : "err"}>{msg.ok ? "✓ " : ""}{msg.t}</p>;
+  const note = (k: string) => msg?.k === k && <p className={msg.ok ? "muted" : "err"}>{msg.ok ? "✓ " : ""}{t(msg.t)}</p>;
 
   async function saveAccount() {
     const { ok, j } = await post("/api/account", "PATCH", { name, email });
@@ -35,7 +37,7 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "noor-pulse-data.json"; a.click(); URL.revokeObjectURL(a.href);
   }
   async function wipe() {
-    if (!confirm("Delete your plan, meal logs, check-ins and readings? Your account stays.")) return;
+    if (!confirm(t("Delete your plan, meal logs, check-ins and readings? Your account stays."))) return;
     onWipe();
   }
   async function deleteAccount() {
@@ -45,58 +47,58 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
 
   return (
     <div className="fade">
-      <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>⚙️ Settings</h2><p className="muted" style={{ position: "relative", margin: 0 }}>Account, appearance, your data and privacy.</p></div>
+      <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>⚙️ {t("Settings")}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>{t("Account, appearance, your data and privacy.")}</p></div>
 
-      <div className="card"><h3>👤 Account</h3>
+      <div className="card"><h3>👤 {t("Account")}</h3>
         {user ? <>
-          <p className="muted">Signed in as <b>{user.email}</b> · {syncing === "saving" ? "saving…" : syncing === "error" ? "⚠ couldn't sync" : "☁️ your data is saved to your account"}</p>
-          <label>Name</label><input value={name} onChange={(e) => setName(e.target.value)} />
-          <label>Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <div className="row" style={{ marginTop: 12 }}><button className="small" onClick={saveAccount}>Save changes</button><button className="ghost small" onClick={onLogout}>Sign out</button></div>
+          <p className="muted">{t("Signed in as")} <b>{user.email}</b> · {syncing === "saving" ? t("saving…") : syncing === "error" ? t("⚠ couldn't sync") : t("☁️ your data is saved to your account")}</p>
+          <label>{t("Name")}</label><input value={name} onChange={(e) => setName(e.target.value)} />
+          <label>{t("Email")}</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="row" style={{ marginTop: 12 }}><button className="small" onClick={saveAccount}>{t("Save changes")}</button><button className="ghost small" onClick={onLogout}>{t("Sign out")}</button></div>
           {note("acct")}
-          {user.google ? <p className="muted" style={{ marginTop: 16 }}>You signed in with Google, so there is no password to manage.</p> : <>
-          <h3 style={{ marginTop: 20 }}>Change password</h3>
-          <div className="grid"><div><label>Current password</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
-            <div><label>New password (6+ characters)</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
-          <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 6} onClick={changePw}>Update password</button>
+          {user.google ? <p className="muted" style={{ marginTop: 16 }}>{t("You signed in with Google, so there is no password to manage.")}</p> : <>
+          <h3 style={{ marginTop: 20 }}>{t("Change password")}</h3>
+          <div className="grid"><div><label>{t("Current password")}</label><input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></div>
+            <div><label>{t("New password (6+ characters)")}</label><input type="password" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></div></div>
+          <button className="small" style={{ marginTop: 12 }} disabled={!cur || nw.length < 6} onClick={changePw}>{t("Update password")}</button>
           {note("pw")}
           </>}
         </> : <>
-          <p className="muted">You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.</p>
-          <div className="row"><button className="small" onClick={() => openAuth("signup")}>Create account</button><button className="ghost small" onClick={() => openAuth("login")}>Sign in</button></div>
+          <p className="muted">{t("You're using Noor Pulse without an account. Your data lives only in this browser. Sign in to save it securely and use it on any device.")}</p>
+          <div className="row"><button className="small" onClick={() => openAuth("signup")}>{t("Create account")}</button><button className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button></div>
         </>}
       </div>
 
-      <div className="card"><h3>🎨 Appearance &amp; language</h3>
+      <div className="card"><h3>🎨 {t("Appearance & language")}</h3>
         <div className="grid">
-          <div><label>Theme</label><select value={s.theme} onChange={(e) => update({ theme: e.target.value as "light" | "dark" })}><option value="light">Light</option><option value="dark">Dark</option></select></div>
-          <div><label>Language</label><select value={s.locale} onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">اردو</option></select></div>
+          <div><label>{t("Theme")}</label><select value={s.theme} onChange={(e) => update({ theme: e.target.value as "light" | "dark" })}><option value="light">{t("Light")}</option><option value="dark">{t("Dark")}</option></select></div>
+          <div><label>{t("Language")}</label><select value={s.locale} onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">اردو</option></select></div>
         </div>
       </div>
 
-      <div className="card"><h3>🗓️ Plan</h3>
-        <p className="muted">Changed your weight, goal or allergies? Re-run the survey to rebuild your 30-day plan.</p>
-        <div className="row"><button className="small" onClick={() => go("onboard")}>Edit profile &amp; regenerate plan</button>
-          <button className="ghost small" onClick={() => update({ day: 1 })}>Jump back to Day 1</button></div>
+      <div className="card"><h3>🗓️ {t("Plan")}</h3>
+        <p className="muted">{t("Changed your weight, goal or allergies? Re-run the survey to rebuild your 30-day plan.")}</p>
+        <div className="row"><button className="small" onClick={() => go("onboard")}>{t("Edit profile & regenerate plan")}</button>
+          <button className="ghost small" onClick={() => update({ day: 1 })}>{t("Jump back to Day 1")}</button></div>
       </div>
 
-      <div className="card"><h3>🔒 Your data</h3>
-        <p className="muted">{user ? "Saved in this app's database under your account." : "Stored only in this browser."} Only meal text, allergies and coarse signals are sent to the AI; passwords are hashed.</p>
-        <div className="row"><button className="ghost small" onClick={exportData}>⬇ Export my data (JSON)</button><button className="ghost small" onClick={wipe}>Clear plan &amp; logs</button></div>
+      <div className="card"><h3>🔒 {t("Your data")}</h3>
+        <p className="muted">{user ? t("Saved in this app's database under your account.") : t("Stored only in this browser.")} {t("Only meal text, allergies and coarse signals are sent to the AI; passwords are hashed.")}</p>
+        <div className="row"><button className="ghost small" onClick={exportData}>{t("⬇ Export my data (JSON)")}</button><button className="ghost small" onClick={wipe}>{t("Clear plan & logs")}</button></div>
       </div>
 
       {user && (
-        <div className="card" style={{ borderColor: "#f0b8b4" }}><h3 style={{ color: "var(--red)" }}>Danger zone</h3>
-          <p className="muted">Deleting your account permanently removes your login and all saved data from the database. This can't be undone.</p>
-          {!confirmDel ? <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => setConfirmDel(true)}>Delete my account…</button> : <>
-            <label>{user.google ? "Type your email to confirm" : "Enter your password to confirm"}</label><input type={user.google ? "text" : "password"} value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
-            <div className="row" style={{ marginTop: 12 }}><button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!delPw} onClick={deleteAccount}>Permanently delete</button><button className="ghost small" onClick={() => { setConfirmDel(false); setDelPw(""); }}>Cancel</button></div>
+        <div className="card" style={{ borderColor: "#f0b8b4" }}><h3 style={{ color: "var(--red)" }}>{t("Danger zone")}</h3>
+          <p className="muted">{t("Deleting your account permanently removes your login and all saved data from the database. This can't be undone.")}</p>
+          {!confirmDel ? <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => setConfirmDel(true)}>{t("Delete my account…")}</button> : <>
+            <label>{user.google ? t("Type your email to confirm") : t("Enter your password to confirm")}</label><input type={user.google ? "text" : "password"} value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
+            <div className="row" style={{ marginTop: 12 }}><button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!delPw} onClick={deleteAccount}>{t("Permanently delete")}</button><button className="ghost small" onClick={() => { setConfirmDel(false); setDelPw(""); }}>{t("Cancel")}</button></div>
           </>}
           {note("del")}
         </div>
       )}
 
-      <div className="warn">{DISCLAIMER}</div>
+      <div className="warn">{t(DISCLAIMER)}</div>
     </div>
   );
 }

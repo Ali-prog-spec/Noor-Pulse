@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { useT } from "./LocaleContext";
 
 export function Logo({ size = 18 }: { size?: number }) {
   return (
@@ -56,13 +57,15 @@ export function Ring({ pct, size = 132, stroke = 11, children }: { pct: number; 
 }
 
 export function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: () => void }) {
+  const t = useT();
   const isDark = theme === "dark";
+  const lbl = isDark ? t("Switch to light mode") : t("Switch to dark mode");
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={lbl}
+      title={lbl}
       className={`theme-toggle ${isDark ? "is-dark" : "is-light"}`}
     >
       <span className="tt-track">

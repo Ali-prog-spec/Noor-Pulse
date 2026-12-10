@@ -321,7 +321,7 @@ main {
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 0 clamp(14px, 2.8vw, 36px) 124px;
+  padding: 0 clamp(14px, 2.8vw, 36px) 52px;
 }
 
 .grid-2 {
@@ -1258,3 +1258,184 @@ td, th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line
 .google-btn:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,.12); }
 .or-line { display:flex; align-items:center; gap:10px; margin:16px 0 0; color:var(--muted); font-size:.78rem; }
 .or-line::before,.or-line::after { content:""; flex:1; height:1px; background:var(--line); }
+
+
+/* Top Pane Navigation (Scroll-Reactive Wide <-> Compact) */
+.topbar-app {
+  gap: 14px;
+  border-radius: 22px;
+  padding: 10px 18px;
+  transition:
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s ease;
+}
+.topbar-app.is-compact {
+  padding: 6px 12px;
+  border-radius: 99px;
+  gap: 8px;
+  box-shadow: 0 12px 32px rgba(22, 17, 29, 0.14);
+}
+[data-theme="dark"] .topbar-app.is-compact {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 99px;
+  background: var(--plum-100);
+  border: 1px solid var(--line);
+  transition:
+    gap 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.topbar-app.is-compact .top-nav {
+  gap: 2px;
+  padding: 3px 4px;
+}
+
+.top-nav button {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border-radius: 99px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.22s ease,
+    color 0.22s ease;
+}
+.top-nav button:hover:not(:disabled) {
+  transform: none;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
+}
+[data-theme="dark"] .top-nav button:hover:not(:disabled) {
+  background: rgba(255, 224, 178, 0.10);
+}
+.top-nav button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.top-nav button.on {
+  background: var(--plum-900);
+  color: #fffaf2;
+  box-shadow: 0 4px 12px rgba(22, 17, 29, 0.2);
+}
+[data-theme="dark"] .top-nav button.on {
+  background: var(--amber);
+  color: #16111d;
+  box-shadow: 0 4px 14px rgba(245, 130, 13, 0.35);
+}
+
+.top-nav-label {
+  display: inline-block;
+  max-width: 96px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+}
+.topbar-app.is-compact .top-nav button {
+  padding: 7px 10px;
+  gap: 0;
+}
+.topbar-app.is-compact .top-nav-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+@media (max-width: 960px) {
+  .topbar-app {
+    flex-wrap: wrap;
+  }
+  .top-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar-app.is-compact .top-nav {
+    width: auto;
+    margin: 0 auto;
+  }
+}
+@media (max-width: 520px) {
+  .brand-name,
+  .topbar-user {
+    display: none;
+  }
+}
+
+/* ───────── Urdu / RTL ───────── */
+html[dir="rtl"] body, .rtl {
+  font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Alvi Nastaleeq", "Noto Naskh Arabic", serif;
+  line-height: 2.1;
+  letter-spacing: 0;
+}
+.rtl h1, .rtl h2, .rtl h3, .rtl .brand, .rtl button, .rtl input, .rtl select, .rtl textarea, .rtl .pill, .rtl .micro-label {
+  font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rtl h1 { line-height: 1.9; }
+.rtl h2 { line-height: 1.9; }
+.rtl h3 { line-height: 1.9; }
+.rtl p, .rtl li, .rtl label, .rtl .muted { line-height: 2.1; }
+.rtl button { line-height: 1.8; }
+.rtl input, .rtl textarea, .rtl select { text-align: right; line-height: 1.8; }
+.rtl input[type="email"], .rtl input[type="password"] { direction: ltr; text-align: right; }
+.rtl .opt, .rtl td, .rtl th { text-align: right; }
+.rtl .why, .rtl .warn, .rtl .urgent { border-left: 0; }
+.rtl .why { border-right: 4px solid var(--amber); }
+.rtl .pill { margin-right: 0; margin-left: 6px; }
+.rtl .cta-circle { transform: scaleX(-1); }
+.rtl .scale-l, .rtl .row.between { direction: rtl; }
+.rtl ul, .rtl ol { padding-right: 20px; padding-left: 0; }
+.rtl .hero::after { right: auto; left: -40px; }
+.rtl .micro-label { letter-spacing: 0; }
+.rtl .stepper, .rtl .cal, .rtl .drops { direction: ltr; }
+
+/* ───────── Scroll performance ───────── */
+/* backdrop-filter on every card re-blurs the animated canvas behind it each frame: very costly while scrolling. */
+.card, .warn, .urgent, .why, .opt, .stat { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.topbar, .nav { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.flower-canvas, .editorial-grid { transform: translateZ(0); will-change: transform; }
+.topbar, .nav { transform: translateZ(0); }
+html { scroll-behavior: auto; overscroll-behavior-y: none; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+/* ───────── Smooth card scrolling ───────── */
+.scroll-flow { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .5s ease, transform .5s cubic-bezier(.22,1,.36,1); will-change: auto; }
+.scroll-flow.in { opacity: 1; transform: none; }
+/* Cards slide under a stationary mouse while scrolling; hover lift + shadow animation on each made it stutter. */
+.card3d, .card { transition: outline-color .2s ease; }
+.card3d:hover { transform: none; box-shadow: var(--shadow); }
+.scroll-flow.is-expanded .card, .scroll-flow.is-expanded .card3d { box-shadow: var(--shadow); }
+.card3d { contain: layout paint style; }
+.card3d-sheen { display: none; }
+.card3d.is-tilting .card3d-sheen { display: block; }
+
+/* Theme switch is a physical control: never mirror it in RTL, and ignore the tall Nastaliq line-height. */
+.theme-toggle, .tt-track, .tt-thumb, .tt-stars { direction: ltr; line-height: 1; letter-spacing: 0; }
+.rtl .theme-toggle { padding: 0; }
+.tt-track { flex: none; overflow: hidden; box-sizing: border-box; }
+.tt-thumb { flex: none; }
+.theme-toggle .tt-icon { display: block; }

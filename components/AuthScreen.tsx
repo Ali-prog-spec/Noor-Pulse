@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Card3D, ScrollFlow } from "./Motion";
 import { Logo, ThemeToggle } from "./ui";
+import { useT } from "./LocaleContext";
 
 export type AuthUser = {
   id: string;
@@ -25,6 +26,7 @@ export default function AuthScreen({
   onBack: () => void;
   initialError?: string;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,13 +51,13 @@ export default function AuthScreen({
       });
       const j = await r.json();
       if (!r.ok) {
-        setErr(j.error ?? "Authentication failed.");
+        setErr(t(j.error ?? "Authentication failed."));
         setBusy(false);
         return;
       }
       onSuccess(j.user);
     } catch {
-      setErr("Network error. Please try again.");
+      setErr(t("Network error. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -66,11 +68,11 @@ export default function AuthScreen({
       <div className="topbar" style={{ marginTop: 0 }}>
         <div className="brand">
           <span className="logo"><Logo /></span>
-          <span>Noor Pulse</span>
+          <span>{t("Noor Pulse")}</span>
         </div>
         <div className="row" style={{ gap: 10 }}>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <button type="button" className="ghost small" onClick={onBack}>← Back</button>
+          <button type="button" className="ghost small" onClick={onBack}>{t("← Back")}</button>
         </div>
       </div>
 
@@ -79,13 +81,13 @@ export default function AuthScreen({
           <Card3D dark intensity={7} className="hero" style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "32px 26px" }}>
             <div className="stars" />
             <div style={{ position: "relative" }}>
-              <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.8)" }}>NOOR PULSE ACCOUNT</span>
+              <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.8)" }}>{t("NOOR PULSE ACCOUNT")}</span>
               <h1 style={{ fontSize: "clamp(1.9rem, 3.4vw, 2.7rem)", marginTop: 10, marginBottom: 12 }}>
-                A calmer Ramadan,<br />
-                <span style={{ color: "#ff9e1b" }}>built around you.</span>
+                {t("A calmer Ramadan,")}<br />
+                <span style={{ color: "#ff9e1b" }}>{t("built around you.")}</span>
               </h1>
               <p className="muted" style={{ fontSize: "0.95rem", maxWidth: 420 }}>
-                Sign in or create your personal Noor Pulse account to save your 30-day Sehri &amp; Iftar rhythm, daily check-ins, and wellness trends.
+                {t("Sign in or create your personal Noor Pulse account to save your 30-day Sehri & Iftar rhythm, daily check-ins, and wellness trends.")}
               </p>
             </div>
 
@@ -93,22 +95,22 @@ export default function AuthScreen({
               <div className="auth-hl">
                 <span className="auth-hl-icon">🔐</span>
                 <div>
-                  <b>Protected sessions</b>
-                  <p className="muted" style={{ margin: 0 }}>Salted scrypt password hashing &amp; signed HttpOnly cookies.</p>
+                  <b>{t("Protected sessions")}</b>
+                  <p className="muted" style={{ margin: 0 }}>{t("Salted scrypt password hashing & signed HttpOnly cookies.")}</p>
                 </div>
               </div>
               <div className="auth-hl">
                 <span className="auth-hl-icon">🌙</span>
                 <div>
-                  <b>Adaptive 30-day flow</b>
-                  <p className="muted" style={{ margin: 0 }}>Every portion adjustment explains why in plain words.</p>
+                  <b>{t("Adaptive 30-day flow")}</b>
+                  <p className="muted" style={{ margin: 0 }}>{t("Every portion adjustment explains why in plain words.")}</p>
                 </div>
               </div>
               <div className="auth-hl">
                 <span className="auth-hl-icon">🩺</span>
                 <div>
-                  <b>Safety-first design</b>
-                  <p className="muted" style={{ margin: 0 }}>Clinician checkpoints built in for diabetes &amp; blood pressure.</p>
+                  <b>{t("Safety-first design")}</b>
+                  <p className="muted" style={{ margin: 0 }}>{t("Clinician checkpoints built in for diabetes & blood pressure.")}</p>
                 </div>
               </div>
             </div>
@@ -117,7 +119,7 @@ export default function AuthScreen({
 
         <ScrollFlow delay={60}>
           <Card3D intensity={5} style={{ height: "100%", padding: "28px 26px" }}>
-            <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <div className="auth-tabs" role="tablist" aria-label={t("Authentication mode")}>
               <button
                 type="button"
                 role="tab"
@@ -125,7 +127,7 @@ export default function AuthScreen({
                 className={mode === "login" ? "on" : ""}
                 onClick={() => { setMode("login"); setErr(""); }}
               >
-                Sign In
+                {t("Sign In")}
               </button>
               <button
                 type="button"
@@ -134,17 +136,17 @@ export default function AuthScreen({
                 className={mode === "signup" ? "on" : ""}
                 onClick={() => { setMode("signup"); setErr(""); }}
               >
-                Create Account
+                {t("Create Account")}
               </button>
             </div>
 
             <div style={{ marginTop: 20 }}>
-              <span className="micro-label">{mode === "login" ? "WELCOME BACK" : "GET STARTED · 30 SECONDS"}</span>
-              <h2 style={{ marginTop: 4 }}>{mode === "login" ? "Sign in to Noor Pulse" : "Create your account"}</h2>
+              <span className="micro-label">{mode === "login" ? t("WELCOME BACK") : t("GET STARTED · 30 SECONDS")}</span>
+              <h2 style={{ marginTop: 4 }}>{mode === "login" ? t("Sign in to Noor Pulse") : t("Create your account")}</h2>
               <p className="muted">
                 {mode === "login"
-                  ? "Enter your email and password to continue your Ramadan journey."
-                  : "Join Noor Pulse to personalize your 30-day Sehri & Iftar plan."}
+                  ? t("Enter your email and password to continue your Ramadan journey.")
+                  : t("Join Noor Pulse to personalize your 30-day Sehri & Iftar plan.")}
               </p>
             </div>
 
@@ -152,16 +154,16 @@ export default function AuthScreen({
               <>
                 <a href="/api/auth/google" className="google-btn">
                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-                  Continue with Google
+                  {t("Continue with Google")}
                 </a>
-                <div className="or-line"><span>or use email</span></div>
+                <div className="or-line"><span>{t("or use email")}</span></div>
               </>
             )}
 
             <form onSubmit={submit} style={{ marginTop: 14 }}>
               {mode === "signup" && (
                 <div>
-                  <label htmlFor="auth-name">Full name</label>
+                  <label htmlFor="auth-name">{t("Full name")}</label>
                   <input
                     id="auth-name"
                     type="text"
@@ -169,14 +171,14 @@ export default function AuthScreen({
                     minLength={2}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Ayesha Khan"
+                    placeholder={t("e.g. Ayesha Khan")}
                     autoComplete="name"
                   />
                 </div>
               )}
 
               <div>
-                <label htmlFor="auth-email">Email address</label>
+                <label htmlFor="auth-email">{t("Email address")}</label>
                 <input
                   id="auth-email"
                   type="email"
@@ -189,7 +191,7 @@ export default function AuthScreen({
               </div>
 
               <div>
-                <label htmlFor="auth-pass">Password</label>
+                <label htmlFor="auth-pass">{t("Password")}</label>
                 <div className="auth-pass-wrap">
                   <input
                     id="auth-pass"
@@ -198,16 +200,16 @@ export default function AuthScreen({
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "signup" ? "At least 6 characters" : "Enter your password"}
+                    placeholder={mode === "signup" ? t("At least 6 characters") : t("Enter your password")}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   />
                   <button
                     type="button"
                     className="auth-pass-btn"
                     onClick={() => setShowPass((v) => !v)}
-                    aria-label={showPass ? "Hide password" : "Show password"}
+                    aria-label={showPass ? t("Hide password") : t("Show password")}
                   >
-                    {showPass ? "Hide" : "Show"}
+                    {showPass ? t("Hide") : t("Show")}
                   </button>
                 </div>
               </div>
@@ -220,20 +222,20 @@ export default function AuthScreen({
                 disabled={busy}
                 style={{ width: "100%", marginTop: 20 }}
               >
-                {busy ? "Please wait…" : mode === "login" ? "Sign in →" : "Create account →"}
+                {busy ? t("Please wait…") : mode === "login" ? t("Sign in →") : t("Create account →")}
               </button>
             </form>
 
             <div className="row between" style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
               <span className="muted">
-                {mode === "login" ? "New to Noor Pulse?" : "Already have an account?"}
+                {mode === "login" ? t("New to Noor Pulse?") : t("Already have an account?")}
               </span>
               <button
                 type="button"
                 className="ghost small"
                 onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(""); }}
               >
-                {mode === "login" ? "Create an account" : "Sign in instead"}
+                {mode === "login" ? t("Create an account") : t("Sign in instead")}
               </button>
             </div>
           </Card3D>
