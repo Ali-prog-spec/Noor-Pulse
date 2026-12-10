@@ -36,7 +36,7 @@ export function CustomScroller() {
 
       wrap.classList.add("is-visible");
       const trackH = track.clientHeight;
-      const thumbH = 12; // the particle
+      const thumbH = 28; // the light
       const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       const y = ratio * (trackH - thumbH);
 
