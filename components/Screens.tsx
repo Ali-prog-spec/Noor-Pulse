@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FOODS, foodById } from "@/lib/foods";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import { GROUP_LABELS, STRONG_REVIEW_GROUPS, CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
@@ -50,9 +50,41 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   }
   async function onPhoto(file?: File) {
     if (!file) return;
+    try { await analyse(await shrink(file)); } catch { setErr(t("Couldn't read the photo right now. You can type the meal instead.")); }
+  }
+
+  // Live camera (works on desktop webcams and phones; needs https or localhost)
+  const [cam, setCam] = useState(false);
+  const [camErr, setCamErr] = useState("");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const stopCam = () => { streamRef.current?.getTracks().forEach((tr) => tr.stop()); streamRef.current = null; setCam(false); };
+  useEffect(() => () => { streamRef.current?.getTracks().forEach((tr) => tr.stop()); }, []);
+  async function openCam() {
+    setCamErr("");
+    if (!navigator.mediaDevices?.getUserMedia) { setCamErr(t("Camera isn't available here. Use “Choose from device” instead.")); setCam(true); return; }
+    setCam(true);
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      streamRef.current = st;
+      setTimeout(() => { if (videoRef.current) { videoRef.current.srcObject = st; videoRef.current.play().catch(() => {}); } }, 0);
+    } catch { setCamErr(t("Couldn't open the camera. Allow camera access in your browser, or use “Choose from device”.")); }
+  }
+  async function snap() {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    const k = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    const image = c.toDataURL("image/jpeg", 0.82);
+    stopCam();
+    await analyse(image);
+  }
+
+  async function analyse(image: string) {
     setBusy(true); setErr(""); setItems(null); setInfo(null); setDish("");
     try {
-      const image = await shrink(file);
       setPhoto(image);
       const r = await fetch("/api/meal/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image, locale }) });
       const j = await r.json();
@@ -103,9 +135,10 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("2 rotis, one bowl daal and dahi at Sehri")} />
           <div className="row" style={{ marginTop: 12 }}>
             <button className="gold" disabled={busy || !text.trim()} onClick={parse}>{busy ? t("Understanding…") : t("Understand meal")}</button>
+            <button type="button" className="ghost photo-btn" disabled={busy} onClick={openCam}>📷 {t("Take a photo")}</button>
             <label className="ghost photo-btn" aria-busy={busy}>
-              📷 {t("Add a photo")}
-              <input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              🖼️ {t("Choose from device")}
+              <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             <button className="ghost" onClick={() => { setItems([]); setInfo({ confidence: "low", assumptions: "", clarification: null, source: "manual" }); }}>{t("Enter manually")}</button>
           </div>
@@ -113,6 +146,18 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           {err && <p className="err">{err}</p>}
         </Card3D>
       </ScrollFlow>
+
+      {cam && (
+        <div className="cam-modal" role="dialog" aria-modal="true" aria-label={t("Take a photo")} onClick={(e) => e.target === e.currentTarget && stopCam()}>
+          <div className="cam-box">
+            {camErr ? <p className="err" style={{ margin: 0 }}>{camErr}</p> : <video ref={videoRef} playsInline muted />}
+            <div className="row" style={{ justifyContent: "center", gap: 10, marginTop: 12 }}>
+              {!camErr && <button className="gold" onClick={snap}>{t("📸 Capture")}</button>}
+              <button className="ghost" onClick={stopCam}>{t("Cancel")}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {items && info && (
         <ScrollFlow>

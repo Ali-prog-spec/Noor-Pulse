@@ -1,7 +1,11 @@
 // Urdu strings for: photo logging, Sehri/Iftar times + reminders, weekly summary, Eid plan, clinician summary.
 const ur: Record<string, string> = {
   // photo logging
-  "Add a photo": "تصویر شامل کریں",
+  "Take a photo": "تصویر کھینچیں",
+  "Choose from device": "ڈیوائس سے منتخب کریں",
+  "📸 Capture": "📸 کھینچیں",
+  "Camera isn't available here. Use “Choose from device” instead.": "یہاں کیمرہ دستیاب نہیں۔ اس کی جگہ “ڈیوائس سے منتخب کریں” استعمال کریں۔",
+  "Couldn't open the camera. Allow camera access in your browser, or use “Choose from device”.": "کیمرہ نہیں کھل سکا۔ براؤزر میں کیمرے کی اجازت دیں، یا “ڈیوائس سے منتخب کریں” استعمال کریں۔",
   "Photos are sent to the AI only to identify the food and are not saved.": "تصویر صرف کھانا پہچاننے کے لیے AI کو بھیجی جاتی ہے اور محفوظ نہیں کی جاتی۔",
   "Your meal photo": "آپ کے کھانے کی تصویر",
   "This looks like:": "یہ لگتا ہے:",
