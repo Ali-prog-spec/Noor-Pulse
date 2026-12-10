@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { TFn } from "@/lib/i18n";
 import type { PeriodMeals } from "@/lib/period";
-import type { CheckIn, Estimate, MealLog, PlanDay, Profile, Reading } from "@/lib/types";
+import type { CheckIn, DocNote, Estimate, MealLog, PlanDay, Profile, Reading } from "@/lib/types";
 
 export type State = {
   locale: "en" | "ur";
@@ -20,10 +20,11 @@ export type State = {
   notify: boolean; // hydration reminders on
   period: number[]; // Ramadan days marked as period days (private, women only)
   periodMeals: Record<number, PeriodMeals>; // per-day period meals the user changed through Ask Noor
+  docs: DocNote[]; // plain-language notes from documents the user uploaded (text only; the image is never stored)
   startDate: string | null; // calendar date of Ramadan Day 1 (yyyy-mm-dd); the app advances days from it
 };
 
-export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [], periodMeals: {}, startDate: null };
+export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [], periodMeals: {}, docs: [], startDate: null };
 const KEY = "ramadan-sync-v1";
 
 export function useStore() {

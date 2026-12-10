@@ -97,3 +97,13 @@ export type Reading = {
   context: string;
   ts: number;
 };
+
+export interface DocNote {
+  id: string;
+  ts: number;
+  kind: "prescription" | "lab_report" | "doctor_notes" | "other";
+  title: string;
+  items: { name: string; written: string; purpose: string }[];
+  notes: string[];
+  questions: string[];
+}

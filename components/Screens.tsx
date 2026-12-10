@@ -13,6 +13,7 @@ import { foodLabel, unitLabel, adjText, type Locale } from "@/lib/i18n";
 import type { Ctx } from "./store";
 import WeeklySummary from "./WeeklySummary";
 import EidPlan from "./EidPlan";
+import DocReader from "./DocReader";
 import ClinicianReport from "./ClinicianReport";
 
 export const SLOTS = ["After Iftar", "After Taraweeh", "Before sleep", "At Sehri"];
@@ -362,6 +363,7 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
           </tbody></table>
         </ExpandTool>
       )}
+      <DocReader ctx={ctx} />
       <ClinicianReport ctx={ctx} />
     </div>
   );

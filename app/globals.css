@@ -2186,3 +2186,7 @@ button.hero-stat:hover:not(:disabled) {
 @media (max-width: 900px) { .land-feat { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .land-feat { grid-template-columns: 1fr; } }
 .land-trust { margin-bottom: 18px; }
+
+.doc-card { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255,158,27,0.25); background: rgba(255,158,27,0.06); }
+.doc-item { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,158,27,0.25); }
+.doc-q { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,158,27,0.1); }

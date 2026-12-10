@@ -35,7 +35,7 @@ export const NOT_A_DOCTOR =
 
 /** Vision call (photo of a meal). The image is sent only for this request and never stored.
  *  Returns { data } on success, or { wait } (seconds) when Groq's per-minute token limit is hit. */
-export async function groqVisionJSON(system: string, userText: string, dataUrl: string, timeoutMs = 25000): Promise<{ data: unknown | null; wait?: number }> {
+export async function groqVisionJSON(system: string, userText: string, dataUrl: string, timeoutMs = 25000, maxTokens = 450): Promise<{ data: unknown | null; wait?: number }> {
   const key = process.env.GROQ_API_KEY;
   if (!key) return { data: null };
   const once = async () => {
@@ -48,7 +48,7 @@ export async function groqVisionJSON(system: string, userText: string, dataUrl: 
         body: JSON.stringify({
           model: process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b",
           temperature: 0.1,
-          max_tokens: 450,
+          max_tokens: maxTokens,
           messages: [
             { role: "system", content: system },
             { role: "user", content: [{ type: "text", text: userText }, { type: "image_url", image_url: { url: dataUrl } }] },
