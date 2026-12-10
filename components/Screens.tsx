@@ -125,8 +125,15 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   }
   const nut = nutrition(items ?? []);
   const hits = items ? allergyHits(items, allergenSet(p).tags, allergenSet(p).keywords, allergenSet(p).foodIds) : [];
-  function save() {
+  const target = s.estimate?.target ?? 0;
+  const eatenToday = nutrition(s.meals.filter((m) => m.day === s.day && m.confirmed).flatMap((m) => m.items)).kcal;
+  const reached = target > 0 && eatenToday >= target;
+  const willPass = target > 0 && !reached && eatenToday + nut.kcal > target;
+  const [warnOpen, setWarnOpen] = useState(false);
+  function save(force = false) {
     if (!items || !items.length) return;
+    if (reached && !force) { setWarnOpen(true); return; }
+    setWarnOpen(false);
     const log: MealLog = { id: uid(), day: s.day, mealType, items, text: text || dish, confidence: info?.confidence ?? "low", confirmed: true };
     update({ meals: [...s.meals, log] });
     setItems(null); setInfo(null); setText(""); setPhoto(null); setDish("");
@@ -156,6 +163,19 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           {err && <p className="err">{err}</p>}
         </Card3D>
       </ScrollFlow>
+
+      {warnOpen && (
+        <div className="cam-modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setWarnOpen(false)}>
+          <div className="cam-box">
+            <h3 style={{ marginTop: 0 }}>{t("🎯 Daily target reached")}</h3>
+            <p>{t("You've already eaten about {eaten} kcal today, and your target is about {n} kcal. Do you still want to add this meal?", { eaten: eatenToday, n: target })}</p>
+            <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+              <button className="ghost" onClick={() => setWarnOpen(false)}>{t("Go back")}</button>
+              <button className="gold" onClick={() => save(true)}>{t("Add anyway")}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {cam && (
         <div className="cam-modal" role="dialog" aria-modal="true" aria-label={t("Take a photo")} onClick={(e) => e.target === e.currentTarget && stopCam()}>
@@ -222,7 +242,9 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
             <p style={{ marginTop: 12 }}><b>{t("≈ {kcal} kcal", { kcal: nut.kcal })}</b>{t(" · P {p} g · C {c} g · F {f} g · confidence: {conf}", { p: nut.protein, c: nut.carbs, f: nut.fat, conf: t(info.confidence) })}</p>
             {info.assumptions && (locale === "en" || t(info.assumptions) !== info.assumptions) && <p className="muted">{t("Assumptions: {text}", { text: t(info.assumptions) })}</p>}
             <p className="muted">{t("Estimate only; recipe, oil and portion size vary. Parsed by: {source}.", { source: t(info.source === "photo" ? "Groq vision (validated against catalogue)" : info.source === "groq" ? "Groq (validated against catalogue)" : info.source === "fallback" ? "local catalogue matcher" : "manual entry") })}</p>
-            <button disabled={!items.length} onClick={save}>{t("Confirm & save")}</button>
+            {reached && <div className="warn" style={{ marginTop: 10 }}>{t("⚠️ Your daily target is already reached ({eaten} of ~{n} kcal). Adding more is up to you, but consider stopping here.", { eaten: eatenToday, n: target })}</div>}
+            {willPass && <div className="warn" style={{ marginTop: 10 }}>{t("⚠️ This meal takes you past today's target (~{n} kcal): {eaten} + {add} kcal.", { n: target, eaten: eatenToday, add: nut.kcal })}</div>}
+            <button disabled={!items.length} onClick={() => save()}>{reached ? t("Add anyway") : t("Confirm & save")}</button>
           </Card3D>
         </ScrollFlow>
       )}

@@ -182,5 +182,11 @@ const ur: Record<string, string> = {
   "Ask your clinician about fasting": "روزے کے بارے میں اپنے معالج سے پوچھیں",
   "Never change, skip, delay or double medication based on this app. Confirm timing during Ramadan with your clinician.": "اس ایپ کی بنیاد پر کبھی دوا نہ بدلیں، نہ چھوڑیں، نہ دیر کریں، نہ دگنی کریں۔ رمضان میں وقت کی تصدیق اپنے معالج سے کریں۔",
   "Delete": "حذف کریں",
+  "⚠️ Your daily target is already reached ({eaten} of ~{n} kcal). Adding more is up to you, but consider stopping here.": "⚠️ آپ کا آج کا ہدف پہلے ہی پورا ہو چکا ہے ({eaten} / تقریباً {n} کلو کیلوری)۔ مزید کھانا آپ کی مرضی ہے، لیکن یہیں رک جانے پر غور کریں۔",
+  "⚠️ This meal takes you past today's target (~{n} kcal): {eaten} + {add} kcal.": "⚠️ یہ کھانا آپ کو آج کے ہدف (تقریباً {n} کلو کیلوری) سے آگے لے جائے گا: {eaten} + {add} کلو کیلوری۔",
+  "Add anyway": "پھر بھی شامل کریں",
+  "🎯 Daily target reached": "🎯 آج کا ہدف پورا ہو گیا",
+  "Go back": "واپس جائیں",
+  "You've already eaten about {eaten} kcal today, and your target is about {n} kcal. Do you still want to add this meal?": "آپ آج تقریباً {eaten} کلو کیلوری کھا چکے ہیں اور آپ کا ہدف تقریباً {n} کلو کیلوری ہے۔ کیا آپ پھر بھی یہ کھانا شامل کرنا چاہتے ہیں؟",
 };
 export default ur;
