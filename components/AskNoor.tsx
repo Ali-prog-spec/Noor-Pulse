@@ -1,0 +1,109 @@
+"use client";
+import { useState } from "react";
+import { foodById } from "@/lib/foods";
+import { foodLabel } from "@/lib/i18n";
+import type { AskResult } from "@/lib/ask";
+import { useLocale, useT } from "./LocaleContext";
+import { nutrition } from "@/lib/rules";
+import { ExpandTool } from "./Motion";
+import type { Ctx } from "./store";
+
+const EXAMPLES = ["I don't want egg at Sehri today", "Biryani instead of daal at Iftar", "Something lighter for Iftar", "No chicken from now on"];
+
+export default function AskNoor({ ctx }: { ctx: Ctx }) {
+  const { s, update } = ctx;
+  const t = useT(), locale = useLocale();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [res, setRes] = useState<AskResult | null>(null);
+  const [done, setDone] = useState(false);
+  const p = s.profile!;
+  const name = (id: string) => foodLabel(foodById(id), id, locale);
+
+  async function ask(q = text) {
+    const query = q.trim();
+    if (!query || busy) return;
+    setBusy(true); setErr(""); setRes(null); setDone(false);
+    try {
+      const r = await fetch("/api/plan/ask", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: query, locale,
+          profile: { allergies: p.allergies, customAllergies: p.customAllergies, conditions: p.conditions, diet: p.diet },
+          days: s.plan.slice(s.day - 1).map((d) => ({ day: d.day, sehri: d.sehri, iftar: d.iftar })),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok) setErr(t(j.error ?? "Noor couldn't answer right now. Please try again."));
+      else setRes(j);
+    } catch { setErr(t("Noor couldn't answer right now. Please try again.")); }
+    setBusy(false);
+  }
+
+  function apply() {
+    if (!res) return;
+    const byDay = new Map(res.days.map((d) => [d.day, d]));
+    const rm = res.change.remove.map(name).join(", ");
+    const ad = res.change.add.map((a) => name(a.foodId)).join(", ");
+    const change = rm && ad ? t("Ask Noor: {a} → {b}", { a: rm, b: ad }) : rm ? t("Ask Noor: removed {a}", { a: rm }) : t("Ask Noor: added {a}", { a: ad });
+    update((st) => ({
+      plan: st.plan.map((d) => {
+        const nd = byDay.get(d.day);
+        if (!nd) return d;
+        const adj = d.day === st.day ? [...d.adjustments, { day: d.day, ruleId: "ask_noor", change, reason: res.reply }] : d.adjustments;
+        return { ...d, sehri: nd.sehri, iftar: nd.iftar, adjustments: adj };
+      }),
+    }));
+    setDone(true); setRes(null); setText("");
+  }
+
+  const changed = !!res && res.days.length > 0;
+  const today = s.plan[s.day - 1];
+  const after = res?.days[0];
+  const meals = res ? (res.change.meal === "both" ? (["sehri", "iftar"] as const) : ([res.change.meal] as const)) : [];
+
+  return (
+    <ExpandTool eyebrow={t("ASK NOOR")} title={<>✨ {t("Change my plan")}</>} badge={<span className="pill amber">AI</span>} defaultOpen>
+      <p className="muted" style={{ marginTop: 0 }}>{t("Tell Noor what you want instead: skip a food, swap a dish, or ask for something lighter. You review it before anything changes.")}</p>
+      <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="ask-form">
+        <textarea rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("e.g. I don't want egg at Sehri today")} />
+        <button type="submit" className="gold" disabled={busy || !text.trim()}>{busy ? t("Noor is thinking…") : t("Ask Noor →")}</button>
+      </form>
+      <div className="ask-chips">
+        {EXAMPLES.map((e) => <button key={e} type="button" className="food-chip" disabled={busy} onClick={() => { setText(t(e)); ask(t(e)); }}>{t(e)}</button>)}
+      </div>
+
+      {err && <div className="urgent" style={{ marginTop: 12 }}>{err}</div>}
+      {done && <div className="why" style={{ marginTop: 12 }}><b>{t("Plan updated ✓")}</b> {t("Your meals have been changed. See Today's plan below.")}</div>}
+
+      {res && (
+        <div className="ask-result">
+          <div className="why"><b>Noor:</b> {res.reply}</div>
+          {changed && (
+            <>
+              <div className="ask-diff">
+                {res.change.remove.length > 0 && <div><span className="pill">{t("Removed")}</span> {res.change.remove.map(name).join(", ")}</div>}
+                {res.change.add.length > 0 && <div><span className="pill amber">{t("Added")}</span> {res.change.add.map((a) => name(a.foodId)).join(", ")}</div>}
+                <div className="muted">{res.change.scope === "rest" ? t("Applies to today and the rest of Ramadan.") : t("Applies to today only.")}</div>
+              </div>
+              {after && meals.map((m) => (
+                <div key={m} className="muted" style={{ fontSize: "0.85rem" }}>
+                  {t(m)}: {today[m].map((o, i) => `${t("Option {n}", { n: i + 1 })} ≈ ${nutrition(o).kcal} → ${nutrition(after[m][i] ?? o).kcal} kcal`).join(" · ")}
+                </div>
+              ))}
+            </>
+          )}
+          {res.skipped.map((k) => (
+            <div key={k.id} className="warn" style={{ marginTop: 8 }}>{t("Not added: {food} (it conflicts with your allergy, diet or sodium settings).", { food: name(k.id) })}</div>
+          ))}
+          {!changed && <p className="muted">{t("No change to your plan.")}</p>}
+          <div className="row" style={{ gap: 8, marginTop: 10 }}>
+            {changed && <button className="gold" onClick={apply}>{t("Apply to my plan")}</button>}
+            <button className="ghost small" onClick={() => setRes(null)}>{t("Dismiss")}</button>
+          </div>
+        </div>
+      )}
+    </ExpandTool>
+  );
+}

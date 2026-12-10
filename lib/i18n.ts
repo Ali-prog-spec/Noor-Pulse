@@ -39,7 +39,7 @@ export const unitLabel = (unit: string, locale: Locale) => (locale === "ur" ? UN
 
 // Adjustment texts come from deterministic rules (English). In Urdu we render from templates by rule id.
 export function adjText(a: Adjustment, t: TFn, locale: Locale): { change: string; reason: string } {
-  if (locale !== "ur") return { change: a.change, reason: a.reason };
+  if (locale !== "ur" || a.ruleId === "ask_noor") return { change: a.change, reason: a.reason };
   const h = a.params?.hours ?? "";
   return { change: t(`adj.${a.ruleId}.change`), reason: t(`adj.${a.ruleId}.reason`, { hours: h }) };
 }

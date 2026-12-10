@@ -8,6 +8,7 @@ import { Ring } from "./ui";
 import { MacroSplitBar } from "./Charts";
 import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
+import AskNoor from "./AskNoor";
 import type { Ctx } from "./store";
 
 const Macro = ({ label, v, max }: { label: string; v: number; max: number }) => {
@@ -79,6 +80,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           <button className="ghost big" onClick={() => go("checkin")}>{t("🌙 Daily check-in")}</button>
         </div>
       </ScrollFlow>
+
+      <AskNoor ctx={ctx} />
 
       <ExpandTool
         eyebrow={t("TODAY'S FUEL BALANCE")}

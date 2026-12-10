@@ -48,10 +48,12 @@ export default function App() {
   const [morphing, setMorphing] = useState(false);
   const splashTimers = useRef<number[]>([]);
   const topbarRef = useRef<HTMLDivElement | null>(null);
+  const slotRef = useRef<HTMLDivElement | null>(null);
   const t = makeT(s.locale);
 
   useEffect(() => {
     let lastY = window.scrollY;
+    let acc = 0; // scroll distance accumulated in the current direction (hysteresis: no flicker on tiny moves)
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
@@ -59,16 +61,18 @@ export default function App() {
         raf = 0;
         const y = window.scrollY;
         const el = topbarRef.current;
-        if (el) {
-          if (y <= 36) {
-            el.classList.remove("is-compact");
-          } else if (y > lastY + 3) {
-            el.classList.add("is-compact");
-          } else if (y < lastY - 3) {
-            el.classList.remove("is-compact");
-          }
-        }
+        const dy = y - lastY;
         lastY = y;
+        if (!el || dy === 0) return;
+        acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
+        const compact = el.classList.contains("is-compact");
+        if (y <= 24) {
+          if (compact) el.classList.remove("is-compact");
+        } else if (!compact && y > 90 && acc > 36) {
+          el.classList.add("is-compact");
+        } else if (compact && acc < -60) {
+          el.classList.remove("is-compact");
+        }
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -192,6 +196,18 @@ export default function App() {
       openAuth("signup");
     }
   }
+
+  // The bar is absolutely positioned inside a fixed-height slot, so shrinking it never reflows the page.
+  useEffect(() => {
+    const bar = topbarRef.current, slot = slotRef.current;
+    if (!bar || !slot) return;
+    const measure = () => { if (!bar.classList.contains("is-compact")) slot.style.height = bar.offsetHeight + "px"; };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [ready, screen, user, s.plan.length, s.locale]);
 
   if (!ready) {
     return (
@@ -350,6 +366,7 @@ export default function App() {
         )}
 
         {hasPlan && view !== "onboard" && view !== "welcome" && view !== "auth" && (
+          <div ref={slotRef} className="topbar-slot">
           <div ref={topbarRef} className="topbar topbar-app">
             <div className="brand">
               <span className="logo"><Logo /></span>
@@ -375,6 +392,7 @@ export default function App() {
               <LocaleToggle locale={s.locale} onChange={switchLocale} />
               <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
             </div>
+          </div>
           </div>
         )}
 
