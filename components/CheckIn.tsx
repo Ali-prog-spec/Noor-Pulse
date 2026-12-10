@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { URGENT_PANEL } from "@/lib/safety";
 import type { CheckIn } from "@/lib/types";
+import { isPeriodDay } from "@/lib/period";
 import type { Ctx } from "./store";
 import { Card3D, ScrollFlow } from "./Motion";
 import { useLocale } from "./LocaleContext";
@@ -35,7 +36,7 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
 
   async function submit() {
     setBusy(true); setErr("");
-    const checkins = [...s.checkins.filter((x) => x.day !== s.day), { ...c, day: s.day }];
+    const checkins = [...s.checkins.filter((x) => x.day !== s.day), { ...c, day: s.day, missedSehri: isPeriodDay(s, s.day) ? false : c.missedSehri }]; // Sehri is not part of a period day
     let result: { scale: { sehri: number; iftar: number }; adjustments: any[] } | null = null;
     try {
       const r = await fetch("/api/plan/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: s.day, checkins }) });
@@ -117,10 +118,10 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
               onChange={(e) => setC({ ...c, glasses: Math.round(Number(e.target.value) / 0.25) })}
             />
           )}
-          <label className="chk" style={{ marginTop: 12 }}>
+          {!isPeriodDay(s, s.day) && <label className="chk" style={{ marginTop: 12 }}>
             <input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />
             {t("I missed Sehri today")}
-          </label>
+          </label>}
           <label>{t("Any symptoms?")} <span className="muted">{t("(optional, stays on this device)")}</span></label>
           <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder={t("e.g. headache")} />
           {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{t(URGENT_PANEL)}</div>}

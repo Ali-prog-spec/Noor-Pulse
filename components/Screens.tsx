@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FOODS, foodById } from "@/lib/foods";
 import { cityById, nowMinutesPKT, timesFor } from "@/lib/prayer";
+import { isPeriodDay, myPeriodDays } from "@/lib/period";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import { GROUP_LABELS, STRONG_REVIEW_GROUPS, CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
 import type { MealItem, MealLog, Reading } from "@/lib/types";
@@ -24,7 +25,12 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
   const t = useT(), locale = useLocale();
   const p = s.profile!;
   const [text, setText] = useState("");
-  const [mealType, setMealType] = useState<MealLog["mealType"]>("sehri");
+  const period = isPeriodDay(s, s.day); // women only: on period days meals are breakfast / lunch / dinner
+  const [mealType, setMealType] = useState<MealLog["mealType"]>(period ? "breakfast" : "sehri");
+  useEffect(() => {
+    setMealType((m) => (period ? (m === "sehri" ? "breakfast" : m === "iftar" ? "dinner" : m) : m === "breakfast" ? "sehri" : m === "dinner" ? "iftar" : m === "lunch" ? "snack" : m));
+  }, [period]);
+  const mealChoices: MealLog["mealType"][] = period ? ["breakfast", "lunch", "dinner", "snack"] : ["sehri", "iftar", "snack"];
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<MealItem[] | null>(null);
   const [info, setInfo] = useState<{ confidence: MealLog["confidence"]; assumptions: string; clarification: string | null; noItems?: boolean; unknown?: string[]; source: string } | null>(null);
@@ -96,7 +102,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
       setDish(j.dish ?? "");
       { // suggest the meal from the time of day (you can change it before saving)
         const tm = timesFor(new Date(), cityById(s.city)), now = nowMinutesPKT();
-        setMealType(now < tm.fajr + 45 ? "sehri" : now >= tm.maghrib - 20 && now < tm.maghrib + 120 ? "iftar" : "snack");
+        setMealType(period ? (now < 11 * 60 ? "breakfast" : now < 16 * 60 ? "lunch" : "dinner") : now < tm.fajr + 45 ? "sehri" : now >= tm.maghrib - 20 && now < tm.maghrib + 120 ? "iftar" : "snack");
       }
       setItems(j.items);
       setInfo({ confidence: j.confidence, assumptions: j.assumptions, clarification: null, noItems: !j.items?.length, unknown: j.unknown ?? [], source: "photo" });
@@ -134,9 +140,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           <h2 style={{ marginTop: 4 }}>{t("log")}</h2>
           <label>{t("Meal")}</label>
           <select value={mealType} onChange={(e) => setMealType(e.target.value as MealLog["mealType"])}>
-            <option value="sehri">{t("Sehri")}</option>
-            <option value="iftar">{t("Iftar")}</option>
-            <option value="snack">{t("Snack / after Iftar")}</option>
+            {mealChoices.map((m) => <option key={m} value={m}>{m === "snack" ? t(period ? "Snack" : "Snack / after Iftar") : t(m === "sehri" ? "Sehri" : m === "iftar" ? "Iftar" : m)}</option>)}
           </select>
           <label>{t("What did you eat?")}</label>
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("2 rotis, one bowl daal and dahi at Sehri")} />
@@ -170,9 +174,9 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
             <h3>{t("Confirm foods & portions")}</h3>
             <label>{t("Which meal was this?")}</label>
             <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-              {(["sehri", "iftar", "snack"] as const).map((m) => (
+              {mealChoices.map((m) => (
                 <button key={m} type="button" className={mealType === m ? "small" : "ghost small"} onClick={() => setMealType(m)}>
-                  {m === "snack" ? t("Snack / after Iftar") : t(m)}
+                  {m === "snack" ? t(period ? "Snack" : "Snack / after Iftar") : t(m)}
                 </button>
               ))}
             </div>
@@ -367,6 +371,7 @@ export function ProgressScreen({ ctx }: { ctx: Ctx }) {
   const { s } = ctx;
   const t = useT(), locale = useLocale();
   const est = s.estimate!;
+  const pdays = myPeriodDays(s);
   const logged = new Set([...s.meals.map((m) => m.day), ...s.checkins.map((c) => c.day)]);
   const kcalByDay = Array.from(new Set(s.meals.filter((m) => m.confirmed).map((m) => m.day))).sort((a, b) => a - b)
     .map((d) => ({ x: d, y: nutrition(s.meals.filter((m) => m.day === d && m.confirmed).flatMap((m) => m.items)).kcal }));
@@ -386,10 +391,10 @@ export function ProgressScreen({ ctx }: { ctx: Ctx }) {
           <h2 style={{ marginTop: 4 }}>{t("30-day calendar")}</h2>
           <div className="cal" style={{ marginBottom: 10 }}>
             {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => (
-              <div key={d} className={`${logged.has(d) ? "done" : ""} ${d === s.day ? "cur" : ""}`}>{d}</div>
+              <div key={d} className={`${logged.has(d) ? "done" : ""} ${d === s.day ? "cur" : ""} ${pdays.includes(d) ? "period" : ""}`}>{d}</div>
             ))}
           </div>
-          <p className="muted" style={{ margin: 0 }}>{t("Filled = you logged a meal or check-in. No streak pressure: your health and clinician's advice come first.")}</p>
+          <p className="muted" style={{ margin: 0 }}>{t("Filled = you logged a meal or check-in. No streak pressure: your health and clinician's advice come first.")}{pdays.length > 0 && <> {t("Rose outline = period days.")}</>}</p>
         </Card3D>
       </ScrollFlow>
 

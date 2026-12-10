@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { myPeriodDays } from "@/lib/period";
 import { fillTpl, weeklyStats } from "@/lib/weekly";
 import { useLocale, useT } from "./LocaleContext";
 import { ExpandTool } from "./Motion";
@@ -12,7 +13,7 @@ export default function WeeklySummary({ ctx }: { ctx: Ctx }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const st = weeklyStats(week, s.checkins, s.meals, s.hydration, s.estimate!);
+  const st = weeklyStats(week, s.checkins, s.meals, s.hydration, s.estimate!, myPeriodDays(s));
   const has = st.insights.length > 0;
 
   async function write() {

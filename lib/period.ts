@@ -34,3 +34,7 @@ export const PERIOD_TIPS = [
 ];
 
 export const periodKcal = (est: Estimate) => est.tdee;
+
+/** Period data is shown and used for women only. */
+export const myPeriodDays = (s: { profile: { sex?: string } | null; period?: number[] }): number[] => (s.profile?.sex === "female" ? s.period ?? [] : []);
+export const isPeriodDay = (s: { profile: { sex?: string } | null; period?: number[] }, day: number) => myPeriodDays(s).includes(day);

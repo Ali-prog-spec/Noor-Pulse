@@ -70,7 +70,7 @@ export type Estimate = {
 export type MealLog = {
   id: string;
   day: number;
-  mealType: "sehri" | "iftar" | "snack";
+  mealType: "sehri" | "iftar" | "snack" | "breakfast" | "lunch" | "dinner";
   items: MealItem[];
   text: string;
   confidence: "low" | "medium" | "high";

@@ -1,5 +1,6 @@
 "use client";
 import { foodById } from "@/lib/foods";
+import { myPeriodDays } from "@/lib/period";
 import { nutrition } from "@/lib/rules";
 import { CONDITION_LABELS, DISCLAIMER } from "@/lib/safety";
 import { useT } from "./LocaleContext";
@@ -23,6 +24,7 @@ export default function ClinicianReport({ ctx }: { ctx: Ctx }) {
   const symptoms = ci.filter((c) => c.symptoms?.trim()).slice(-5);
   const glu = s.readings.filter((r) => r.type === "glucose").slice(-6), bp = s.readings.filter((r) => r.type === "bp").slice(-6);
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const pdays = myPeriodDays(s);
   const usual = (p.usualFoods ?? []).map((i) => foodById(i.foodId)?.name).filter(Boolean).join(", ");
 
   return (
@@ -42,13 +44,14 @@ export default function ClinicianReport({ ctx }: { ctx: Ctx }) {
         <p><b>Allergies:</b> {allergies.length ? allergies.join("; ") : "none listed"}</p>
         <p><b>Discussed with clinician before Ramadan:</b> {p.clinicianStatus === "discussed" ? "yes" : "not yet"}{p.clinicianNotes ? ` · Notes: ${p.clinicianNotes}` : ""}</p>
         {usual && <p><b>Usual foods:</b> {usual}</p>}
+        {pdays.length > 0 && <p><b>Period days marked during Ramadan:</b> {pdays.join(", ")} (these days are not fasting days in the app)</p>}
 
         <h2>Energy estimate (app, not prescriptive)</h2>
         <p>Estimated daily need ≈ {est.tdee} kcal; Ramadan target ≈ {est.target} kcal (range {est.low}–{est.high}); protein {est.proteinLow}–{est.proteinHigh} g.</p>
 
         <h2>What was logged</h2>
         <p>Meals logged on {mealDays.length} day(s), average ≈ {avg(perDay.map((n) => n.kcal), 0)} kcal · protein ≈ {avg(perDay.map((n) => n.protein), 0)} g on those days.</p>
-        <p>Check-ins: {ci.length} · average energy {avg(ci.map((c) => c.energy))}/5 · appetite {avg(ci.map((c) => c.appetite))}/5 · sleep {avg(ci.map((c) => c.sleep))} h · Sehri missed on {ci.filter((c) => c.missedSehri).length} day(s) · water reminders completed on average {avg(hyd)} of 4 per day.</p>
+        <p>Check-ins: {ci.length} · average energy {avg(ci.map((c) => c.energy))}/5 · appetite {avg(ci.map((c) => c.appetite))}/5 · sleep {avg(ci.map((c) => c.sleep))} h · Sehri missed on {ci.filter((c) => c.missedSehri && !pdays.includes(c.day)).length} day(s) · water reminders completed on average {avg(hyd)} of 4 per day.</p>
         {symptoms.length > 0 && <p><b>Symptoms noted:</b> {symptoms.map((c) => `day ${c.day}: ${c.symptoms.trim()}`).join("; ")}</p>}
 
         {(glu.length > 0 || bp.length > 0) && (

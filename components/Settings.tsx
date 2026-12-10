@@ -5,6 +5,7 @@ import type { Ctx } from "./store";
 import type { AuthUser } from "./AuthScreen";
 import { useT } from "./LocaleContext";
 import { ScrollFlow } from "./Motion";
+import PeriodPicker from "./PeriodPicker";
 
 export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWipe, openAuth, syncing }: {
   ctx: Ctx; user: AuthUser | null; onUser: (u: AuthUser) => void; onLogout: () => void; onDeleted: () => void; onWipe: () => void;
@@ -88,6 +89,15 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
             <button className="ghost small" onClick={() => update({ day: 1 })}>{t("Jump back to Day 1")}</button></div>
         </div>
       </ScrollFlow>
+
+      {s.profile?.sex === "female" && (
+        <ScrollFlow>
+          <div className="card"><h3>🌸 {t("Period days")}</h3>
+            <p className="muted" style={{ marginTop: 0 }}>{t("Mark the days you have your period. On those days Noor Pulse suggests regular meals with iron-rich foods instead of the Sehri and Iftar plan. This stays private to you.")}</p>
+            <PeriodPicker ctx={ctx} />
+          </div>
+        </ScrollFlow>
+      )}
 
       <ScrollFlow>
         <div className="card"><h3>🔒 {t("Your data")}</h3>
