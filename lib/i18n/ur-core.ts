@@ -199,6 +199,8 @@ const ur: Record<string, string> = {
   "Ask Noor: added {a}": "نور سے پوچھا: {a} شامل کیا",
   "✨ Ask Noor": "✨ نور سے پوچھیں",
   "Ask Noor": "نور سے پوچھیں",
+  "I'm going out with friends for Sehri and will probably eat nahari": "میں دوستوں کے ساتھ سحری کے لیے باہر جا رہا ہوں اور شاید نہاری کھاؤں گا",
+  "Ask Noor: new {meal} options": "نور سے پوچھا: نئے {meal} آپشنز",
   "Account not found.": "اکاؤنٹ نہیں ملا۔",
   "Could not reset password.": "پاس ورڈ ری سیٹ نہیں ہو سکا۔",
 

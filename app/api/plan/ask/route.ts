@@ -50,7 +50,8 @@ ${fmt(today.sehri)}
 Iftar:
 ${fmt(today.iftar)}
 User avoids: ${[...al.tags, ...al.keywords].join(", ") || "nothing"}; diet: ${profile.diet}.
-Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}]}.
+Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}],"replace":[[{"food_id":string,"portion":number}]]}.
+SITUATION REPLANS: if the user says where/what they will actually eat at a meal (going out with friends, a dawat, eating nahari at Sehri...), set "meal" to that single meal and return "replace" = 2 complete meal options: option 1 = what they plan to eat, built from catalogue foods (e.g. nahari + naan/kulcha + a drink), option 2 = a sensible lighter or alternative choice for the same occasion. Keep each option a realistic whole meal. Use empty remove/add in that case. In "reply" mention one practical tip for the rest of the day (e.g. a lighter Iftar or drinking water), without medical advice.
 "remove" lists every catalogue id the user no longer wants (e.g. "egg" -> egg_boiled and omelette). "add" lists replacements (suggest sensible, similar-protein Pakistani options if the user gave none). scope is "rest" only if they say always/every day/from now on. If it is only a question or nothing should change, return empty remove and add. Never give medical advice or dosing; if they mention a health problem, suggest speaking to their clinician. "reply" is 1-2 short friendly sentences${ur ? ", written in natural Urdu (Urdu script)" : ""}.`;
 
   let change: AskChange | null = null, reply = "", source: AskResult["source"] = "fallback";
@@ -59,9 +60,12 @@ Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"both","scope":"today
     const remove = (Array.isArray(ai.remove) ? ai.remove : []).filter((x: unknown) => typeof x === "string" && foodById(x)).slice(0, 20) as string[];
     const add: MealItem[] = (Array.isArray(ai.add) ? ai.add : []).slice(0, 8).flatMap((a: any) =>
       foodById(a?.food_id) ? [{ foodId: a.food_id as string, qty: Number.isFinite(Number(a?.portion)) && Number(a.portion) > 0 ? Math.min(6, Number(a.portion)) : 1 }] : []);
+    const replace: MealItem[][] = (Array.isArray(ai.replace) ? ai.replace : []).slice(0, 3).map((o: any) =>
+      (Array.isArray(o) ? o : []).slice(0, 8).flatMap((a: any) =>
+        foodById(a?.food_id) ? [{ foodId: a.food_id as string, qty: Number.isFinite(Number(a?.portion)) && Number(a.portion) > 0 ? Math.min(6, Number(a.portion)) : 1 }] : [])).filter((o: MealItem[]) => o.length);
     const r = sanitizeAI(ai.reply, 300);
     if (r) {
-      change = { meal: ["sehri", "iftar", "both"].includes(ai.meal) ? ai.meal : "both", scope: ai.scope === "rest" ? "rest" : "today", remove, add };
+      change = { meal: ["sehri", "iftar", "both"].includes(ai.meal) ? ai.meal : "both", scope: ai.scope === "rest" ? "rest" : "today", remove, add, replace: replace.length ? replace : undefined };
       reply = r;
       source = "groq";
     }
@@ -71,6 +75,6 @@ Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"both","scope":"today
     change = fb.change;
     reply = fb.reply;
   }
-  const applied = change.remove.length || change.add.length ? applyChange(days, change, profile) : { days: [], skipped: [] };
+  const applied = change.remove.length || change.add.length || change.replace?.length ? applyChange(days, change, profile) : { days: [], skipped: [] };
   return NextResponse.json({ reply, change, skipped: applied.skipped, days: applied.days, source } satisfies AskResult);
 }

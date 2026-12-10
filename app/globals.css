@@ -1556,15 +1556,17 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 .ask-result { margin-top: 14px; display: grid; gap: 10px; }
 .ask-diff { display: grid; gap: 6px; }
 
-/* Cross-fading nav bars: opacity + transform only, so fast scrolling never triggers layout/paint-heavy work. */
-.topbar-slot > .topbar-app { transition: opacity .3s ease, transform .45s cubic-bezier(.32,.72,0,1), visibility 0s linear .45s; will-change: transform, opacity; contain: layout style; }
-.topbar-slot .bar-wide { opacity: 1; transform: translate3d(0,0,0); visibility: visible; transition-delay: 0s; }
-.topbar-slot .bar-compact { left: 50%; right: auto; width: max-content; max-width: 100%; gap: 10px; padding: 6px 10px; border-radius: 99px; justify-content: center;
-  opacity: 0; visibility: hidden; transform: translate3d(-50%,-10px,0) scale(.94); box-shadow: 0 12px 32px rgba(22,17,29,.14); }
-[data-theme="dark"] .topbar-slot .bar-compact { box-shadow: 0 14px 36px rgba(0,0,0,.48); }
-.topbar-slot .bar-compact .top-nav { order: 0; width: auto; gap: 2px; padding: 3px 4px; overflow: visible; }
-.topbar-slot .bar-compact .top-nav button { padding: 8px 10px; }
-.topbar-slot[data-compact="true"] .bar-wide { opacity: 0; visibility: hidden; transform: translate3d(0,-12px,0) scale(.985); transition-delay: 0s, 0s, .45s; pointer-events: none; }
-.topbar-slot[data-compact="true"] .bar-compact { opacity: 1; visibility: visible; transform: translate3d(-50%,0,0) scale(1); transition-delay: 0s; }
-.topbar-slot:not([data-compact="true"]) .bar-compact { pointer-events: none; }
-@media (max-width: 520px) { .topbar-slot .bar-compact .pill { display: none; } }
+/* Morphing nav (original look), made cheap: it floats in a fixed-height slot (no page reflow), layout is
+   contained to the bar, there is no backdrop blur to re-rasterise while it resizes, and it animates on the compositor-friendly curve. */
+.topbar-slot > .topbar-app {
+  contain: layout style;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: rgba(255, 253, 249, 0.94);
+  transform: translateZ(0);
+  will-change: padding, border-radius;
+}
+[data-theme="dark"] .topbar-slot > .topbar-app { background: rgba(24, 18, 32, 0.95); }
+.topbar-slot > .topbar-app, .topbar-slot .top-nav, .topbar-slot .top-nav button, .topbar-slot .top-nav-label {
+  transition-duration: .42s;
+  transition-timing-function: cubic-bezier(.32, .72, 0, 1);
+}

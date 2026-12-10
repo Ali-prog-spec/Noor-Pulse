@@ -8,7 +8,7 @@ import { nutrition } from "@/lib/rules";
 import { Card3D, ScrollFlow } from "./Motion";
 import type { Ctx } from "./store";
 
-const EXAMPLES = ["I don't want egg at Sehri today", "Biryani instead of daal at Iftar", "Something lighter for Iftar", "No chicken from now on"];
+const EXAMPLES = ["I'm going out with friends for Sehri and will probably eat nahari", "I don't want egg at Sehri today", "Biryani instead of daal at Iftar", "Something lighter for Iftar", "No chicken from now on"];
 
 export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const { s, update } = ctx;
@@ -46,7 +46,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     const byDay = new Map(res.days.map((d) => [d.day, d]));
     const rm = res.change.remove.map(name).join(", ");
     const ad = res.change.add.map((a) => name(a.foodId)).join(", ");
-    const change = rm && ad ? t("Ask Noor: {a} → {b}", { a: rm, b: ad }) : rm ? t("Ask Noor: removed {a}", { a: rm }) : t("Ask Noor: added {a}", { a: ad });
+    const change = res.change.replace?.length ? t("Ask Noor: new {meal} options", { meal: t(res.change.meal) }) : rm && ad ? t("Ask Noor: {a} → {b}", { a: rm, b: ad }) : rm ? t("Ask Noor: removed {a}", { a: rm }) : t("Ask Noor: added {a}", { a: ad });
     update((st) => ({
       plan: st.plan.map((d) => {
         const nd = byDay.get(d.day);
@@ -92,6 +92,21 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           {changed && (
             <>
               <div className="ask-diff">
+                {res.change.replace && after && res.change.meal !== "both" && (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {after[res.change.meal].map((opt, i) => (
+                      <div key={i} className="mealcard">
+                        <div className="mealcard-top">
+                          <span className="pill amber" style={{ margin: 0 }}>{t(res.change.meal)} · {t("Option {n}", { n: i + 1 })}</span>
+                          <span className="muted" style={{ fontWeight: 600 }}>{t("≈ {kcal} kcal · {protein} g protein", { kcal: nutrition(opt).kcal, protein: nutrition(opt).protein })}</span>
+                        </div>
+                        <div className="meal-chips">
+                          {opt.map((it, k) => <span key={k} className="meal-chip">{name(it.foodId)} × {it.qty}</span>)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {res.change.remove.length > 0 && <div><span className="pill">{t("Removed")}</span> {res.change.remove.map(name).join(", ")}</div>}
                 {res.change.add.length > 0 && <div><span className="pill amber">{t("Added")}</span> {res.change.add.map((a) => name(a.foodId)).join(", ")}</div>}
                 <div className="muted">{res.change.scope === "rest" ? t("Applies to today and the rest of Ramadan.") : t("Applies to today only.")}</div>

@@ -100,6 +100,9 @@ export const FOODS: Food[] = [
   { id: "grapes", name: "Grapes", urdu: "انگور", unit: "cup", kcal: 104, protein: 1, carbs: 27, fat: 0.2, sodium: "low", tags: [], aliases: ["grapes", "grape", "angoor"], note: "" },
   { id: "pomegranate", name: "Pomegranate", urdu: "انار", unit: "cup", kcal: 144, protein: 3, carbs: 33, fat: 2, sodium: "low", tags: [], aliases: ["pomegranate", "anar"], note: "seeds" },
   { id: "guava", name: "Guava", urdu: "امرود", unit: "piece", kcal: 112, protein: 4, carbs: 24, fat: 1.6, sodium: "low", tags: [], aliases: ["guava", "amrood", "amrud"], note: "" },
+  { id: "nahari", name: "Nahari (beef stew)", urdu: "نہاری", unit: "bowl", kcal: 450, protein: 28, carbs: 12, fat: 32, sodium: "high", tags: ["nonveg"], aliases: ["nahari", "nihari", "nehari"], note: "rich, oily gravy; varies a lot" },
+  { id: "paya", name: "Paya (trotters curry)", urdu: "پائے", unit: "bowl", kcal: 380, protein: 24, carbs: 6, fat: 28, sodium: "high", tags: ["nonveg"], aliases: ["paya", "paye", "siri paya", "siri paye"], note: "rich, oily gravy; varies a lot" },
+  { id: "kulcha", name: "Kulcha", urdu: "کلچہ", unit: "piece", kcal: 220, protein: 6, carbs: 40, fat: 4, sodium: "medium", tags: ["gluten"], aliases: ["kulcha", "kulche"], note: "plain bakery kulcha" },
   { id: "melon", name: "Melon / cantaloupe", urdu: "خربوزہ", unit: "cup", kcal: 54, protein: 1.3, carbs: 13, fat: 0.3, sodium: "low", tags: [], aliases: ["melon", "kharbooza", "kharbuza", "cantaloupe", "honeydew"], note: "diced" },
 ];
 

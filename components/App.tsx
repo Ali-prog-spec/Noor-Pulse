@@ -58,26 +58,25 @@ export default function App() {
 
   useEffect(() => {
     let lastY = window.scrollY;
-    let acc = 0; // scroll distance accumulated in the current direction (hysteresis: no flicker on tiny moves)
+    let acc = 0; // distance scrolled in the current direction (hysteresis)
+    let lockUntil = 0; // after a switch, ignore scroll until the morph finishes so fast scrolling can't thrash it
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         const y = window.scrollY;
-        const el = slotRef.current;
+        const el = topbarRef.current;
         const dy = y - lastY;
         lastY = y;
         if (!el || dy === 0) return;
         acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
-        const compact = el.dataset.compact === "true";
-        if (y <= 24) {
-          if (compact) el.dataset.compact = "false";
-        } else if (!compact && y > 90 && acc > 36) {
-          el.dataset.compact = "true";
-        } else if (compact && acc < -60) {
-          el.dataset.compact = "false";
-        }
+        const now = performance.now();
+        const compact = el.classList.contains("is-compact");
+        const next = y <= 24 ? false : !compact && y > 90 && acc > 36 ? true : compact && acc < -60 ? false : compact;
+        if (next === compact || (now < lockUntil && y > 24)) return;
+        lockUntil = now + 480;
+        el.classList.toggle("is-compact", next);
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -206,7 +205,7 @@ export default function App() {
   useEffect(() => {
     const bar = topbarRef.current, slot = slotRef.current;
     if (!bar || !slot) return;
-    const measure = () => { slot.style.height = bar.offsetHeight + "px"; };
+    const measure = () => { if (!bar.classList.contains("is-compact")) slot.style.height = bar.offsetHeight + "px"; };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(bar);
@@ -371,9 +370,8 @@ export default function App() {
         )}
 
         {hasPlan && view !== "onboard" && view !== "welcome" && view !== "auth" && (
-          <div ref={slotRef} className="topbar-slot" data-compact="false">
-            {/* Two stacked bars cross-fade with opacity/transform only (GPU), so scrolling fast never triggers layout. */}
-            <div ref={topbarRef} className="topbar topbar-app bar-wide">
+          <div ref={slotRef} className="topbar-slot">
+            <div ref={topbarRef} className="topbar topbar-app">
               <div className="brand">
                 <span className="logo"><Logo /></span>
                 <span className="brand-name">{t("Noor Pulse")}</span>
@@ -398,18 +396,6 @@ export default function App() {
                 <LocaleToggle locale={s.locale} onChange={switchLocale} />
                 <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
               </div>
-            </div>
-
-            <div className="topbar topbar-app bar-compact">
-              <span className="logo"><Logo /></span>
-              <nav className="top-nav" aria-label={t("Primary")}>
-                {NAV.map((k) => (
-                  <button key={k} type="button" title={t(k)} aria-label={t(k)} className={view === k ? "on" : ""} onClick={() => navigate(k)}>
-                    {ICONS[k]}
-                  </button>
-                ))}
-              </nav>
-              <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
             </div>
           </div>
         )}

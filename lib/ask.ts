@@ -5,7 +5,7 @@ import type { MealItem, Profile } from "./types";
 
 export type Meal = "sehri" | "iftar";
 export type AskDay = { day: number; sehri: MealItem[][]; iftar: MealItem[][] };
-export type AskChange = { meal: "sehri" | "iftar" | "both"; remove: string[]; add: MealItem[]; scope: "today" | "rest" };
+export type AskChange = { meal: "sehri" | "iftar" | "both"; remove: string[]; add: MealItem[]; scope: "today" | "rest"; replace?: MealItem[][] };
 export type AskResult = {
   reply: string;
   change: AskChange;
@@ -28,12 +28,29 @@ export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: 
       skipped.push({ id: f.id, why });
     } else adds.push({ foodId: f.id, qty: Math.min(6, Math.max(0.5, a.qty || 1)) });
   }
+  // Situation replans ("eating out at Sehri"): swap whole meal options for an allowed, validated set.
+  let replace: MealItem[][] = [];
+  if (ch.replace?.length && ch.meal !== "both") {
+    for (const opt of ch.replace.slice(0, 3)) {
+      const items = opt.flatMap((i) => {
+        const f = foodById(i.foodId);
+        if (!f) return [];
+        if (!allowedFood(f, p)) { if (!skipped.some((k) => k.id === f.id)) skipped.push({ id: f.id, why: p.conditions.includes("hypertension") && f.sodium === "high" ? "sodium" : p.diet === "vegetarian" && f.tags.includes("nonveg") ? "diet" : "allergy" }); return []; }
+        return [{ foodId: f.id, qty: Math.min(6, Math.max(0.5, i.qty || 1)) }];
+      });
+      if (items.length) replace.push(items);
+    }
+  }
   const rm = new Set(ch.remove.filter((id) => foodById(id)));
   const meals: Meal[] = ch.meal === "both" ? ["sehri", "iftar"] : [ch.meal];
   const target = ch.scope === "rest" ? days : days.slice(0, 1);
 
   const out = target.map((d) => {
     const nd: AskDay = { day: d.day, sehri: d.sehri, iftar: d.iftar };
+    if (replace.length && ch.meal !== "both") {
+      nd[ch.meal] = replace;
+      return nd;
+    }
     for (const m of meals) {
       nd[m] = d[m].map((opt) => {
         const removed = opt.filter((i) => rm.has(i.foodId));
@@ -89,8 +106,11 @@ export function fallbackAsk(text: string): { change: AskChange; reply: string } 
   } else {
     add = fallbackParse(lower).items;
   }
-  const reply = remove.length || add.length
+  const outing = /\b(going out|go out|eating out|outside|friends|restaurant|party|invited|invitation|dawat|bahar|hotel)\b/.test(lower);
+  const replace = outing && !remove.length && add.length && meal !== "both" ? [add] : undefined;
+  if (replace) add = [];
+  const reply = remove.length || replace || add.length
     ? "Here's a simple change based on what you asked. Check it and apply if it looks right."
     : "I couldn't match that to foods in your plan. Try naming the food, e.g. “no egg at Sehri” or “biryani instead of daal”.";
-  return { change: { meal, remove, add, scope }, reply };
+  return { change: { meal, remove, add, scope, replace }, reply };
 }
