@@ -2185,3 +2185,4 @@ button.hero-stat:hover:not(:disabled) {
 .land-feat { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .land-feat { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .land-feat { grid-template-columns: 1fr; } }
+.land-trust { margin-bottom: 18px; }
