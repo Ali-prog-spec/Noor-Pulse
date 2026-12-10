@@ -10,7 +10,7 @@ import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
 import AskNoor from "./AskNoor";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
-import { ICONS, LocaleToggle, Logo, ThemeToggle } from "./ui";
+import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
 
 const NAV = ["home", "ask", "log", "checkin", "health", "progress", "settings"] as const;
@@ -386,10 +386,7 @@ export default function App() {
 
                 <div className="row topbar-right" style={{ gap: 8 }}>
                   {user ? (
-                    <>
-                      <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
-                      <button type="button" className="ghost small" onClick={logout}>{t("Sign out")}</button>
-                    </>
+                    <UserMenu name={user.name.split(" ")[0]} onSettings={() => navigate("settings")} onSignOut={logout} />
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}

@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "./LocaleContext";
 
 export function Logo({ size = 22 }: { size?: number }) {
@@ -116,5 +116,34 @@ export function LocaleToggle({ locale, onChange }: { locale: "en" | "ur"; onChan
       <span className={`lt-opt ${!isUr ? "on" : ""}`}>EN</span>
       <span className={`lt-opt lt-ur ${isUr ? "on" : ""}`}>اردو</span>
     </button>
+  );
+}
+
+/** Username pill that opens a small menu (hover, focus or click) with Settings and Sign out. */
+export function UserMenu({ name, onSettings, onSignOut }: { name: string; onSettings: () => void; onSignOut: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const timer = useRef(0);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const enter = () => { window.clearTimeout(timer.current); setOpen(true); };
+  const leave = () => { timer.current = window.setTimeout(() => setOpen(false), 160); }; // small grace so the menu doesn't vanish between pill and menu
+  return (
+    <div ref={ref} className="user-menu" onMouseEnter={enter} onMouseLeave={leave}>
+      <button type="button" className="pill topbar-user user-menu-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        👤 {name} <span className="user-caret" aria-hidden="true">▾</span>
+      </button>
+      <div className={`user-menu-pop ${open ? "open" : ""}`} role="menu">
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onSettings(); }}>{t("Settings")}</button>
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); onSignOut(); }}>{t("Sign out")}</button>
+      </div>
+    </div>
   );
 }
