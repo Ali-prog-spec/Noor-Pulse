@@ -11,6 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
+import { verseFor } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 
@@ -193,12 +194,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
 
           <div className="hero-note" style={{ position: "relative" }}>
             <span className="hn-tag">✦ {previewPhase !== null ? t(shownPhase.label) : "Noor Pulse"}</span>
-            <p style={{ margin: 0 }}>
-              {previewPhase !== null
-                ? t(shownPhase.tip)
-                : locale === "ur"
-                  ? t("Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.")
-                  : s.summary}
+            <p className={previewPhase === null ? "hero-verse" : undefined} style={{ margin: 0 }}>
+              {previewPhase !== null ? t(shownPhase.tip) : verseFor(s.day)[locale === "ur" ? "ur" : "en"]}
             </p>
           </div>
         </Card3D>
