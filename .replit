@@ -1,13 +1,20 @@
-modules = ["nodejs-20"]
-run = "npm run dev"
-
-[nix]
-channel = "stable-24_05"
+modules = ["nodejs-24"]
 
 [deployment]
-build = ["sh", "-c", "npm install && npm run build"]
-run = ["sh", "-c", "npm run start"]
+router = "application"
+deploymentTarget = "autoscale"
 
-[[ports]]
-localPort = 3000
-externalPort = 80
+[deployment.postBuild]
+args = ["pnpm", "store", "prune"]
+env = { "CI" = "true" }
+
+[workflows]
+runButton = "Project"
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
