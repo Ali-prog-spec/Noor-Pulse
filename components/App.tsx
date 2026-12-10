@@ -386,7 +386,10 @@ export default function App() {
 
                 <div className="row topbar-right" style={{ gap: 8 }}>
                   {user ? (
-                    <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
+                    <>
+                      <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
+                      <button type="button" className="ghost small" onClick={logout}>{t("Sign out")}</button>
+                    </>
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}
