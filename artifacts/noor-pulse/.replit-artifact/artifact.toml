@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Noor Pulse"
+description = "A mindful Ramadan companion for Pakistani users, with personalized meal plans, health guidance, daily check-ins, progress tracking, and account sync."
+version = "1.0.0"
+id = "artifacts/noor-pulse"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25084
+
+[services.development]
+run = "pnpm --filter @workspace/noor-pulse run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/noor-pulse", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/noor-pulse/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25084"
+BASE_PATH = "/"

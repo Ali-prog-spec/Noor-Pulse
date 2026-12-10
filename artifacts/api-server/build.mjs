@@ -103,6 +103,18 @@ async function buildAll() {
     ],
     sourcemap: "linked",
     plugins: [
+      {
+        name: "migrated-next-route-aliases",
+        setup(build) {
+          const migratedRoot = path.resolve(artifactDir, "src/migrated");
+          build.onResolve({ filter: /^@\// }, (args) => ({
+            path: `${path.resolve(migratedRoot, args.path.slice(2))}.ts`,
+          }));
+          build.onResolve({ filter: /^next\/(server|headers)$/ }, () => ({
+            path: path.resolve(migratedRoot, "nextCompat.ts"),
+          }));
+        },
+      },
       // pino relies on workers to handle logging, instead of externalizing it we use a plugin to handle it
       esbuildPluginPino({ transports: ["pino-pretty"] })
     ],

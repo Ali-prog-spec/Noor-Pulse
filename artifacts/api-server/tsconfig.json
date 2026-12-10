@@ -5,7 +5,13 @@
     "tsBuildInfoFile": ".tsbuildinfo",
     "outDir": "dist",
     "rootDir": "src",
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/migrated/*"],
+      "next/server": ["src/migrated/nextCompat.ts"],
+      "next/headers": ["src/migrated/nextCompat.ts"]
+    }
   },
   "include": ["src"],
   "references": [
