@@ -2154,3 +2154,9 @@ button.hero-stat:hover:not(:disabled) {
   background: rgba(255, 226, 170, calc(0.4 + 0.6 * var(--glow)));
   box-shadow: 0 0 calc(3px + 12px * var(--glow)) calc(1px + 2px * var(--glow)) rgba(255, 170, 50, calc(0.25 + 0.7 * var(--glow)));
 }
+
+/* The light stays fixed in the middle of the right edge (it doesn't travel); it only glows brighter when you scroll. */
+.noor-scroller { top: 0 !important; bottom: 0 !important; pointer-events: none !important; }
+.noor-scroller-track { pointer-events: none !important; }
+.noor-scroller-thumb { top: 50% !important; height: 16px !important; min-height: 0 !important; transform: translateY(-50%) !important; pointer-events: none !important; }
+.noor-scroller-notch { width: 4px; height: 16px; }
