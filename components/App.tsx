@@ -10,6 +10,8 @@ import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
 import AskNoor from "./AskNoor";
 import { useReminders } from "./useReminders";
+import { isoDate, ramadanDay, startForDay } from "@/lib/ramadan";
+import { myPeriodDays } from "@/lib/period";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
@@ -210,7 +212,22 @@ export default function App() {
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, [ready, screen, user, s.plan.length, s.locale]);
 
-  useReminders(s.notify, s.city, t);
+  // The day follows the real calendar (from the Day 1 date) and moves forward by itself.
+  useEffect(() => {
+    if (!ready || !s.profile) return;
+    const sync = () => {
+      if (!s.startDate) { update({ startDate: startForDay(s.day) }); return; } // older data: keep today as the current day
+      const d = ramadanDay(s.startDate).day;
+      if (d !== s.day) update({ day: d });
+    };
+    sync();
+    const id = window.setInterval(sync, 60_000);
+    const vis = () => { if (!document.hidden) sync(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
+  }, [ready, s.profile, s.startDate, s.day, update]);
+
+  useReminders(s.notify, s.city, t, { start: s.startDate, period: myPeriodDays(s) });
 
   if (!ready) {
     return (

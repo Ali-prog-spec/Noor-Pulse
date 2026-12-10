@@ -11,6 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
+import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 
 const PHASES = [
@@ -76,46 +77,27 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
             </div>
 
             <div className="day-nav-pill">
-              <button
-                type="button"
-                className="day-nav-btn"
-                aria-label="Previous day"
-                disabled={s.day <= 1}
-                onClick={() => { setPreviewPhase(null); update({ day: s.day - 1 }); }}
-              >
-                ◀
-              </button>
               <span className="day-nav-pct">{Math.round((s.day / 30) * 100)}%</span>
-              <button
-                type="button"
-                className="day-nav-next"
-                disabled={s.day >= 30}
-                onClick={() => { setPreviewPhase(null); update({ day: s.day + 1 }); }}
-              >
-                {t("Next day ▶")}
-              </button>
             </div>
           </div>
 
           {/* Interactive 30-day Ramadan ribbon */}
-          <div ref={dayRibbonRef} className="day-ribbon" role="tablist" aria-label="Select Ramadan day">
+          <div ref={dayRibbonRef} className="day-ribbon" aria-label="Ramadan days">
             {Array.from({ length: 30 }, (_, idx) => {
               const d = idx + 1;
               const isCur = d === s.day;
               const hasLog = loggedDays.has(d) || (s.hydration[d]?.some(Boolean) ?? false);
               return (
-                <button
+                <div
                   key={d}
-                  type="button"
                   data-day={d}
-                  role="tab"
-                  aria-selected={isCur}
-                  className={`day-chip ${isCur ? "is-cur" : ""} ${hasLog ? "has-log" : ""}`}
-                  onClick={() => { setPreviewPhase(null); update({ day: d }); }}
+                  aria-current={isCur ? "date" : undefined}
+                  title={d < s.day ? t("Past days are locked") : undefined}
+                  className={`day-chip ${isCur ? "is-cur" : ""} ${hasLog ? "has-log" : ""} ${d < s.day ? "is-past" : d > s.day ? "is-future" : ""}`}
                 >
                   <span className="dc-num">{d}</span>
                   <span className="dc-dot" />
-                </button>
+                </div>
               );
             })}
           </div>
@@ -221,6 +203,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           </div>
         </Card3D>
       </ScrollFlow>
+
+      {(() => { const rd = ramadanDay(s.startDate); return rd.before > 0 ? <div className="warn">{t("Ramadan starts in {n} days. Today you can look around and prepare; your plan begins on Day 1.", { n: rd.before })}</div> : null; })()}
 
       <TimesCard ctx={ctx} />
 

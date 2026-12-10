@@ -6,6 +6,7 @@ import { foodLabel, unitLabel } from "@/lib/i18n";
 import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER, GROUP_LABELS, STRONG_REVIEW_GROUPS } from "@/lib/safety";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import PeriodPicker from "./PeriodPicker";
+import { isoDate } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 import { Logo, ThemeToggle } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
@@ -290,7 +291,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
       const r = await fetch("/api/plan/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
       const j = await r.json();
       if (!r.ok) { setErrs(j.errors ?? [j.error ?? "Could not generate plan"]); setBusy(false); return; }
-      update({ profile: p, estimate: j.estimate, plan: j.plan, summary: j.summary, day: 1, meals: [], checkins: [], readings: [], hydration: {} });
+      update({ profile: p, estimate: j.estimate, plan: j.plan, summary: j.summary, day: 1, startDate: s.startDate ?? isoDate(new Date()), meals: [], checkins: [], readings: [], hydration: {} });
       go("home");
     } catch { setErrs(["Network problem. Please try again."]); setBusy(false); }
   }

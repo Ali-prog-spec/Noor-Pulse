@@ -86,7 +86,10 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
         <div className="card"><h3>🗓️ {t("Plan")}</h3>
           <p className="muted">{t("Changed your weight, goal or allergies? Re-run the survey to rebuild your 30-day plan.")}</p>
           <div className="row"><button className="small" onClick={() => go("onboard")}>{t("Edit profile & regenerate plan")}</button>
-            <button className="ghost small" onClick={() => update({ day: 1 })}>{t("Jump back to Day 1")}</button></div>
+          </div>
+          <label style={{ marginTop: 12 }}>{t("Ramadan Day 1 (first fast)")}</label>
+          <input type="date" value={s.startDate ?? ""} onChange={(e) => e.target.value && update({ startDate: e.target.value })} style={{ maxWidth: 220 }} />
+          <p className="muted" style={{ margin: "6px 0 0" }}>{t("The app moves to the next day by itself at midnight. Set this to the first day of Ramadan in your country. Past days are locked.")}</p>
         </div>
       </ScrollFlow>
 
