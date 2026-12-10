@@ -154,6 +154,17 @@ export default function App() {
     setScreen("welcome");
   }
 
+  // Returns an error message, or null when the account was deleted.
+  async function deleteAccountFromMenu(secret: string): Promise<string | null> {
+    try {
+      const r = await fetch("/api/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(user?.google ? { confirmEmail: secret } : { password: secret }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return j.error ?? "Could not delete account.";
+      setUser(null); setSynced(null); reset(); setScreen("welcome");
+      return null;
+    } catch { return "Network error. Please try again."; }
+  }
+
   // Load this account's saved data once after sign-in (or push local data up if the account is new).
   useEffect(() => {
     if (!user || !ready || synced === user.id) return;
@@ -406,7 +417,7 @@ export default function App() {
 
                 <div className="row topbar-right" style={{ gap: 8 }}>
                   {user ? (
-                    <UserMenu name={user.name.split(" ")[0]} onSettings={() => navigate("settings")} onSignOut={logout} />
+                    <UserMenu name={user.name.split(" ")[0]} google={user.google} onSignOut={logout} onDelete={deleteAccountFromMenu} />
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}

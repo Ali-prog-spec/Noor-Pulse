@@ -45,6 +45,7 @@ const ur: Record<string, string> = {
   "The app moves to the next day by itself at midnight. Set this to the first day of Ramadan in your country. Past days are locked.": "ایپ آدھی رات کو خود اگلے دن پر چلی جاتی ہے۔ اسے اپنے ملک میں رمضان کے پہلے دن پر سیٹ کریں۔ گزرے ہوئے دن مقفل ہیں۔",
   "Ramadan starts in {n} days. Today you can look around and prepare; your plan begins on Day 1.": "رمضان شروع ہونے میں {n} دن باقی ہیں۔ آج آپ ایپ دیکھ کر تیاری کر سکتے ہیں؛ آپ کا پلان پہلے دن سے شروع ہوگا۔",
   "A gentle reminder to drink some water.": "پانی پینے کی ایک نرم یاد دہانی۔",
+  "Delete account": "اکاؤنٹ حذف کریں",
   "Take a photo": "تصویر کھینچیں",
   "Choose from device": "ڈیوائس سے منتخب کریں",
   "📸 Capture": "📸 کھینچیں",

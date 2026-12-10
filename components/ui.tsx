@@ -215,10 +215,14 @@ export function LocaleToggle({ locale, onChange }: { locale: "en" | "ur"; onChan
   );
 }
 
-/** Username pill that opens a small menu (hover, focus or click) with Settings and Sign out. */
-export function UserMenu({ name, onSettings, onSignOut }: { name: string; onSettings: () => void; onSignOut: () => void }) {
+/** Username pill that opens a small menu (hover, focus or click) with Sign out and Delete account. */
+export function UserMenu({ name, google, onSignOut, onDelete }: { name: string; google?: boolean; onSignOut: () => void; onDelete: (secret: string) => Promise<string | null> }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [secret, setSecret] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const timer = useRef(0);
   useEffect(() => {
@@ -231,15 +235,37 @@ export function UserMenu({ name, onSettings, onSignOut }: { name: string; onSett
   }, [open]);
   const enter = () => { window.clearTimeout(timer.current); setOpen(true); };
   const leave = () => { timer.current = window.setTimeout(() => setOpen(false), 160); }; // small grace so the menu doesn't vanish between pill and menu
+  const close = () => { setConfirm(false); setSecret(""); setErr(""); };
+  async function remove() {
+    setBusy(true); setErr("");
+    const e = await onDelete(secret);
+    setBusy(false);
+    if (e) setErr(t(e));
+  }
   return (
     <div ref={ref} className="user-menu" onMouseEnter={enter} onMouseLeave={leave}>
       <button type="button" className="pill topbar-user user-menu-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         👤 {name} <span className="user-caret" aria-hidden="true">▾</span>
       </button>
       <div className={`user-menu-pop ${open ? "open" : ""}`} role="menu">
-        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onSettings(); }}>{t("Settings")}</button>
-        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); onSignOut(); }}>{t("Sign out")}</button>
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onSignOut(); }}>{t("Sign out")}</button>
+        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); setConfirm(true); }}>{t("Delete account")}</button>
       </div>
+      {confirm && (
+        <div className="cam-modal" role="dialog" aria-modal="true" aria-label={t("Delete account")} onClick={(e) => e.target === e.currentTarget && close()}>
+          <div className="cam-box" style={{ width: "min(440px, 100%)" }}>
+            <h3 style={{ marginTop: 0, color: "var(--red)" }}>{t("Delete account")}</h3>
+            <p className="muted">{t("Deleting your account permanently removes your login and all saved data from the database. This can't be undone.")}</p>
+            <label>{google ? t("Type your email to confirm") : t("Enter your password to confirm")}</label>
+            <input type={google ? "text" : "password"} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="current-password" autoFocus />
+            {err && <p className="err">{err}</p>}
+            <div className="row" style={{ marginTop: 12, gap: 8 }}>
+              <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} disabled={!secret || busy} onClick={remove}>{busy ? t("Please wait…") : t("Permanently delete")}</button>
+              <button className="ghost small" onClick={close}>{t("Cancel")}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
