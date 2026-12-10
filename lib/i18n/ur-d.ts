@@ -163,5 +163,7 @@ const ur: Record<string, string> = {
   "Portions, safety limits and plan changes come from transparent rules you can inspect.": "مقدار، حفاظتی حدیں اور منصوبے کی تبدیلیاں شفاف اصولوں سے آتی ہیں جنہیں آپ دیکھ سکتے ہیں۔",
   "Groq only understands your words and photos, and rewords advice. It never prescribes.": "Groq صرف آپ کے الفاظ اور تصاویر سمجھتا اور مشورہ نئے الفاظ میں لکھتا ہے۔ یہ کبھی دوا تجویز نہیں کرتا۔",
   "Every AI suggestion is shown for review before it touches your plan.": "ہر اے آئی تجویز منصوبے میں لگنے سے پہلے آپ کو جائزے کے لیے دکھائی جاتی ہے۔",
+  "You told us you have already discussed fasting with your clinician. You can change this on the Health & Safety page.": "آپ نے بتایا ہے کہ آپ روزے کے بارے میں اپنے معالج سے بات کر چکے ہیں۔ آپ اسے صحت کے صفحے پر بدل سکتے ہیں۔",
+  "Why “not yet discussed”? You listed a health condition, and you haven't marked that you've talked to your clinician about fasting. Once you have, tick it on the Health & Safety page and this note updates.": "“ابھی بات نہیں ہوئی” کیوں؟ آپ نے کوئی طبی کیفیت درج کی ہے اور یہ نشان نہیں لگایا کہ آپ نے روزے کے بارے میں معالج سے بات کی ہے۔ بات ہو جائے تو صحت کے صفحے پر نشان لگا دیں، یہ نوٹ بدل جائے گا۔",
 };
 export default ur;

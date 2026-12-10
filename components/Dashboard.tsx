@@ -215,15 +215,6 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
 
       <TimesCard ctx={ctx} />
 
-      {needsClinicianReview(p) && (
-        <ScrollFlow>
-          <div className="warn">
-            <b>{t("🩺 Clinician checkpoint:")}</b> {t(CLINICIAN_CHECKPOINT)}{" "}
-            <b>{p.clinicianStatus === "discussed" ? t("(Discussed with clinician)") : t("(Not yet discussed)")}</b>
-          </div>
-        </ScrollFlow>
-      )}
-
       <ExpandTool
         eyebrow={t("TODAY'S FUEL BALANCE")}
         title={t("Macro split")}
@@ -329,6 +320,20 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           ))}
         </ul>
       </ExpandTool>
+
+      {needsClinicianReview(p) && (
+        <ScrollFlow>
+          <div className="warn">
+            <b>{t("🩺 Clinician checkpoint:")}</b> {t(CLINICIAN_CHECKPOINT)}{" "}
+            <b>{p.clinicianStatus === "discussed" ? t("(Discussed with clinician)") : t("(Not yet discussed)")}</b>
+            <p className="muted" style={{ margin: "8px 0 0", fontSize: "0.88rem" }}>
+              {p.clinicianStatus === "discussed"
+                ? t("You told us you have already discussed fasting with your clinician. You can change this on the Health & Safety page.")
+                : t("Why “not yet discussed”? You listed a health condition, and you haven't marked that you've talked to your clinician about fasting. Once you have, tick it on the Health & Safety page and this note updates.")}
+            </p>
+          </div>
+        </ScrollFlow>
+      )}
     </div>
   );
 }
