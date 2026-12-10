@@ -36,7 +36,7 @@ export function CustomScroller() {
 
       wrap.classList.add("is-visible");
       const trackH = track.clientHeight;
-      const thumbH = Math.max(46, Math.min(trackH * 0.65, (winH / docH) * trackH));
+      const thumbH = 18; // just a small light, not a bar
       const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       const y = ratio * (trackH - thumbH);
 
