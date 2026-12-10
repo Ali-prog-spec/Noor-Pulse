@@ -5,7 +5,7 @@ import { foodLabel } from "@/lib/i18n";
 import type { AskResult } from "@/lib/ask";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition } from "@/lib/rules";
-import { ExpandTool } from "./Motion";
+import { Card3D, ScrollFlow } from "./Motion";
 import type { Ctx } from "./store";
 
 const EXAMPLES = ["I don't want egg at Sehri today", "Biryani instead of daal at Iftar", "Something lighter for Iftar", "No chicken from now on"];
@@ -64,8 +64,17 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const meals = res ? (res.change.meal === "both" ? (["sehri", "iftar"] as const) : ([res.change.meal] as const)) : [];
 
   return (
-    <ExpandTool eyebrow={t("ASK NOOR")} title={<>✨ {t("Change my plan")}</>} badge={<span className="pill amber">AI</span>} defaultOpen>
-      <p className="muted" style={{ marginTop: 0 }}>{t("Tell Noor what you want instead: skip a food, swap a dish, or ask for something lighter. You review it before anything changes.")}</p>
+    <div className="fade">
+    <ScrollFlow>
+    <Card3D intensity={4}>
+      <div className="row between">
+        <div>
+          <span className="micro-label">{t("ASK NOOR")}</span>
+          <h2 style={{ margin: "2px 0 0" }}>✨ {t("Change my plan")}</h2>
+        </div>
+        <span className="pill amber">AI</span>
+      </div>
+      <p className="muted">{t("Tell Noor what you want instead: skip a food, swap a dish, or ask for something lighter. You review it before anything changes.")}</p>
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="ask-form">
         <textarea rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("e.g. I don't want egg at Sehri today")} />
         <button type="submit" className="gold" disabled={busy || !text.trim()}>{busy ? t("Noor is thinking…") : t("Ask Noor →")}</button>
@@ -104,6 +113,8 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
       )}
-    </ExpandTool>
+    </Card3D>
+    </ScrollFlow>
+    </div>
   );
 }

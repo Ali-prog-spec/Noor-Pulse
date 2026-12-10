@@ -8,15 +8,19 @@ import { HealthScreen, MealLogger, ProgressScreen } from "./Screens";
 import Dashboard from "./Dashboard";
 import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
+import AskNoor from "./AskNoor";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle } from "./ui";
 import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
+
+const NAV = ["home", "ask", "log", "checkin", "health", "progress", "settings"] as const;
 
 const SCREEN_LABELS: Record<string, string> = {
   welcome: "Welcome",
   auth: "Account",
   onboard: "Personalize Plan",
   home: "Today",
+  ask: "Ask Noor",
   log: "Log Meal",
   checkin: "Daily Check-in",
   health: "Health & Safety",
@@ -28,6 +32,7 @@ const SCREEN_INDEX: Record<string, string> = {
   welcome: "01",
   onboard: "02",
   home: "01",
+  ask: "02",
   log: "02",
   checkin: "03",
   health: "04",
@@ -60,18 +65,18 @@ export default function App() {
       raf = requestAnimationFrame(() => {
         raf = 0;
         const y = window.scrollY;
-        const el = topbarRef.current;
+        const el = slotRef.current;
         const dy = y - lastY;
         lastY = y;
         if (!el || dy === 0) return;
         acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
-        const compact = el.classList.contains("is-compact");
+        const compact = el.dataset.compact === "true";
         if (y <= 24) {
-          if (compact) el.classList.remove("is-compact");
+          if (compact) el.dataset.compact = "false";
         } else if (!compact && y > 90 && acc > 36) {
-          el.classList.add("is-compact");
+          el.dataset.compact = "true";
         } else if (compact && acc < -60) {
-          el.classList.remove("is-compact");
+          el.dataset.compact = "false";
         }
       });
     };
@@ -201,7 +206,7 @@ export default function App() {
   useEffect(() => {
     const bar = topbarRef.current, slot = slotRef.current;
     if (!bar || !slot) return;
-    const measure = () => { if (!bar.classList.contains("is-compact")) slot.style.height = bar.offsetHeight + "px"; };
+    const measure = () => { slot.style.height = bar.offsetHeight + "px"; };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(bar);
@@ -366,38 +371,52 @@ export default function App() {
         )}
 
         {hasPlan && view !== "onboard" && view !== "welcome" && view !== "auth" && (
-          <div ref={slotRef} className="topbar-slot">
-          <div ref={topbarRef} className="topbar topbar-app">
-            <div className="brand">
-              <span className="logo"><Logo /></span>
-              <span className="brand-name">{t("Noor Pulse")}</span>
+          <div ref={slotRef} className="topbar-slot" data-compact="false">
+            {/* Two stacked bars cross-fade with opacity/transform only (GPU), so scrolling fast never triggers layout. */}
+            <div ref={topbarRef} className="topbar topbar-app bar-wide">
+              <div className="brand">
+                <span className="logo"><Logo /></span>
+                <span className="brand-name">{t("Noor Pulse")}</span>
+              </div>
+
+              <nav className="top-nav" aria-label={t("Primary")}>
+                {NAV.map((k) => (
+                  <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => navigate(k)}>
+                    {ICONS[k]}
+                    <span className="top-nav-label">{t(k)}</span>
+                  </button>
+                ))}
+              </nav>
+
+              <div className="row topbar-right" style={{ gap: 8 }}>
+                {user ? (
+                  <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
+                ) : (
+                  <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
+                )}
+                <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
+                <LocaleToggle locale={s.locale} onChange={switchLocale} />
+                <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
+              </div>
             </div>
 
-            <nav className="top-nav" aria-label={t("Primary")}>
-              {(["home", "log", "checkin", "health", "progress", "settings"] as const).map((k) => (
-                <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => navigate(k)}>
-                  {ICONS[k]}
-                  <span className="top-nav-label">{t(k)}</span>
-                </button>
-              ))}
-            </nav>
-
-            <div className="row topbar-right" style={{ gap: 8 }}>
-              {user ? (
-                <span className="pill topbar-user" style={{ margin: 0 }}>👤 {user.name.split(" ")[0]}</span>
-              ) : (
-                <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
-              )}
-              <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
-              <LocaleToggle locale={s.locale} onChange={switchLocale} />
+            <div className="topbar topbar-app bar-compact">
+              <span className="logo"><Logo /></span>
+              <nav className="top-nav" aria-label={t("Primary")}>
+                {NAV.map((k) => (
+                  <button key={k} type="button" title={t(k)} aria-label={t(k)} className={view === k ? "on" : ""} onClick={() => navigate(k)}>
+                    {ICONS[k]}
+                  </button>
+                ))}
+              </nav>
               <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
             </div>
-          </div>
           </div>
         )}
 
         {view === "onboard" && <Onboarding ctx={ctx} />}
         {view === "home" && <Dashboard ctx={ctx} />}
+        {view === "ask" && <AskNoor ctx={ctx} />}
         {view === "log" && <MealLogger ctx={ctx} />}
         {view === "checkin" && <CheckInScreen ctx={ctx} />}
         {view === "health" && <HealthScreen ctx={ctx} />}

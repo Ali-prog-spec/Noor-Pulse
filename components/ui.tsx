@@ -28,6 +28,7 @@ const P = (d: ReactNode) => (
 
 export const ICONS: Record<string, ReactNode> = {
   home: P(<><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>),
+  ask: P(<><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" /><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" /></>),
   log: P(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
   checkin: P(<><path d="M20 6 9 17l-5-5" /></>),
   health: P(<><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21l8.8-8a5.2 5.2 0 0 0 0-7.4Z" /></>),
