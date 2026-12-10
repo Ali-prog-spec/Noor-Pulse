@@ -1,3 +1,12 @@
+export type AllergyItem = {
+  id: string;
+  name: string; // English display name
+  nameUr?: string; // Urdu display name
+  category: "dairy" | "gluten" | "nuts" | "egg" | "other";
+  keywords: string[]; // lowercase food words used to exclude matching foods
+  severity: "mild" | "severe" | "unknown";
+};
+
 export type Profile = {
   age: number;
   sex: "male" | "female";
@@ -6,7 +15,8 @@ export type Profile = {
   activity: "low" | "light" | "moderate" | "high";
   goal: "maintain" | "lose" | "gain";
   diet: "any" | "vegetarian";
-  allergies: string[]; // dairy | gluten | nuts | egg
+  allergies: string[]; // preset tags: dairy | gluten | nuts | egg
+  customAllergies?: AllergyItem[]; // free-text allergies extracted by AI (or local fallback)
   conditions: string[]; // diabetes | hypertension | low_appetite | kidney | pregnancy | cardiac | frailty | hospitalization
   diabetesType?: "type1" | "type2" | "unsure";
   clinicianStatus: "not_yet" | "discussed";

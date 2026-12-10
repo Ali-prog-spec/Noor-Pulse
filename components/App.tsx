@@ -9,7 +9,7 @@ import Dashboard from "./Dashboard";
 import Settings from "./Settings";
 import CheckInScreen from "./CheckIn";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
-import { ICONS, Logo, ThemeToggle } from "./ui";
+import { ICONS, LocaleToggle, Logo, ThemeToggle } from "./ui";
 import { Card3D, EditorialBackdrop, ExpandTool, PageSplash, ScrollFlow } from "./Motion";
 
 const SCREEN_LABELS: Record<string, string> = {
@@ -45,6 +45,7 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [splash, setSplash] = useState<{ active: boolean; label: string }>({ active: false, label: "" });
+  const [morphing, setMorphing] = useState(false);
   const splashTimers = useRef<number[]>([]);
   const topbarRef = useRef<HTMLDivElement | null>(null);
   const t = makeT(s.locale);
@@ -90,6 +91,25 @@ export default function App() {
       setSplash((prev) => ({ ...prev, active: false }));
     }, 440);
     splashTimers.current = [t1, t2];
+  }
+
+  function switchLocale(next: "en" | "ur") {
+    if (next === s.locale) return;
+    splashTimers.current.forEach((id) => clearTimeout(id));
+    splashTimers.current = [];
+    setMorphing(false);
+    setSplash({ active: true, label: next === "ur" ? "اردو · Urdu" : "English" });
+    const t1 = window.setTimeout(() => {
+      update({ locale: next });
+      setMorphing(true);
+    }, 200);
+    const t2 = window.setTimeout(() => {
+      setSplash((prev) => ({ ...prev, active: false }));
+    }, 440);
+    const t3 = window.setTimeout(() => {
+      setMorphing(false);
+    }, 760);
+    splashTimers.current = [t1, t2, t3];
   }
 
   // Returning from Google sign-in
@@ -194,7 +214,7 @@ export default function App() {
 
   return (
     <LocaleContext.Provider value={{ locale: s.locale, t }}>
-    <div className={s.locale === "ur" ? "rtl" : ""}>
+    <div className={`${s.locale === "ur" ? "rtl" : ""} ${morphing ? "locale-morph" : ""}`.trim()}>
       <PageSplash active={splash.active} label={splash.label} />
       <EditorialBackdrop indexLabel={SCREEN_INDEX[view] ?? "01"} />
       <main>
@@ -218,15 +238,7 @@ export default function App() {
                   </>
                 )}
                 <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
-                <select
-                  aria-label={t("Language")}
-                  style={{ width: "auto", padding: "6px 12px", borderRadius: 12 }}
-                  value={s.locale}
-                  onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}
-                >
-                  <option value="en">English</option>
-                  <option value="ur">اردو</option>
-                </select>
+                <LocaleToggle locale={s.locale} onChange={switchLocale} />
               </div>
             </div>
 
@@ -360,6 +372,7 @@ export default function App() {
                 <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
               )}
               <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
+              <LocaleToggle locale={s.locale} onChange={switchLocale} />
               <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>
             </div>
           </div>

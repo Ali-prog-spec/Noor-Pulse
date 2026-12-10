@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 400) : "";
   const allergies: string[] = Array.isArray(body?.allergies) ? body.allergies.filter((a: unknown) => typeof a === "string").slice(0, 10) : [];
+  const allergyKeywords: string[] = Array.isArray(body?.allergyKeywords) ? body.allergyKeywords.filter((a: unknown) => typeof a === "string").map((a: string) => a.toLowerCase().slice(0, 30)).slice(0, 30) : [];
   if (!text) return NextResponse.json({ error: "Please describe your meal." }, { status: 400 });
 
   const catalogue = FOODS.map((f) => `${f.id} = ${f.name} (per ${f.unit})`).join("\n");
@@ -65,7 +66,7 @@ Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":num
     assumptions,
     confidence: clarification ? "low" : confidence,
     clarification,
-    allergyWarnings: allergyHits(items, allergies),
+    allergyWarnings: allergyHits(items, allergies, allergyKeywords),
     source,
   });
 }

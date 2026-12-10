@@ -10,6 +10,14 @@ export async function POST(req: Request) {
   const errors = validateProfile(p);
   if (errors.length) return NextResponse.json({ errors }, { status: 400 });
   p = { ...p, conditions: p.conditions ?? [], allergies: p.allergies ?? [] };
+  p.customAllergies = (Array.isArray(p.customAllergies) ? p.customAllergies : []).slice(0, 12).map((c) => ({
+    id: String(c?.id ?? "").slice(0, 40),
+    name: String(c?.name ?? "").slice(0, 60),
+    nameUr: c?.nameUr ? String(c.nameUr).slice(0, 60) : undefined,
+    category: (["dairy", "gluten", "nuts", "egg"].includes(c?.category) ? c.category : "other") as "dairy" | "gluten" | "nuts" | "egg" | "other",
+    keywords: (Array.isArray(c?.keywords) ? c.keywords : []).filter((k: unknown) => typeof k === "string").map((k: string) => k.toLowerCase().slice(0, 30)).slice(0, 6),
+    severity: (["mild", "severe"].includes(c?.severity) ? c.severity : "unknown") as "mild" | "severe" | "unknown",
+  }));
 
   const est = estimate(p);
   const plan = generatePlan(p);

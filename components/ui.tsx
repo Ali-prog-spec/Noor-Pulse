@@ -91,3 +91,20 @@ export function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onTo
     </button>
   );
 }
+
+export function LocaleToggle({ locale, onChange }: { locale: "en" | "ur"; onChange: (next: "en" | "ur") => void }) {
+  const isUr = locale === "ur";
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(isUr ? "en" : "ur")}
+      aria-label={isUr ? "Switch to English" : "Switch to Urdu"}
+      title={isUr ? "Switch to English" : "اردو میں تبدیل کریں"}
+      className={`locale-toggle ${isUr ? "is-ur" : "is-en"}`}
+    >
+      <span className="lt-pill" aria-hidden="true" />
+      <span className={`lt-opt ${!isUr ? "on" : ""}`}>EN</span>
+      <span className={`lt-opt lt-ur ${isUr ? "on" : ""}`}>اردو</span>
+    </button>
+  );
+}

@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
-import type { Profile } from "@/lib/types";
+import type { AllergyItem, Profile } from "@/lib/types";
 import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER } from "@/lib/safety";
-import { needsClinicianReview, needsStrongReview } from "@/lib/rules";
+import { allergenSet, needsClinicianReview, needsStrongReview } from "@/lib/rules";
 import type { Ctx } from "./store";
 import { Logo, ThemeToggle } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
-import { useT } from "./LocaleContext";
+import { useLocale, useT } from "./LocaleContext";
 
 const DEFAULT: Profile = {
   age: 30, sex: "male", heightCm: 170, weightKg: 70, activity: "light", goal: "maintain", diet: "any",
-  allergies: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
+  allergies: [], customAllergies: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
   mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "",
 };
 const SAMPLE: Profile = { ...DEFAULT, age: 45, sex: "female", heightCm: 158, weightKg: 68, activity: "light", conditions: ["hypertension"], typicalDay: "2 rotis, daal and chai for breakfast, rice and chicken curry for lunch" };
@@ -105,6 +105,10 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [p, setP] = useState<Profile>(s.profile ?? DEFAULT);
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState<string[]>([]);
+  const locale = useLocale();
+  const [allergyText, setAllergyText] = useState("");
+  const [allergyBusy, setAllergyBusy] = useState(false);
+  const [allergyMsg, setAllergyMsg] = useState("");
   const [est, setEst] = useState<any>(null);
   const [baseline, setBaseline] = useState<any>(null);
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((o) => ({ ...o, [k]: v }));
@@ -119,6 +123,27 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
     set("typicalDay", cur ? `${cur}, ${chip}` : chip);
   }
 
+  async function extractAllergies() {
+    const text = allergyText.trim();
+    if (!text) return;
+    setAllergyBusy(true); setAllergyMsg("");
+    try {
+      const r = await fetch("/api/allergies/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const j = await r.json();
+      if (!r.ok) { setAllergyMsg(t(j.error ?? "Could not read that. Please try again.")); return; }
+      const found: AllergyItem[] = j.allergies ?? [];
+      if (!found.length) { setAllergyMsg(t("We couldn't find any specific allergies in that. Try naming the foods, e.g. “peanuts, shellfish”.")); return; }
+      setP((o) => {
+        const cur = o.customAllergies ?? [];
+        return { ...o, customAllergies: [...cur, ...found.filter((f) => !cur.some((c) => c.id === f.id))].slice(0, 12) };
+      });
+      setAllergyText("");
+      setAllergyMsg(j.source === "groq" ? t("Added with AI. Please check the cards below.") : t("Added. Please check the cards below."));
+    } catch { setAllergyMsg(t("Network problem. Please try again.")); }
+    finally { setAllergyBusy(false); }
+  }
+  const removeAllergy = (id: string) => setP((o) => ({ ...o, customAllergies: (o.customAllergies ?? []).filter((c) => c.id !== id) }));
+
   async function next() {
     setErrs([]);
     if (step === "health") {
@@ -129,7 +154,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
         if (!r.ok) { setErrs(j.errors ?? [j.error ?? "Something went wrong"]); setBusy(false); return; }
         setEst(j.estimate);
         if (p.typicalDay.trim()) {
-          const m = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: p.typicalDay, allergies: p.allergies }) });
+          const m = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: p.typicalDay, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords }) });
           if (m.ok) setBaseline(await m.json());
         }
       } catch { setErrs(["Network problem. Please try again."]); setBusy(false); return; }
@@ -243,7 +268,42 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               <button type="button" key={k} className={`chip ${p.allergies.includes(k) ? "on" : ""}`} onClick={() => set("allergies", toggle(p.allergies, k))}>{t(l)}</button>
             ))}
           </div>
-          <p className="muted" style={{ marginTop: 10 }}>{t("We never silently ignore these. Excluded foods are filtered out of your plan.")}</p>
+          <div className="allergy-add">
+            <label htmlFor="allergy-text" style={{ marginTop: 16 }}>{t("Something else? Tell us in your own words")}</label>
+            <div className="allergy-row">
+              <input
+                id="allergy-text"
+                type="text"
+                value={allergyText}
+                maxLength={300}
+                onChange={(e) => setAllergyText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); extractAllergies(); } }}
+                placeholder={t("e.g. peanuts, shellfish, I get a rash from mangoes")}
+              />
+              <button type="button" className="gold" disabled={allergyBusy || !allergyText.trim()} onClick={extractAllergies}>
+                {allergyBusy ? t("Reading…") : t("Add with AI ✨")}
+              </button>
+            </div>
+            <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
+            {allergyMsg && <p className="muted" role="status">{allergyMsg}</p>}
+          </div>
+          {(p.customAllergies ?? []).length > 0 && (
+            <div className="allergy-grid">
+              {(p.customAllergies ?? []).map((a) => (
+                <div key={a.id} className={`allergy-card ${a.severity === "severe" ? "severe" : ""}`}>
+                  <button type="button" className="allergy-x" aria-label={t("Remove")} onClick={() => removeAllergy(a.id)}>✕</button>
+                  <span className="allergy-em" aria-hidden="true">{({ dairy: "🥛", gluten: "🌾", nuts: "🥜", egg: "🥚", other: "⚠️" } as Record<string, string>)[a.category]}</span>
+                  <b>{locale === "ur" && a.nameUr ? a.nameUr : a.name}</b>
+                  <div className="allergy-meta">
+                    <span className="pill">{t(`allergy.${a.category}`)}</span>
+                    {a.severity !== "unknown" && <span className="pill amber">{t(`allergy.${a.severity}`)}</span>}
+                  </div>
+                  <span className="muted allergy-kw">{t("Avoiding:")} {a.keywords.join(", ")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="muted" style={{ marginTop: 10 }}>{t("We never silently ignore these. Excluded foods are filtered out of your plan.")} {t("Always check ingredient labels yourself; this is not medical advice.")}</p>
         </>}
 
         {step === "habits" && <>
@@ -345,6 +405,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               <span className="pill">{p.weightKg} {t("kg")}</span>
               <span className="pill">{t(`${p.activity} activity`)}</span>
               {p.allergies.map((a) => <span key={a} className="pill">{t(`no ${a}`)}</span>)}
+              {(p.customAllergies ?? []).map((a) => <span key={a.id} className="pill">{t("no {x}", { x: locale === "ur" && a.nameUr ? a.nameUr : a.name })}</span>)}
               {p.conditions.map((c) => <span key={c} className="pill">{t(CONDITION_LABELS[c])}</span>)}
             </p>
             {baseline && <p className="muted" style={{ marginBottom: 0 }}>{t("Baseline from your typical day: ~{n} kcal (low confidence).", { n: baseline.nutrition.kcal })}{baseline.unknown?.length ? " " + t("We couldn't find: {list}. Please pick the closest food or skip it.", { list: baseline.unknown.join(", ") }) : ""}</p>}

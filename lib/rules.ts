@@ -44,19 +44,34 @@ export const needsClinicianReview = (p: Pick<Profile, "conditions">) =>
 export const needsStrongReview = (p: Pick<Profile, "conditions">) =>
   p.conditions.some((c) => STRONG_REVIEW_CONDITIONS.includes(c));
 
+const TAGS = ["dairy", "gluten", "nuts", "egg"];
+/** Preset allergy chips + categories of free-text allergies → food tags; plus keywords for everything else. */
+export function allergenSet(p: Pick<Profile, "allergies" | "customAllergies">) {
+  const custom = p.customAllergies ?? [];
+  const tags = Array.from(new Set([...p.allergies, ...custom.map((c) => c.category).filter((c) => TAGS.includes(c))]));
+  const keywords = Array.from(new Set(custom.flatMap((c) => c.keywords).map((k) => k.toLowerCase().trim()).filter((k) => k.length >= 3)));
+  return { tags, keywords };
+}
+const keywordHit = (f: Food, keywords: string[]) => {
+  const hay = [f.name, ...f.aliases].join(" ").toLowerCase();
+  return keywords.some((k) => hay.includes(k));
+};
+
 export function allowedFood(f: Food, p: Profile): boolean {
-  if (f.tags.some((t) => p.allergies.includes(t))) return false;
+  const al = allergenSet(p);
+  if (f.tags.some((t) => al.tags.includes(t)) || keywordHit(f, al.keywords)) return false;
   if (p.diet === "vegetarian" && f.tags.includes("nonveg")) return false;
   // Lower-sodium education only for hypertension; other conditions get general (non-prescriptive) options.
   if (p.conditions.includes("hypertension") && !needsStrongReview(p) && f.sodium === "high") return false;
   return true;
 }
 
-export function allergyHits(items: MealItem[], allergies: string[]): string[] {
+export function allergyHits(items: MealItem[], allergies: string[], keywords: string[] = []): string[] {
   const hits = new Set<string>();
   for (const it of items) {
     const f = foodById(it.foodId);
     f?.tags.forEach((t) => allergies.includes(t) && hits.add(t));
+    if (f && keywords.length) keywords.forEach((k) => keywordHit(f, [k]) && hits.add(k));
   }
   return Array.from(hits);
 }
