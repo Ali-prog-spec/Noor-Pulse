@@ -1556,17 +1556,24 @@ html { scroll-behavior: auto; overscroll-behavior-y: none; }
 .ask-result { margin-top: 14px; display: grid; gap: 10px; }
 .ask-diff { display: grid; gap: 6px; }
 
-/* Morphing nav (original look), made cheap: it floats in a fixed-height slot (no page reflow), layout is
-   contained to the bar, there is no backdrop blur to re-rasterise while it resizes, and it animates on the compositor-friendly curve. */
+/* Nav compaction = cross-fade between two full-width bars (wide / compact look of the original morph).
+   Only opacity + transform animate, so it runs on the compositor and fast scrolling can't make it lag. */
 .topbar-slot > .topbar-app {
-  contain: layout style;
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: rgba(255, 253, 249, 0.94);
-  transform: translateZ(0);
-  will-change: padding, border-radius;
+  background: rgba(255, 253, 249, 0.95);
+  transition: opacity .32s ease, transform .5s cubic-bezier(.32,.72,0,1), visibility 0s linear .5s;
+  will-change: transform, opacity;
 }
-[data-theme="dark"] .topbar-slot > .topbar-app { background: rgba(24, 18, 32, 0.95); }
-.topbar-slot > .topbar-app, .topbar-slot .top-nav, .topbar-slot .top-nav button, .topbar-slot .top-nav-label {
-  transition-duration: .42s;
-  transition-timing-function: cubic-bezier(.32, .72, 0, 1);
+[data-theme="dark"] .topbar-slot > .topbar-app { background: rgba(24, 18, 32, 0.96); }
+.topbar-slot .bar-wide { opacity: 1; visibility: visible; transform: translate3d(0,0,0); transition-delay: 0s; }
+.topbar-slot .bar-compact {
+  padding: 6px 12px; border-radius: 99px; gap: 8px; box-shadow: 0 12px 32px rgba(22,17,29,.14);
+  opacity: 0; visibility: hidden; transform: translate3d(0,-8px,0) scale(.985);
 }
+[data-theme="dark"] .topbar-slot .bar-compact { box-shadow: 0 14px 36px rgba(0,0,0,.48); }
+.topbar-slot .bar-compact .top-nav { gap: 2px; padding: 3px 4px; order: 0; width: auto; margin: 0; overflow: visible; }
+.topbar-slot .bar-compact .top-nav button { padding: 7px 10px; gap: 0; }
+.topbar-slot[data-compact="true"] .bar-wide { opacity: 0; visibility: hidden; transform: translate3d(0,-10px,0) scale(.99); pointer-events: none; transition-delay: 0s, 0s, .5s; }
+.topbar-slot[data-compact="true"] .bar-compact { opacity: 1; visibility: visible; transform: translate3d(0,0,0) scale(1); transition-delay: 0s; }
+.topbar-slot:not([data-compact="true"]) .bar-compact { pointer-events: none; }
+@media (max-width: 960px) { .topbar-slot .bar-compact { flex-wrap: nowrap; } }
