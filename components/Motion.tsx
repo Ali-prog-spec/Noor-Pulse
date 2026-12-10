@@ -48,7 +48,23 @@ export function CustomScroller() {
       if (!raf) raf = requestAnimationFrame(sync);
     };
 
+    // The thumb is a light: scrolling makes it glow brighter (faster = brighter), and it dims smoothly when you stop.
+    let glow = 0, lastY = window.scrollY, lastT = performance.now(), glowRaf = 0;
+    const paint = () => {
+      glow *= 0.93;
+      if (glow < 0.02) glow = 0;
+      wrapRef.current?.style.setProperty("--glow", glow.toFixed(3));
+      glowRaf = glow > 0 ? requestAnimationFrame(paint) : 0;
+    };
+    const kick = () => {
+      const now = performance.now(), y = window.scrollY;
+      const v = Math.abs(y - lastY) / Math.max(8, now - lastT); // px per ms
+      lastY = y; lastT = now;
+      glow = Math.min(1, Math.max(glow, 0.35 + v * 0.5));
+      if (!glowRaf) glowRaf = requestAnimationFrame(paint);
+    };
     const onScroll = () => {
+      kick();
       wrapRef.current?.classList.add("is-active");
       clearTimeout(hideTimer);
       hideTimer = window.setTimeout(() => {
@@ -65,6 +81,7 @@ export function CustomScroller() {
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(glowRaf);
       clearTimeout(hideTimer);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", schedule);
