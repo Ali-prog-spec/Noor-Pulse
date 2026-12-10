@@ -149,3 +149,30 @@ export function getSessionUser(): PublicUser | null {
   if (!session) return null;
   return findUserById(session.uid);
 }
+
+export function createResetToken(email: string): { code: string; resetToken: string } {
+  const code = String(crypto.randomInt(100000, 1000000));
+  const exp = Date.now() + 10 * 60 * 1000; // 10 minutes
+  const norm = email.trim().toLowerCase();
+  const payload = Buffer.from(JSON.stringify({ email: norm, code, exp })).toString("base64url");
+  const sig = crypto.createHmac("sha256", getSecret()).update(`reset:${payload}`).digest("base64url");
+  return { code, resetToken: `${payload}.${sig}` };
+}
+
+export function verifyResetToken(resetToken: string, email: string, code: string): boolean {
+  const parts = resetToken.split(".");
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac("sha256", getSecret()).update(`reset:${payload}`).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data?.email || !data?.code || typeof data.exp !== "number" || data.exp < Date.now()) return false;
+    const norm = email.trim().toLowerCase();
+    return data.email === norm && String(data.code) === code.trim();
+  } catch {
+    return false;
+  }
+}

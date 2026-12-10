@@ -1,62 +1,20 @@
 "use client";
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useT } from "./LocaleContext";
 
-export function Logo({ size = 24 }: { size?: number }) {
-  const id = useId().replace(/:/g, "");
-  const gradCrescent = `np-crescent-${id}`;
-  const gradPulse = `np-pulse-${id}`;
-  const gradGlow = `np-glow-${id}`;
-
+export function Logo({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id={gradGlow} cx="58%" cy="42%" r="48%">
-          <stop offset="0%" stopColor="#ffbe5c" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#f5820d" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={gradCrescent} x1="6" y1="5" x2="29" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffe6b8" />
-          <stop offset="52%" stopColor="#ff9e1b" />
-          <stop offset="100%" stopColor="#e05a00" />
-        </linearGradient>
-        <linearGradient id={gradPulse} x1="4" y1="21" x2="32" y2="14" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff9e1b" />
-          <stop offset="55%" stopColor="#fffaf2" />
-          <stop offset="100%" stopColor="#ffe6b8" />
-        </linearGradient>
-      </defs>
-
-      {/* Soft Noor aura */}
-      <circle cx="19.5" cy="15.5" r="13" fill={`url(#${gradGlow})`} />
-
-      {/* Ramadan Crescent (Noor) */}
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <path
-        d="M27.6 21.8A11.2 11.2 0 1 1 14.2 6.4a9.2 9.2 0 0 0 13.4 15.4Z"
-        fill={`url(#${gradCrescent})`}
-      />
-
-      {/* Vital Pulse waveform cutting through with a luminous peak */}
-      <path
-        d="M3.5 20.5H11l2.4-4.8 3.1 9.1 3.6-12.1 2.7 7.8H32.5"
-        stroke="#16111d"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.45"
+        d="M21.5 18.6A8.5 8.5 0 1 1 11.4 5.8a6.8 6.8 0 0 0 10.1 12.8Z"
+        fill="#ff9e1b"
       />
       <path
-        d="M3.5 20.5H11l2.4-4.8 3.1 9.1 3.6-12.1 2.7 7.8H32.5"
-        stroke={`url(#${gradPulse})`}
+        d="M3 15.5h6l2-4.5 2.6 8 2.2-5.2 1.6 1.7H25"
+        stroke="#fffaf2"
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-
-      {/* 4-point Noor star */}
-      <path
-        d="M25.5 6.8l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z"
-        fill="#fffaf2"
       />
     </svg>
   );
