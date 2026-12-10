@@ -165,6 +165,7 @@ const ur: Record<string, string> = {
   "Could not start password reset.": "پاس ورڈ ری سیٹ شروع نہیں ہو سکا۔",
   "Email and 6-digit reset code are required.": "ای میل اور 6 ہندسوں کا ری سیٹ کوڈ ضروری ہے۔",
   "Invalid or expired reset code.": "ری سیٹ کوڈ غلط ہے یا اس کی مدت ختم ہو چکی ہے۔",
+  "New password must be at least 6 characters long.": "نیا پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے۔",
   "Account not found.": "اکاؤنٹ نہیں ملا۔",
   "Could not reset password.": "پاس ورڈ ری سیٹ نہیں ہو سکا۔",
 
