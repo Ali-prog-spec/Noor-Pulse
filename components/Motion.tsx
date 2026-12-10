@@ -4,6 +4,136 @@ import FlowerBackground from "./FlowerBackground";
 import { Logo } from "./ui";
 import { useT } from "./LocaleContext";
 
+export function CustomScroller() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ active: boolean; startY: number; startScroll: number }>({
+    active: false,
+    startY: 0,
+    startScroll: 0,
+  });
+
+  useEffect(() => {
+    let raf = 0;
+    let hideTimer = 0;
+
+    const sync = () => {
+      raf = 0;
+      const wrap = wrapRef.current;
+      const track = trackRef.current;
+      const thumb = thumbRef.current;
+      if (!wrap || !track || !thumb) return;
+
+      const docH = document.documentElement.scrollHeight;
+      const winH = window.innerHeight;
+      const maxScroll = docH - winH;
+
+      if (maxScroll <= 4) {
+        wrap.classList.remove("is-visible");
+        return;
+      }
+
+      wrap.classList.add("is-visible");
+      const trackH = track.clientHeight;
+      const thumbH = Math.max(46, Math.min(trackH * 0.65, (winH / docH) * trackH));
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const y = ratio * (trackH - thumbH);
+
+      thumb.style.height = `${thumbH.toFixed(1)}px`;
+      thumb.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    };
+
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(sync);
+    };
+
+    const onScroll = () => {
+      wrapRef.current?.classList.add("is-active");
+      clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => {
+        if (!dragRef.current.active) wrapRef.current?.classList.remove("is-active");
+      }, 900);
+      schedule();
+    };
+
+    sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    ro?.observe(document.documentElement);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(hideTimer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", schedule);
+      ro?.disconnect();
+    };
+  }, []);
+
+  const onTrackClick = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.target === thumbRef.current) return;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!track || !thumb) return;
+    const rect = track.getBoundingClientRect();
+    const clickY = e.clientY - rect.top - thumb.clientHeight / 2;
+    const maxY = Math.max(1, rect.height - thumb.clientHeight);
+    const ratio = Math.min(1, Math.max(0, clickY / maxY));
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: ratio * maxScroll, behavior: "smooth" });
+  };
+
+  const onThumbDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const thumb = thumbRef.current;
+    if (!thumb) return;
+    thumb.setPointerCapture(e.pointerId);
+    dragRef.current = { active: true, startY: e.clientY, startScroll: window.scrollY };
+    wrapRef.current?.classList.add("is-dragging", "is-active");
+    document.body.style.userSelect = "none";
+  };
+
+  const onThumbMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!track || !thumb) return;
+    const maxY = Math.max(1, track.clientHeight - thumb.clientHeight);
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const dy = e.clientY - dragRef.current.startY;
+    const targetScroll = dragRef.current.startScroll + (dy / maxY) * maxScroll;
+    window.scrollTo(0, Math.min(maxScroll, Math.max(0, targetScroll)));
+  };
+
+  const onThumbUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    thumbRef.current?.releasePointerCapture(e.pointerId);
+    wrapRef.current?.classList.remove("is-dragging");
+    document.body.style.userSelect = "";
+  };
+
+  return (
+    <div ref={wrapRef} className="noor-scroller" aria-hidden="true">
+      <div ref={trackRef} className="noor-scroller-track" onPointerDown={onTrackClick}>
+        <div
+          ref={thumbRef}
+          className="noor-scroller-thumb"
+          onPointerDown={onThumbDown}
+          onPointerMove={onThumbMove}
+          onPointerUp={onThumbUp}
+          onPointerCancel={onThumbUp}
+        >
+          <span className="noor-scroller-notch" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // The side rail (section number + scroll %) was removed; the prop is kept so callers don't change.
 export function EditorialBackdrop(_props: { indexLabel?: string }) {
   return (
@@ -14,6 +144,7 @@ export function EditorialBackdrop(_props: { indexLabel?: string }) {
           <div key={i} className="editorial-col" />
         ))}
       </div>
+      <CustomScroller />
     </>
   );
 }

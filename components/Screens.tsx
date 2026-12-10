@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { FOODS, foodById } from "@/lib/foods";
+import { cityById, nowMinutesPKT, timesFor } from "@/lib/prayer";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import { GROUP_LABELS, STRONG_REVIEW_GROUPS, CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
 import type { MealItem, MealLog, Reading } from "@/lib/types";
@@ -92,6 +93,10 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
       if (!r.ok) { setErr(t(j.error ?? "Couldn't read the photo right now. You can type the meal instead.")); return; }
       if (j.notFood) { setErr(t("That doesn't look like food. Try another photo.")); return; }
       setDish(j.dish ?? "");
+      { // suggest the meal from the time of day (you can change it before saving)
+        const tm = timesFor(new Date(), cityById(s.city)), now = nowMinutesPKT();
+        setMealType(now < tm.fajr + 45 ? "sehri" : now >= tm.maghrib - 20 && now < tm.maghrib + 120 ? "iftar" : "snack");
+      }
       setItems(j.items);
       setInfo({ confidence: j.confidence, assumptions: j.assumptions, clarification: null, noItems: !j.items?.length, unknown: j.unknown ?? [], source: "photo" });
       if (!j.items?.length) setErr(t("We couldn't recognise the foods in this photo. Add them manually below."));
@@ -162,6 +167,14 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
         <ScrollFlow>
           <Card3D intensity={5}>
             <h3>{t("Confirm foods & portions")}</h3>
+            <label>{t("Which meal was this?")}</label>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+              {(["sehri", "iftar", "snack"] as const).map((m) => (
+                <button key={m} type="button" className={mealType === m ? "small" : "ghost small"} onClick={() => setMealType(m)}>
+                  {m === "snack" ? t("Snack / after Iftar") : t(m)}
+                </button>
+              ))}
+            </div>
             {photo && (
               <div className="photo-result">
                 <img src={photo} alt={t("Your meal photo")} />

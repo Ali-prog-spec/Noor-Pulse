@@ -1,6 +1,7 @@
 // Urdu strings for: photo logging, Sehri/Iftar times + reminders, weekly summary, Eid plan, clinician summary.
 const ur: Record<string, string> = {
   // photo logging
+  "Which meal was this?": "یہ کون سا کھانا تھا؟",
   "Take a photo": "تصویر کھینچیں",
   "Choose from device": "ڈیوائس سے منتخب کریں",
   "📸 Capture": "📸 کھینچیں",
