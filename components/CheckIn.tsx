@@ -1,0 +1,52 @@
+"use client";
+import { useState } from "react";
+import { URGENT_PANEL } from "@/lib/safety";
+import type { CheckIn } from "@/lib/types";
+import type { Ctx } from "./store";
+
+function Scale({ v, onChange, faces, lo, hi }: { v: number; onChange: (n: number) => void; faces: string[]; lo: string; hi: string }) {
+  return <><div className="scale">{faces.map((f, i) => <button key={i} type="button" className={v === i + 1 ? "on" : ""} onClick={() => onChange(i + 1)}>{f}</button>)}</div><div className="scale-l"><span>{lo}</span><span>{hi}</span></div></>;
+}
+
+export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
+  const { s, update, t } = ctx;
+  const existing = s.checkins.find((c) => c.day === s.day);
+  const hydCount = (s.hydration[s.day] ?? []).filter(Boolean).length;
+  const [c, setC] = useState<CheckIn>(existing ?? { day: s.day, energy: 3, appetite: 3, sleep: 7, glasses: hydCount, symptoms: "", missedSehri: false });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string[] | null>(null);
+  const [err, setErr] = useState("");
+
+  async function submit() {
+    setBusy(true); setErr("");
+    const checkins = [...s.checkins.filter((x) => x.day !== s.day), { ...c, day: s.day }];
+    let result: { scale: { sehri: number; iftar: number }; adjustments: any[] } | null = null;
+    try {
+      const r = await fetch("/api/plan/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: s.day, checkins }) });
+      if (r.ok) result = await r.json();
+    } catch {}
+    if (!result) setErr("Saved your check-in, but couldn't adapt tomorrow's plan right now. Prebuilt suggestions stay in place.");
+    const plan = s.plan.map((d) => d.day === s.day + 1 && result ? { ...d, scale: { ...d.scale, ...result.scale }, adjustments: result.adjustments } : d);
+    update({ checkins, plan });
+    setMsg(result ? (result.adjustments.length ? result.adjustments.map((a) => `${a.change} — ${a.reason}`) : ["Nothing needs to change. Tomorrow stays as planned."]) : []);
+    setBusy(false);
+  }
+
+  return (
+    <div className="fade">
+      <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>Evening check-in · {t("day")} {s.day}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>Takes 20 seconds. Tomorrow's plan adapts to how today went.</p></div>
+      <div className="card"><label style={{ marginTop: 0 }}>⚡ {t("energy")}</label><Scale v={c.energy} onChange={(n) => setC({ ...c, energy: n })} faces={["😩", "😕", "😐", "🙂", "😄"]} lo="Very low" hi="Great" /></div>
+      <div className="card"><label style={{ marginTop: 0 }}>🍽️ {t("appetite")}</label><Scale v={c.appetite} onChange={(n) => setC({ ...c, appetite: n })} faces={["🥣", "😶", "😐", "🙂", "😋"]} lo="None" hi="Hungry" /></div>
+      <div className="card"><label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}h</b></label><input type="range" min={0} max={12} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} />
+        <label>💧 Glasses of fluid between Iftar and Sehri: <b>{c.glasses}</b></label><input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
+        <label className="chk" style={{ marginTop: 12 }}><input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />I missed Sehri today</label>
+        <label>Any symptoms? <span className="muted">(optional, stays on this device)</span></label>
+        <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder="e.g. headache" />
+        {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{URGENT_PANEL}</div>}
+      </div>
+      <button className="big" style={{ width: "100%" }} disabled={busy} onClick={submit}>{busy ? "Adapting tomorrow…" : "Save & adapt tomorrow ✨"}</button>
+      {err && <p className="err">{err}</p>}
+      {msg && <div className="card fade" style={{ marginTop: 14 }}><h3>Tomorrow's adjustments</h3>{msg.map((m, i) => <div key={i} className="why"><b>Why am I seeing this?</b> {m}</div>)}</div>}
+    </div>
+  );
+}

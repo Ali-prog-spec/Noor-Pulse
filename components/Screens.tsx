@@ -7,66 +7,10 @@ import type { CheckIn, MealItem, MealLog, Reading } from "@/lib/types";
 import { Bars, LineChart } from "./Charts";
 import type { Ctx } from "./store";
 
-const SLOTS = ["After Iftar", "After Taraweeh", "Before sleep", "At Sehri"];
-const uid = () => Math.random().toString(36).slice(2, 10);
-const fmtItems = (items: MealItem[], scale = 1) =>
+export const SLOTS = ["After Iftar", "After Taraweeh", "Before sleep", "At Sehri"];
+export const uid = () => Math.random().toString(36).slice(2, 10);
+export const fmtItems = (items: MealItem[], scale = 1) =>
   items.map((i) => { const f = foodById(i.foodId); const q = Math.round(i.qty * scale * 10) / 10; return `${q} ${f?.unit ?? ""} ${f?.name ?? i.foodId}`; }).join(", ");
-
-export function Dashboard({ ctx }: { ctx: Ctx }) {
-  const { s, update, t, go } = ctx;
-  const p = s.profile!, est = s.estimate!;
-  const plan = s.plan[s.day - 1];
-  const today = s.meals.filter((m) => m.day === s.day && m.confirmed);
-  const tot = nutrition(today.flatMap((m) => m.items));
-  const hyd = s.hydration[s.day] ?? SLOTS.map(() => false);
-  const pct = Math.min(100, Math.round((tot.kcal / est.target) * 100));
-  const needsCheck = needsClinicianReview(p);
-
-  return (
-    <div>
-      <div className="card hero">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2>{t("day")} {s.day} / 30</h2>
-          <div className="row">
-            <button className="ghost small" disabled={s.day <= 1} onClick={() => update({ day: s.day - 1 })}>◀</button>
-            <button className="ghost small" disabled={s.day >= 30} onClick={() => update({ day: s.day + 1 })}>Next day ▶</button>
-          </div>
-        </div>
-        <p className="muted">{s.summary}</p>
-      </div>
-      {needsCheck && <div className="warn"><b>Clinician checkpoint:</b> {CLINICIAN_CHECKPOINT} Status: <b>{p.clinicianStatus === "discussed" ? "Discussed with clinician" : "Not yet discussed"}</b>. This app does not determine fitness to fast.</div>}
-
-      <div className="card">
-        <h3>Estimated intake today</h3>
-        <div className="bar"><div style={{ width: `${pct}%` }} /></div>
-        <p>{tot.kcal} kcal of ~{est.low}–{est.high} · protein {tot.protein} g (range {est.proteinLow}–{est.proteinHigh} g) · carbs {tot.carbs} g · fat {tot.fat} g</p>
-        <p className="muted">Estimates from a curated catalogue and your confirmed portions.</p>
-        <button onClick={() => go("log")}>Log a meal</button>
-      </div>
-
-      {plan.adjustments.length > 0 && (
-        <div className="card"><h3>Adjusted for today</h3>
-          {plan.adjustments.map((a, i) => <div key={i} className="why"><b>{a.change}</b><br />Why am I seeing this? {a.reason}</div>)}
-        </div>
-      )}
-
-      {(["sehri", "iftar"] as const).map((k) => (
-        <div className="card" key={k}>
-          <h3>{t(k)} options{plan.scale[k] !== 1 ? ` (portions ×${plan.scale[k]})` : ""}</h3>
-          {plan[k].map((opt, i) => (
-            <p key={i}><span className="pill">Option {i + 1}</span>{fmtItems(opt, plan.scale[k])}<br /><span className="muted">≈ {nutrition(opt, plan.scale[k]).kcal} kcal · {nutrition(opt, plan.scale[k]).protein} g protein</span></p>
-          ))}
-        </div>
-      ))}
-
-      <div className="card"><h3>{t("hydration")}</h3>
-        <p className="muted">Your own reminders between Iftar and Sehri; no fixed volume is prescribed.</p>
-        {SLOTS.map((sl, i) => <label key={sl} className="chk"><input type="checkbox" checked={!!hyd[i]} onChange={() => { const n = [...hyd]; n[i] = !n[i]; update({ hydration: { ...s.hydration, [s.day]: n } }); }} />{sl}</label>)}
-      </div>
-      <div className="card"><h3>Routine</h3><ul>{plan.routine.map((r, i) => <li key={i}>{r}</li>)}</ul></div>
-    </div>
-  );
-}
 
 export function MealLogger({ ctx }: { ctx: Ctx }) {
   const { s, update, t } = ctx;
@@ -138,53 +82,6 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
             <button className="ghost small" onClick={() => update({ meals: s.meals.filter((x) => x.id !== m.id) })}>delete</button></p>
         ))}
       </div>
-    </div>
-  );
-}
-
-export function CheckInScreen({ ctx }: { ctx: Ctx }) {
-  const { s, update, t } = ctx;
-  const existing = s.checkins.find((c) => c.day === s.day);
-  const hydCount = (s.hydration[s.day] ?? []).filter(Boolean).length;
-  const [c, setC] = useState<CheckIn>(existing ?? { day: s.day, energy: 3, appetite: 3, sleep: 7, glasses: hydCount, symptoms: "", missedSehri: false });
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string[] | null>(null);
-  const [err, setErr] = useState("");
-
-  async function submit() {
-    setBusy(true); setErr("");
-    const checkins = [...s.checkins.filter((x) => x.day !== s.day), { ...c, day: s.day }];
-    let result: { scale: { sehri: number; iftar: number }; adjustments: any[] } | null = null;
-    try {
-      const r = await fetch("/api/plan/adapt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day: s.day, checkins }) });
-      if (r.ok) result = await r.json();
-    } catch {}
-    if (!result) setErr("Saved your check-in, but couldn't adapt tomorrow's plan right now. Prebuilt suggestions stay in place.");
-    const plan = s.plan.map((d) => d.day === s.day + 1 && result ? { ...d, scale: { ...d.scale, ...result.scale }, adjustments: result.adjustments } : d);
-    update({ checkins, plan });
-    setMsg(result ? (result.adjustments.length ? result.adjustments.map((a) => `${a.change} — ${a.reason}`) : ["Nothing needs to change. Tomorrow stays as planned."]) : []);
-    setBusy(false);
-  }
-  const sel = (k: "energy" | "appetite") => (
-    <select value={c[k]} onChange={(e) => setC({ ...c, [k]: Number(e.target.value) })}>
-      {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} – {["very low", "low", "okay", "good", "great"][n - 1]}</option>)}
-    </select>
-  );
-  return (
-    <div className="card"><h2>{t("checkin")} · {t("day")} {s.day}</h2>
-      <div className="grid">
-        <div><label>{t("energy")}</label>{sel("energy")}</div>
-        <div><label>{t("appetite")}</label>{sel("appetite")}</div>
-        <div><label>{t("sleep")}</label><input type="number" min={0} max={14} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} /></div>
-        <div><label>Glasses of fluid between Iftar and Sehri</label><input type="number" min={0} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} /></div>
-      </div>
-      <label className="chk"><input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />I missed Sehri today</label>
-      <label>Symptoms (optional, stays on this device)</label>
-      <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder="e.g. headache" />
-      {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 8 }}>{URGENT_PANEL}</div>}
-      <div style={{ marginTop: 10 }}><button disabled={busy} onClick={submit}>{busy ? "Adapting…" : "Save & adapt tomorrow"}</button></div>
-      {err && <p className="err">{err}</p>}
-      {msg && <div style={{ marginTop: 10 }}><h3>Tomorrow's adjustments</h3>{msg.map((m, i) => <div key={i} className="why">Why am I seeing this? {m}</div>)}</div>}
     </div>
   );
 }
