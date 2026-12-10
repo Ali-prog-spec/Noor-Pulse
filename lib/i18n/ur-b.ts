@@ -26,7 +26,6 @@ const ur: Record<string, string> = {
   "Small, safe calorie reduction": "کیلوریز میں معمولی اور محفوظ کمی",
   "Gentle weight gain": "آہستہ آہستہ وزن میں اضافہ",
   "Small, steady increase": "معمولی اور مستقل اضافہ",
-  "✨ Try a synthetic demo profile": "✨ ایک نمونہ پروفائل آزمائیں",
   // Body
   "Tell us about your body": "اپنے جسم کے بارے میں بتائیں",
   "~{n} kcal resting": "آرام کی حالت میں ~{n} کلو کیلوری",

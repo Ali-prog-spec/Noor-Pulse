@@ -31,6 +31,7 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string[] | null>(null);
   const [err, setErr] = useState("");
+  const [waterUnit, setWaterUnit] = useState<"glasses" | "liters">("glasses");
 
   async function submit() {
     setBusy(true); setErr("");
@@ -76,8 +77,46 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
         <Card3D intensity={5}>
           <label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}{t("h")}</b></label>
           <input type="range" min={0} max={12} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} />
-          <label>💧 {t("Glasses of fluid between Iftar and Sehri:")} <b>{c.glasses}</b></label>
-          <input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
+          <div className="row between" style={{ marginTop: 12, marginBottom: 4 }}>
+            <label style={{ margin: 0 }}>
+              💧 {t("Fluid between Iftar and Sehri:")}{" "}
+              <b>
+                {waterUnit === "glasses"
+                  ? `${c.glasses} ${t("glasses")} (≈ ${(c.glasses * 0.25).toFixed(2)} L)`
+                  : `${(c.glasses * 0.25).toFixed(2)} L (≈ ${c.glasses} ${t("glasses")})`}
+              </b>
+            </label>
+            <div className="auth-tabs" style={{ width: "auto", padding: 3, gap: 4 }}>
+              <button
+                type="button"
+                className={waterUnit === "glasses" ? "on" : ""}
+                style={{ padding: "4px 10px", fontSize: "0.72rem" }}
+                onClick={() => setWaterUnit("glasses")}
+              >
+                {t("Glasses")}
+              </button>
+              <button
+                type="button"
+                className={waterUnit === "liters" ? "on" : ""}
+                style={{ padding: "4px 10px", fontSize: "0.72rem" }}
+                onClick={() => setWaterUnit("liters")}
+              >
+                {t("Liters")}
+              </button>
+            </div>
+          </div>
+          {waterUnit === "glasses" ? (
+            <input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
+          ) : (
+            <input
+              type="range"
+              min={0}
+              max={4}
+              step={0.25}
+              value={c.glasses * 0.25}
+              onChange={(e) => setC({ ...c, glasses: Math.round(Number(e.target.value) / 0.25) })}
+            />
+          )}
           <label className="chk" style={{ marginTop: 12 }}>
             <input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />
             {t("I missed Sehri today")}

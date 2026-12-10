@@ -15,7 +15,6 @@ const DEFAULT: Profile = {
   allergies: [], customAllergies: [], conditions: [], clinicianStatus: "not_yet", clinicianNotes: "",
   mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "", usualFoods: [],
 };
-const SAMPLE: Profile = { ...DEFAULT, age: 45, sex: "female", heightCm: 158, weightKg: 68, activity: "light", conditions: ["hypertension"], typicalDay: "", usualFoods: [{ foodId: "roti", qty: 2 }, { foodId: "daal", qty: 1 }, { foodId: "chai", qty: 1 }, { foodId: "rice", qty: 1 }, { foodId: "chicken_karahi", qty: 1 }] };
 
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const STEPS = ["goal", "body", "life", "habits", "health", "review"] as const;
@@ -124,6 +123,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [foodText, setFoodText] = useState("");
   const [foodBusy, setFoodBusy] = useState(false);
   const [foodMsg, setFoodMsg] = useState("");
+  const [waterUnit, setWaterUnit] = useState<"glasses" | "liters">("glasses");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((o) => ({ ...o, [k]: v }));
   const step = STEPS[i];
 
@@ -256,9 +256,6 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
             <Opt on={p.goal === "lose"} em="🌿" title="Gentle weight loss" desc="Small, safe calorie reduction" onClick={() => set("goal", "lose")} />
             <Opt on={p.goal === "gain"} em="💪" title="Gentle weight gain" desc="Small, steady increase" onClick={() => set("goal", "gain")} />
           </div>
-          <div className="quick" style={{ marginTop: 14 }}>
-            <button type="button" onClick={() => { setP(SAMPLE); setI(1); }}>{t("✨ Try a synthetic demo profile")}</button>
-          </div>
         </>}
 
         {step === "body" && <>
@@ -351,8 +348,62 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
           <Slider label="Usual sleep" unit="hours" v={p.sleepHours} min={3} max={11} step={0.5} presets={[5.5, 7, 8]} onChange={(n) => set("sleepHours", n)} />
           <ScrollFlow>
             <Card3D intensity={5}>
-              <label style={{ margin: 0 }}>{t("Glasses of water per day")} <span className="muted">{t("(optional)")}</span></label>
-              <Stepper v={p.usualWater} min={0} max={20} onChange={(n) => set("usualWater", n)} />
+              <div className="row between" style={{ marginBottom: 6 }}>
+                <label style={{ margin: 0 }}>{t("Water per day")} <span className="muted">{t("(optional)")}</span></label>
+                <div className="auth-tabs" style={{ width: "auto", padding: 3, gap: 4 }}>
+                  <button
+                    type="button"
+                    className={waterUnit === "glasses" ? "on" : ""}
+                    style={{ padding: "5px 11px", fontSize: "0.75rem" }}
+                    onClick={() => setWaterUnit("glasses")}
+                  >
+                    {t("Glasses")}
+                  </button>
+                  <button
+                    type="button"
+                    className={waterUnit === "liters" ? "on" : ""}
+                    style={{ padding: "5px 11px", fontSize: "0.75rem" }}
+                    onClick={() => setWaterUnit("liters")}
+                  >
+                    {t("Liters")}
+                  </button>
+                </div>
+              </div>
+
+              {waterUnit === "glasses" ? (
+                <>
+                  <Stepper v={p.usualWater} min={0} max={20} onChange={(n) => set("usualWater", n)} />
+                  <p className="muted" style={{ textAlign: "center", margin: 0 }}>
+                    ≈ {(p.usualWater * 0.25).toFixed(2)} L · {t("1 glass ≈ 250 mL")}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="stepper">
+                    <button type="button" aria-label={t("less")} onClick={() => set("usualWater", Math.max(0, p.usualWater - 1))}>−</button>
+                    <div className="n" style={{ minWidth: 110 }}>{(p.usualWater * 0.25).toFixed(2)} L</div>
+                    <button type="button" aria-label={t("more")} onClick={() => set("usualWater", Math.min(20, p.usualWater + 1))}>+</button>
+                  </div>
+                  <p className="muted" style={{ textAlign: "center", marginBottom: 10 }}>
+                    ≈ {p.usualWater} {t("glasses")} · {t("1 glass ≈ 250 mL")}
+                  </p>
+                  <div className="quick" style={{ justifyContent: "center" }}>
+                    {[1, 1.5, 2, 2.5, 3].map((liters) => {
+                      const g = Math.round(liters / 0.25);
+                      return (
+                        <button
+                          key={liters}
+                          type="button"
+                          style={p.usualWater === g ? { background: "var(--amber)", color: "#fffaf2" } : undefined}
+                          onClick={() => set("usualWater", g)}
+                        >
+                          {liters} L
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </Card3D>
           </ScrollFlow>
           <ScrollFlow>
