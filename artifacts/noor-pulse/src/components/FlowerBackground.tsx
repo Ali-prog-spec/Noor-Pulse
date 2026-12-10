@@ -36,7 +36,7 @@ export default function FlowerBackground() {
     const canOffscreen = typeof (canvas as any).transferControlToOffscreen === "function" && typeof Worker !== "undefined";
     if (canOffscreen) {
       try {
-        worker = new Worker(new URL("./flower.worker.ts", import.meta.url));
+        worker = new Worker(new URL("./flower.worker.ts", import.meta.url), { type: "module" });
         const off = (canvas as any).transferControlToOffscreen();
         worker.postMessage({ type: "init", canvas: off, w: st.w, h: st.h, dpr: dprOf(), reduced, state: st }, [off]);
       } catch { worker = null; }
