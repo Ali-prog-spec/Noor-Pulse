@@ -212,14 +212,6 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </ScrollFlow>
       )}
 
-      <ScrollFlow>
-        <div className="grid" style={{ marginBottom: 16 }}>
-          <button className="big" onClick={() => go("log")}>{t("🍽️ Log a meal")}</button>
-          <button className="ghost big" onClick={() => go("checkin")}>{t("🌙 Daily check-in")}</button>
-          <button className="ghost big" onClick={() => go("ask")}>{t("✨ Ask Noor")}</button>
-        </div>
-      </ScrollFlow>
-
       <ExpandTool
         eyebrow={t("TODAY'S FUEL BALANCE")}
         title={t("Macro split")}
