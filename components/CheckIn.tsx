@@ -3,9 +3,21 @@ import { useState } from "react";
 import { URGENT_PANEL } from "@/lib/safety";
 import type { CheckIn } from "@/lib/types";
 import type { Ctx } from "./store";
+import { Card3D, ScrollFlow } from "./Motion";
 
 function Scale({ v, onChange, faces, lo, hi }: { v: number; onChange: (n: number) => void; faces: string[]; lo: string; hi: string }) {
-  return <><div className="scale">{faces.map((f, i) => <button key={i} type="button" className={v === i + 1 ? "on" : ""} onClick={() => onChange(i + 1)}>{f}</button>)}</div><div className="scale-l"><span>{lo}</span><span>{hi}</span></div></>;
+  return (
+    <>
+      <div className="scale">
+        {faces.map((f, i) => (
+          <button key={i} type="button" className={v === i + 1 ? "on" : ""} onClick={() => onChange(i + 1)}>
+            {f}
+          </button>
+        ))}
+      </div>
+      <div className="scale-l"><span>{lo}</span><span>{hi}</span></div>
+    </>
+  );
 }
 
 export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
@@ -34,19 +46,62 @@ export default function CheckInScreen({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="fade">
-      <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>Evening check-in · {t("day")} {s.day}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>Takes 20 seconds. Tomorrow's plan adapts to how today went.</p></div>
-      <div className="card"><label style={{ marginTop: 0 }}>⚡ {t("energy")}</label><Scale v={c.energy} onChange={(n) => setC({ ...c, energy: n })} faces={["😩", "😕", "😐", "🙂", "😄"]} lo="Very low" hi="Great" /></div>
-      <div className="card"><label style={{ marginTop: 0 }}>🍽️ {t("appetite")}</label><Scale v={c.appetite} onChange={(n) => setC({ ...c, appetite: n })} faces={["🥣", "😶", "😐", "🙂", "😋"]} lo="None" hi="Hungry" /></div>
-      <div className="card"><label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}h</b></label><input type="range" min={0} max={12} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} />
-        <label>💧 Glasses of fluid between Iftar and Sehri: <b>{c.glasses}</b></label><input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
-        <label className="chk" style={{ marginTop: 12 }}><input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />I missed Sehri today</label>
-        <label>Any symptoms? <span className="muted">(optional, stays on this device)</span></label>
-        <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder="e.g. headache" />
-        {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{URGENT_PANEL}</div>}
-      </div>
-      <button className="big" style={{ width: "100%" }} disabled={busy} onClick={submit}>{busy ? "Adapting tomorrow…" : "Save & adapt tomorrow ✨"}</button>
+      <ScrollFlow>
+        <Card3D dark intensity={7} className="hero">
+          <div className="stars" />
+          <span className="micro-label" style={{ color: "rgba(255, 210, 145, 0.78)" }}>DAILY REFLECTION</span>
+          <h2 style={{ position: "relative", marginTop: 4 }}>Evening check-in · {t("day")} {s.day}</h2>
+          <p className="muted" style={{ position: "relative", margin: 0 }}>Takes 20 seconds. Tomorrow&apos;s plan adapts to how today went.</p>
+        </Card3D>
+      </ScrollFlow>
+
+      <ScrollFlow>
+        <Card3D intensity={6}>
+          <label style={{ marginTop: 0 }}>⚡ {t("energy")}</label>
+          <Scale v={c.energy} onChange={(n) => setC({ ...c, energy: n })} faces={["😩", "😕", "😐", "🙂", "😄"]} lo="Very low" hi="Great" />
+        </Card3D>
+      </ScrollFlow>
+
+      <ScrollFlow>
+        <Card3D intensity={6}>
+          <label style={{ marginTop: 0 }}>🍽️ {t("appetite")}</label>
+          <Scale v={c.appetite} onChange={(n) => setC({ ...c, appetite: n })} faces={["🥣", "😶", "😐", "🙂", "😋"]} lo="None" hi="Hungry" />
+        </Card3D>
+      </ScrollFlow>
+
+      <ScrollFlow>
+        <Card3D intensity={5}>
+          <label style={{ marginTop: 0 }}>😴 {t("sleep")}: <b>{c.sleep}h</b></label>
+          <input type="range" min={0} max={12} step={0.5} value={c.sleep} onChange={(e) => setC({ ...c, sleep: Number(e.target.value) })} />
+          <label>💧 Glasses of fluid between Iftar and Sehri: <b>{c.glasses}</b></label>
+          <input type="range" min={0} max={16} value={c.glasses} onChange={(e) => setC({ ...c, glasses: Number(e.target.value) })} />
+          <label className="chk" style={{ marginTop: 12 }}>
+            <input type="checkbox" checked={c.missedSehri} onChange={(e) => setC({ ...c, missedSehri: e.target.checked })} />
+            I missed Sehri today
+          </label>
+          <label>Any symptoms? <span className="muted">(optional, stays on this device)</span></label>
+          <input value={c.symptoms} onChange={(e) => setC({ ...c, symptoms: e.target.value })} placeholder="e.g. headache" />
+          {c.symptoms.trim() && <div className="urgent" style={{ marginTop: 10, marginBottom: 0 }}>{URGENT_PANEL}</div>}
+        </Card3D>
+      </ScrollFlow>
+
+      <ScrollFlow>
+        <button className="gold big" style={{ width: "100%", marginBottom: 14 }} disabled={busy} onClick={submit}>
+          {busy ? "Adapting tomorrow…" : "Save & adapt tomorrow ✨"}
+        </button>
+      </ScrollFlow>
+
       {err && <p className="err">{err}</p>}
-      {msg && <div className="card fade" style={{ marginTop: 14 }}><h3>Tomorrow's adjustments</h3>{msg.map((m, i) => <div key={i} className="why"><b>Why am I seeing this?</b> {m}</div>)}</div>}
+      {msg && (
+        <ScrollFlow>
+          <Card3D intensity={6} className="fade">
+            <h3>Tomorrow&apos;s adjustments</h3>
+            {msg.map((m, i) => (
+              <div key={i} className="why"><b>Why am I seeing this?</b> {m}</div>
+            ))}
+          </Card3D>
+        </ScrollFlow>
+      )}
     </div>
   );
 }

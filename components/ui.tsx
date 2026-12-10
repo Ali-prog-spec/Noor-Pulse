@@ -3,28 +3,88 @@ import type { ReactNode } from "react";
 
 export function Logo({ size = 18 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="#f3dca0" /><circle cx="18" cy="6" r="1.4" fill="#f3dca0" /></svg>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M19.5 14.2A8.2 8.2 0 1 1 9.8 4.5a6.8 6.8 0 0 0 9.7 9.7Z" fill="#ff9e1b" />
+      <circle cx="17.5" cy="6.2" r="1.6" fill="#ffe6b8" />
+    </svg>
   );
 }
 
-const P = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+const P = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    {d}
+  </svg>
+);
+
 export const ICONS: Record<string, ReactNode> = {
   home: P(<><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>),
   log: P(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
   checkin: P(<><path d="M20 6 9 17l-5-5" /></>),
   health: P(<><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21l8.8-8a5.2 5.2 0 0 0 0-7.4Z" /></>),
+  settings: P(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>),
   progress: P(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
 };
 
-export function Ring({ pct, size = 130, stroke = 11, children }: { pct: number; size?: number; stroke?: number; children?: ReactNode }) {
+export function Ring({ pct, size = 132, stroke = 11, children }: { pct: number; size?: number; stroke?: number; children?: ReactNode }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.min(100, Math.max(0, pct));
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.18)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f3dca0" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (v / 100) * c} style={{ transition: "stroke-dashoffset .6s ease" }} />
+        <defs>
+          <linearGradient id="noorRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ff9e1b" />
+            <stop offset="100%" stopColor="#ffe6b8" />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="url(#noorRingGrad)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c - (v / 100) * c}
+          style={{ transition: "stroke-dashoffset .6s cubic-bezier(0.22, 1, 0.36, 1)" }}
+        />
       </svg>
       <div className="c">{children}</div>
     </div>
+  );
+}
+
+export function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: () => void }) {
+  const isDark = theme === "dark";
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className={`theme-toggle ${isDark ? "is-dark" : "is-light"}`}
+    >
+      <span className="tt-track">
+        <span className="tt-stars" aria-hidden="true">✦ ·</span>
+        <span className="tt-thumb">
+          <svg className="tt-icon" width="15" height="15" viewBox="0 0 24 24" fill="none">
+            {isDark ? (
+              <path
+                d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"
+                fill="#ffe6b8"
+              />
+            ) : (
+              <>
+                <circle cx="12" cy="12" r="4.5" fill="#fffaf2" />
+                <g stroke="#fffaf2" strokeWidth="2" strokeLinecap="round">
+                  <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
+                </g>
+              </>
+            )}
+          </svg>
+        </span>
+      </span>
+    </button>
   );
 }

@@ -1,5 +1,5 @@
 export const DISCLAIMER =
-  "Ramadan Sync is a wellness and education tool, not a medical device or clinician. It does not decide whether anyone is fit to fast, and it never prescribes or changes medication.";
+  "Noor Pulse is a wellness and education tool, not a medical device or clinician. It does not decide whether anyone is fit to fast, and it never prescribes or changes medication.";
 
 export const CLINICIAN_CHECKPOINT =
   "Before Ramadan, please speak with your treating clinician for an individualized fasting risk assessment and a written plan. Nothing in this app is clearance to fast.";

@@ -17,6 +17,12 @@ npm run dev
 ```
 Without a key the app still works: meal parsing falls back to a local catalogue matcher.
 
+## Accounts & database
+- Sign up / sign in / sign out, edit account, change password, and **delete account** (password-confirmed, removes all data).
+- Data is saved to **SQLite** (`data/noorpulse.db`, git-ignored; set `DATABASE_PATH` to move it). Tables: `users`, `user_state` (per-user plan, logs, check-ins, readings). The client auto-saves while signed in.
+- Passwords are scrypt-hashed; sessions are signed httpOnly cookies. Set `AUTH_SECRET` (16+ chars) in production.
+- On Replit, the database persists in the Repl's filesystem (use a Reserved VM / persistent deployment, since autoscale deployments have ephemeral disks).
+
 ## Architecture
 - `lib/rules.ts` – Mifflin-St Jeor estimate, 30-day plan generator, adaptive rules (deterministic)
 - `lib/foods.ts` – curated Pakistani food catalogue (nutrition source of truth)

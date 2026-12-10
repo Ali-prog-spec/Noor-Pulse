@@ -2,7 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "Ramadan Sync – Noor Pulse",
+  title: "Noor Pulse — Mindful Ramadan Companion",
   description: "AI-powered Ramadan energy, nutrition & health companion for Pakistani users",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
