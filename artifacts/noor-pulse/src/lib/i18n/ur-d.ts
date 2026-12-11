@@ -262,5 +262,11 @@ const ur: Record<string, string> = {
   "AI calls: {n}": "اے آئی کالز: {n}",
   "Tokens used: {n}": "استعمال شدہ ٹوکنز: {n}",
   "{n}% handled without AI": "{n}٪ بغیر اے آئی کے سنبھالے گئے",
+  "Spices & masala": "مصالحے",
+  "Biryani masala": "بریانی مصالحہ", "Karahi masala": "کڑاہی مصالحہ", "Nihari masala": "نہاری مصالحہ", "Haleem mix": "حلیم مکس", "Korma masala": "قورمہ مصالحہ",
+  "Salan masala": "سالن مصالحہ", "Chana masala": "چنا مصالحہ", "Chaat masala": "چاٹ مصالحہ", "BBQ / tikka masala": "بی بی کیو / تکہ مصالحہ",
+  "Chapli kebab masala": "چپلی کباب مصالحہ", "Fried chicken masala": "فرائیڈ چکن مصالحہ", "Fish masala": "فش مصالحہ",
+  "packet": "پیکٹ", "packets": "پیکٹ",
+  "All costs are estimates only. Prices may vary from place to place, shop to shop and season to season.": "تمام قیمتیں صرف اندازے ہیں۔ قیمتیں جگہ، دکان اور موسم کے لحاظ سے مختلف ہو سکتی ہیں۔",
 };
 export default ur;

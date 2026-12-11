@@ -22,8 +22,8 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
   const done = new Set(s.grocery ?? []);
   const total = lines.reduce((a, l) => a + l.cost, 0);
   const left = lines.filter((l) => !done.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
-  const label = (id: string) => foodLabel(foodById(id), id, locale);
-  const qtyText = (id: string, q: number) => `${q} ${unitLabel(foodById(id)?.unit ?? "", locale)}`;
+  const label = (id: string) => id.startsWith("masala:") ? t(id.slice(7)) : foodLabel(foodById(id), id, locale);
+  const qtyText = (id: string, q: number) => id.startsWith("masala:") ? `${q} ${t(q === 1 ? "packet" : "packets")}` : `${q} ${unitLabel(foodById(id)?.unit ?? "", locale)}`;
   const toggle = (id: string) => update({ grocery: done.has(id) ? (s.grocery ?? []).filter((x) => x !== id) : [...(s.grocery ?? []), id] });
   const text = () => `🛒 Noor Pulse · ${t(RANGES.find((r) => r.id === range)!.label)} (${t("Day {n}", { n: s.day })}–${to})\n` +
     GROCERY_CATS.flatMap((c) => { const ls = lines.filter((l) => l.cat === c); return ls.length ? [`\n${t(c)}`, ...ls.map((l) => `• ${label(l.foodId)} × ${qtyText(l.foodId, l.qty)}`)] : []; }).join("\n") +
@@ -57,6 +57,7 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
       })}
       {lines.length > 0 && (
         <>
+          <p className="muted" style={{ fontSize: 12.5, margin: "10px 0 0" }}>ⓘ {t("All costs are estimates only. Prices may vary from place to place, shop to shop and season to season.")}</p>
           <div className="row between" style={{ marginTop: 12 }}>
             <b>{t("Still to buy")}: Rs {left.toLocaleString("en-PK")}</b>
             <span className="muted">{t("Total")}: Rs {total.toLocaleString("en-PK")}</span>

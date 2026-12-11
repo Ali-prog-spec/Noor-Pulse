@@ -3,7 +3,7 @@ import { periodPlan, periodEnabled } from "./period";
 import type { MealItem, PlanDay, Profile } from "./types";
 import type { PeriodMeals } from "./period";
 
-export const GROCERY_CATS = ["Grains & bread", "Protein", "Dairy & eggs", "Fruit & vegetables", "Snacks & sweets", "Drinks & other"] as const;
+export const GROCERY_CATS = ["Grains & bread", "Protein", "Dairy & eggs", "Fruit & vegetables", "Snacks & sweets", "Spices & masala", "Drinks & other"] as const;
 export type GroceryCat = (typeof GROCERY_CATS)[number];
 
 const ids = (s: string) => new Set(s.split(/\s+/));
@@ -29,7 +29,17 @@ const PRICE: Record<string, number> = {
 };
 const SKIP = new Set(["water"]); // free
 
-export type GroceryLine = { foodId: string; qty: number; cat: GroceryCat; cost: number };
+export type GroceryLine = { foodId: string; qty: number; cat: GroceryCat; cost: number; name?: string };
+
+// Ready-made masala packs the cooked dishes need: one packet seasons about 4 servings. Rough PKR per packet.
+const MASALA: Record<string, { name: string; price: number }> = {
+  biryani: { name: "Biryani masala", price: 70 }, chicken_karahi: { name: "Karahi masala", price: 70 }, mutton_karahi: { name: "Karahi masala", price: 70 },
+  nihari: { name: "Nihari masala", price: 80 }, nahari: { name: "Nihari masala", price: 80 }, paya: { name: "Nihari masala", price: 80 }, haleem: { name: "Haleem mix", price: 120 },
+  korma: { name: "Korma masala", price: 70 }, aloo_gosht: { name: "Salan masala", price: 60 }, chana_masala: { name: "Chana masala", price: 60 },
+  chana_chaat: { name: "Chaat masala", price: 50 }, papdi_chaat: { name: "Chaat masala", price: 50 }, fruit_chaat: { name: "Chaat masala", price: 50 },
+  seekh_kebab: { name: "BBQ / tikka masala", price: 70 }, chicken_tikka: { name: "BBQ / tikka masala", price: 70 }, chapli_kebab: { name: "Chapli kebab masala", price: 70 },
+  fried_chicken: { name: "Fried chicken masala", price: 60 }, fish_fry: { name: "Fish masala", price: 60 },
+};
 
 /** Everything the plan needs from `fromDay` to `toDay` (option 1 of each meal; period days use their regular meals). */
 export function groceryList(plan: PlanDay[], fromDay: number, toDay: number, profile: Profile, period: number[], periodMeals: Record<number, PeriodMeals> | undefined): GroceryLine[] {
@@ -44,8 +54,12 @@ export function groceryList(plan: PlanDay[], fromDay: number, toDay: number, pro
       add(d.sehri[0], d.scale.sehri); add(d.iftar[0], d.scale.iftar);
     }
   }
-  return Array.from(tally.entries())
+  const food = Array.from(tally.entries())
     .filter(([id]) => !SKIP.has(id) && foodById(id))
-    .map(([foodId, q]) => { const qty = Math.max(0.5, Math.round(q * 2) / 2); return { foodId, qty, cat: catOf(foodId), cost: Math.round(qty * (PRICE[foodId] ?? 80)) }; })
+    .map(([foodId, q]) => { const qty = Math.max(0.5, Math.round(q * 2) / 2); return { foodId, qty, cat: catOf(foodId), cost: Math.round(qty * (PRICE[foodId] ?? 80)) } as GroceryLine; });
+  const packs = new Map<string, { servings: number; price: number }>();
+  for (const l of food) { const m = MASALA[l.foodId]; if (m) { const c = packs.get(m.name) ?? { servings: 0, price: m.price }; c.servings += l.qty; packs.set(m.name, c); } }
+  const spices: GroceryLine[] = Array.from(packs.entries()).map(([name, c]) => { const qty = Math.max(1, Math.ceil(c.servings / 4)); return { foodId: "masala:" + name, name, qty, cat: "Spices & masala" as GroceryCat, cost: qty * c.price }; });
+  return [...food, ...spices]
     .sort((a, b) => GROCERY_CATS.indexOf(a.cat) - GROCERY_CATS.indexOf(b.cat) || b.cost - a.cost);
 }
