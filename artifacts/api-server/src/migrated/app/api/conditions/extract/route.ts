@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
-import { groqJSON } from "@/lib/groq";
+import { groqJSON, noteLocal } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import type { ConditionGroup, ConditionItem } from "@/lib/types";
 
@@ -51,11 +51,19 @@ export async function POST(req: Request) {
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
   if (!text) return NextResponse.json({ error: "Please describe your health condition." }, { status: 400 });
 
+  // A plainly named common condition ("diabetes", "high BP", "kidney disease") is matched locally: no AI call, no tokens.
+  {
+    const hit = LOCAL.filter((l) => l.re.test(text));
+    let rest = text.toLowerCase();
+    for (const l of LOCAL) rest = rest.replace(new RegExp(l.re.source, "gi"), " ");
+    const left = rest.split(/[^\p{L}]+/u).filter((w) => w.length > 2 && !/^(and|aur|have|has|with|the|type|high|low|my|mujhe|hai|hain|ko|ki|ka|se|sugar|pressure)$/i.test(w));
+    if (hit.length && !left.length) { noteLocal(); return NextResponse.json({ conditions: localExtract(text), source: "fallback" }); }
+  }
   // Only this sentence goes to the AI: no name, no profile, no other health data.
   const system = `You help a Ramadan nutrition app understand a health condition a user describes in their own words, or by its medical name (English, Urdu, or Roman Urdu; e.g. "hypothyroidism", "thyroid ka masla", "high sugar", "GERD", "PCOS", "gout"). You are NOT a doctor: never diagnose, never recommend treatment, medication, diet, or whether anyone may fast. Only describe what the term means, in one neutral sentence.
 Return strict JSON: {"conditions":[{"name":string (plain-language English name),"name_ur":string (Urdu script),"medical_name":string|null (formal medical term),"summary":string (max 22 words, neutral definition, no advice, no drug names),"summary_ur":string (same in Urdu),"group":"metabolic"|"digestive"|"heart"|"kidney_liver"|"respiratory"|"pregnancy"|"blood_immune"|"mental"|"eating_disorder"|"neurological"|"musculoskeletal"|"other","canonical":"diabetes"|"hypertension"|"kidney"|"cardiac"|"pregnancy"|"frailty"|"low_appetite"|"hospitalization"|null}]}
 Set "canonical" only when the condition clearly IS one of those (e.g. "high sugar", "type 2" -> diabetes; "BP", "hypertension" -> hypertension; "heart failure", "stent" -> cardiac; "CKD", "dialysis" -> kidney). Otherwise null. Include only conditions the user actually mentioned. Return {"conditions":[]} if no health condition is mentioned.`;
-  const ai = (await groqJSON(system, text)) as any;
+  const ai = (await groqJSON(system, text, 12000, 800)) as any;
 
   let items: ConditionItem[] = [];
   let source: "groq" | "fallback" = "fallback";

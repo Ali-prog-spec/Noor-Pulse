@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DISCLAIMER } from "@/lib/safety";
 import type { Ctx } from "./store";
 import type { AuthUser } from "./AuthScreen";
@@ -112,6 +112,8 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
         </ScrollFlow>
       )}
 
+      <AiUsage />
+
       <ScrollFlow>
         <div className="card"><h3>🔒 {t("Your data")}</h3>
           <p className="muted">{user ? t("Saved in this app's database under your account.") : t("Stored only in this browser.")} {t("Only meal text, allergies and coarse signals are sent to the AI; passwords are hashed.")}</p>
@@ -136,5 +138,29 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
         <div className="warn">{t(DISCLAIMER)}</div>
       </ScrollFlow>
     </div>
+  );
+}
+
+/** How many requests the server answered without spending AI tokens (rules / memory) versus with the AI. */
+function AiUsage() {
+  const t = useT();
+  const [u, setU] = useState<{ aiCalls: number; cached: number; local: number; totalTokens: number } | null>(null);
+  useEffect(() => { fetch("/api/usage").then((r) => (r.ok ? r.json() : null)).then(setU).catch(() => {}); }, []);
+  if (!u) return null;
+  const free = u.local + u.cached, all = free + u.aiCalls;
+  return (
+    <ScrollFlow>
+      <div className="card">
+        <h3>⚡ {t("AI usage")}</h3>
+        <p className="muted" style={{ marginTop: 0 }}>{t("Noor Pulse answers what it can with its own rules and memory, and only uses the AI (and its tokens) when it really needs to. Totals since the server started.")}</p>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <span className="pill">{t("Answered by rules: {n}", { n: u.local })}</span>
+          <span className="pill">{t("From memory: {n}", { n: u.cached })}</span>
+          <span className="pill amber">{t("AI calls: {n}", { n: u.aiCalls })}</span>
+          <span className="pill amber">{t("Tokens used: {n}", { n: u.totalTokens.toLocaleString("en-US") })}</span>
+          {all > 0 && <span className="pill">{t("{n}% handled without AI", { n: Math.round((free / all) * 100) })}</span>}
+        </div>
+      </div>
+    </ScrollFlow>
   );
 }

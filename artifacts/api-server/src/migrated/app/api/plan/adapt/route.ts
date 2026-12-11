@@ -27,7 +27,8 @@ export async function POST(req: Request) {
   const result = adaptRules(day, checkins);
 
   // Rules decide WHAT changes; Groq only rephrases the reason, and is rejected if unsafe.
-  if (result.adjustments.length) {
+  // Opt-in (AI_REWORD=1): the rules already write clear reasons, so by default no AI call is made here.
+  if (result.adjustments.length && process.env.AI_REWORD === "1") {
     const system = `${NOT_A_DOCTOR} Rewrite each "reason" in one friendly sentence (max 30 words), keeping the same meaning and no new advice. Return JSON {"reasons":[string,...]} in the same order.`;
     const ai = (await groqJSON(system, JSON.stringify(result.adjustments.map((a) => a.reason)))) as any;
     if (ai && Array.isArray(ai.reasons) && ai.reasons.length === result.adjustments.length) {

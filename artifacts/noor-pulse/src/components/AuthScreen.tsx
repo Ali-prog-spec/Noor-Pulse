@@ -18,6 +18,7 @@ export default function AuthScreen({
   onSuccess,
   onBack,
   onGuest,
+  onDemo,
   initialError = "",
 }: {
   theme: "light" | "dark";
@@ -26,6 +27,7 @@ export default function AuthScreen({
   onSuccess: (user: AuthUser) => void;
   onBack: () => void;
   onGuest?: () => void;
+  onDemo?: () => void;
   initialError?: string;
 }) {
   const t = useT();
@@ -356,7 +358,8 @@ export default function AuthScreen({
             {onGuest && (
               <div className="guest-box">
                 <button type="button" className="ghost" style={{ width: "100%" }} onClick={onGuest}>{t("👤 Continue as guest")}</button>
-                <p className="muted" style={{ margin: "6px 0 0", fontSize: ".78rem", textAlign: "center" }}>{t("Try everything without an account. Your data is kept on this device only and is erased when you exit guest mode.")}</p>
+                {onDemo && <button type="button" className="ghost" style={{ width: "100%", marginTop: 8 }} onClick={onDemo}>{t("🎬 Try with demo data")}</button>}
+                <p className="muted" style={{ margin: "6px 0 0", fontSize: ".78rem", textAlign: "center" }}>{t("Try everything without an account. Your data is kept on this device only and is erased when you exit guest mode. Demo data fills in nine sample days so you can see every chart.")}</p>
               </div>
             )}
           </Card3D>

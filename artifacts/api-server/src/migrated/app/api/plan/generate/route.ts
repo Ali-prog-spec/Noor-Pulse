@@ -2,8 +2,6 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { foodById } from "@/lib/foods";
-import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
-import { sanitizeAI } from "@/lib/safety";
 import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
 import type { ConditionGroup, Profile } from "@/lib/types";
 
@@ -40,12 +38,11 @@ export async function POST(req: Request) {
   const est = estimate(p);
   const plan = generatePlan(p);
 
-  // Only coarse, non-identifying signals go to the LLM (no full health profile).
-  const system = `${NOT_A_DOCTOR} Write ONE short, warm paragraph (max 45 words) introducing a person's 30-day Ramadan Sync routine. Mention Sehri/Iftar balance and local Pakistani foods. No medical advice. Return JSON {"summary": string}.`;
-  const ai = (await groqJSON(system, `Goal: ${p.goal}. Diet: ${p.diet}. Meals per day usually: ${p.mealsPerDay}. Sleep: ${p.sleepHours}h.`)) as any;
+  // Deterministic summary: the plan itself is rule-based, so no AI call (and no tokens) is needed here.
   const summary =
-    sanitizeAI(ai?.summary, 320) ??
-    "Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.";
+    p.goal === "lose" ? "Your plan keeps Sehri rich in protein and fibre and Iftar gentle and familiar, with a small calorie cushion, and adapts as you log meals and check in each day."
+    : p.goal === "gain" ? "Your plan builds a filling, protein-rich Sehri and a nourishing Iftar with a little extra energy, and adapts as you log meals and check in each day."
+    : "Your plan balances a protein-and-fibre Sehri with a gentle, familiar Iftar, and adapts as you log meals and check in each day.";
 
-  return NextResponse.json({ estimate: est, plan, summary, clinicianCheckpoint: needsClinicianReview(p), aiSource: ai?.summary ? "groq" : "fallback" });
+  return NextResponse.json({ estimate: est, plan, summary, clinicianCheckpoint: needsClinicianReview(p), aiSource: "rules" });
 }

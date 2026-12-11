@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
-import { groqJSON } from "@/lib/groq";
+import { groqJSON, noteLocal } from "@/lib/groq";
 import type { AllergyItem } from "@/lib/types";
 
 const CATS = ["dairy", "gluten", "nuts", "egg", "other"] as const;
@@ -53,15 +53,24 @@ export async function POST(req: Request) {
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
   if (!text) return NextResponse.json({ error: "Please describe your allergies." }, { status: 400 });
 
+  // Common allergens named plainly ("milk, egg, gluten") are handled locally: no AI call, no tokens.
+  {
+    const known = localKnown(text);
+    const stop = /^(i|am|is|are|allergic|allergy|allergies|to|and|aur|or|with|have|has|a|an|the|my|me|from|intolerant|intolerance|cant|can't|cannot|eat|no|not|any|also|mujhe|hai|ko|se|hain|ki|ka)$/i;
+    let rest = text.toLowerCase();
+    for (const k of KNOWN) rest = rest.replace(new RegExp(k.re.source, "gi"), " ");
+    const leftover = rest.split(/[^\p{L}]+/u).filter((w) => w && !stop.test(w));
+    if (known.length && !leftover.length) { noteLocal(); return NextResponse.json({ allergies: known, source: "fallback" }); }
+  }
   // Only the allergy sentence is sent to the AI: no name, no profile, no health history.
-  const catalogue = FOODS.map((f) => `${f.id} = ${f.name}`).join("\n");
+  const catalogue = FOODS.map((f) => f.id).join(", ");
   const system = `You analyse a user's note about food allergies, intolerances or exclusions (English, Urdu, or Roman Urdu). The note may name an ALLERGEN (e.g. "sesame", "soy", "mustard", "gluten") or a FOOD. You are NOT a doctor: never give medical advice, diagnosis or treatment. Only include things the user actually mentioned.
-For each allergy decide which dishes from THIS catalogue contain it or commonly contain it (as an ingredient, topping, or typical preparation; when plausible, include it: it is safer to exclude too much than too little):
+For each allergy decide which dishes from THIS catalogue (ids) contain it or commonly contain it (as an ingredient, topping, or typical preparation; when plausible, include it: it is safer to exclude too much than too little):
 ${catalogue}
 Return strict JSON: {"allergies":[{"name":string (short English label),"name_ur":string (same in Urdu script),"category":"dairy"|"gluten"|"nuts"|"egg"|"other","keywords":[1-4 lowercase English food words, include common Pakistani names],"severity":"mild"|"severe"|"unknown","foods":[{"id":"<catalogue id>","why":"<max 12 words, e.g. Naan is often topped with sesame seeds>"}]}]}
 "foods" may only use ids from the catalogue above; use [] if none apply. Use "severe" only if the user says so. Peanuts and tree nuts are category "nuts". Return {"allergies":[]} only if no allergen or food is mentioned.
 Example (Urdu script): "مجھے انڈے اور مچھلی سے الرجی ہے" -> {"allergies":[{"name":"Egg","name_ur":"انڈا","category":"egg","keywords":["egg","anda"],"severity":"unknown","foods":[{"id":"omelette","why":"Made from eggs"},{"id":"egg_boiled","why":"It is an egg"}]},{"name":"Fish","name_ur":"مچھلی","category":"other","keywords":["fish","machli"],"severity":"unknown","foods":[]}]}`;
-  const ai = (await groqJSON(system, text)) as any;
+  const ai = (await groqJSON(system, text, 12000, 800)) as any;
 
   let items: AllergyItem[] = [];
   let source: "groq" | "fallback" = "fallback";

@@ -11,6 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
+import GroceryList from "./GroceryList";
 import { periodEnabled } from "@/lib/period";
 import { VERSES } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
@@ -313,6 +314,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           ))}
         </div>
       </ExpandTool>
+
+      <GroceryList ctx={ctx} />
 
       <ExpandTool eyebrow={t("DAILY RHYTHM")} title={t("🧭 Routine")} defaultOpen={false}>
         <ul style={{ margin: 0, paddingLeft: 18 }}>

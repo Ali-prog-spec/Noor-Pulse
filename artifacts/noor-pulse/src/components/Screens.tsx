@@ -114,10 +114,35 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
     finally { setBusy(false); }
   }
 
-  async function parse() {
+  // Voice: the browser's own speech recognition (free, no AI tokens) turns speech into text, then the normal parser reads it.
+  const SR: any = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
+  const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<"en-IN" | "ur-PK">(locale === "ur" ? "ur-PK" : "en-IN");
+  const recRef = useRef<any>(null);
+  useEffect(() => () => { try { recRef.current?.abort(); } catch {} }, []);
+  function startVoice() {
+    if (!SR) { setErr(t("Voice input isn't supported in this browser. Try Chrome or Edge, or type the meal.")); return; }
+    if (listening) { recRef.current?.stop(); return; }
+    setErr("");
+    const rec = new SR();
+    rec.lang = voiceLang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    let heard = "";
+    rec.onresult = (e: any) => { let txt = ""; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript; heard = txt; setText(txt); };
+    rec.onerror = (e: any) => {
+      setListening(false);
+      setErr(e.error === "not-allowed" || e.error === "service-not-allowed" ? t("Microphone permission was blocked. Allow it in your browser, or type the meal.") : e.error === "no-speech" ? t("I didn't hear anything. Tap the mic and try again.") : t("Voice input failed. You can type the meal instead."));
+    };
+    rec.onend = () => { setListening(false); if (heard.trim()) parse(heard.trim()); };
+    recRef.current = rec;
+    setListening(true);
+    try { rec.start(); } catch { setListening(false); }
+  }
+
+  async function parse(override?: string) {
+    const q = override ?? text;
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords, allergyFoodIds: allergenSet(p).foodIds }) });
+      const r = await fetch("/api/meal/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q, allergies: allergenSet(p).tags, allergyKeywords: allergenSet(p).keywords, allergyFoodIds: allergenSet(p).foodIds }) });
       const j = await r.json();
       if (!r.ok) { setErr(j.error ? t(j.error) : t("Could not parse")); return; }
       setItems(j.items); setInfo({ confidence: j.confidence, assumptions: j.assumptions, clarification: j.clarification, noItems: !j.items?.length, unknown: j.unknown ?? [], source: j.source });
@@ -155,7 +180,12 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
           <label>{t("What did you eat?")}</label>
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("2 rotis, one bowl daal and dahi at Sehri")} />
           <div className="row" style={{ marginTop: 12 }}>
-            <button className="gold" disabled={busy || !text.trim()} onClick={parse}>{busy ? t("Understanding…") : t("Understand meal")}</button>
+            <button className="gold" disabled={busy || !text.trim()} onClick={() => parse()}>{busy ? t("Understanding…") : t("Understand meal")}</button>
+            <button type="button" className={`ghost mic-btn ${listening ? "listening" : ""}`} disabled={busy} onClick={startVoice}>{listening ? `⏹ ${t("Listening… tap to stop")}` : `🎤 ${t("Speak")}`}</button>
+            <select aria-label={t("Voice language")} value={voiceLang} onChange={(e) => setVoiceLang(e.target.value as "en-IN" | "ur-PK")} disabled={listening} style={{ width: "auto", padding: "8px 10px" }}>
+              <option value="en-IN">English</option>
+              <option value="ur-PK">اردو</option>
+            </select>
             <button type="button" className="ghost" disabled={busy} onClick={openCam}>📷 {t("Take a photo")}</button>
             <button type="button" className="ghost" disabled={busy} onClick={() => fileRef.current?.click()}>🖼️ {t("Choose from device")}</button>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }} />

@@ -25,6 +25,7 @@ import * as planGenerate from "../migrated/app/api/plan/generate/route";
 import * as profile from "../migrated/app/api/profile/route";
 import * as state from "../migrated/app/api/state/route";
 import * as summary from "../migrated/app/api/summary/route";
+import * as usage from "../migrated/app/api/usage/route";
 
 type Handler = (request: Request) => Promise<Response> | Response;
 type RouteModule = Record<string, unknown>;
@@ -58,6 +59,7 @@ const routeHandlers: Record<string, Record<string, Handler>> = {
   "/profile": handlers(profile),
   "/state": handlers(state),
   "/summary": handlers(summary),
+  "/usage": handlers(usage),
 };
 
 const router = Router();

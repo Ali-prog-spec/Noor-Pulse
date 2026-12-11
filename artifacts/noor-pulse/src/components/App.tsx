@@ -12,6 +12,7 @@ import AskNoor from "./AskNoor";
 import { useReminders } from "./useReminders";
 import { isoDate, ramadanDay, startForDay } from "@/lib/ramadan";
 import { myPeriodDays } from "@/lib/period";
+import { demoState } from "@/lib/demo";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
@@ -187,6 +188,11 @@ export default function App() {
   function startGuest() {
     markGuest(true);
     navigate(hasPlan ? "home" : "onboard");
+  }
+  function startDemo() {
+    markGuest(true);
+    replace(demoState({ locale: s.locale, theme: s.theme, city: s.city }));
+    navigate("home");
   }
   function exitGuest() {
     markGuest(false);
@@ -467,6 +473,7 @@ export default function App() {
             initialMode={authMode}
             initialError={authError}
             onGuest={startGuest}
+            onDemo={startDemo}
             onSuccess={(u) => {
               markGuest(false);
               setUser(u);

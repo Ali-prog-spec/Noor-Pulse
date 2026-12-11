@@ -2,8 +2,8 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
-import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
-import { fallbackParse } from "@/lib/parse";
+import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
+import { confidentParse, fallbackParse } from "@/lib/parse";
 import { allergyHits, nutrition } from "@/lib/rules";
 import type { MealItem } from "@/lib/types";
 
@@ -20,9 +20,20 @@ export async function POST(req: Request) {
     for (const [k, v] of Object.entries(body.allergyFoodIds).slice(0, 60)) if (foodById(k) && typeof v === "string") allergyFoodIds[k] = v.slice(0, 40);
   if (!text) return NextResponse.json({ error: "Please describe your meal." }, { status: 400 });
 
-  const catalogue = FOODS.map((f) => `${f.id} = ${f.name} (per ${f.unit})`).join("\n");
+  // Simple, fully-understood meals ("2 roti and daal") are answered locally: no AI call, no tokens.
+  const quick = confidentParse(text);
+  if (quick) {
+    noteLocal();
+    return NextResponse.json({
+      items: quick.items, nutrition: nutrition(quick.items), unknown: [],
+      assumptions: "Matched against the local catalogue; assuming 1 serving where no quantity was given.",
+      confidence: "medium", clarification: null,
+      allergyWarnings: allergyHits(quick.items, allergies, allergyKeywords, allergyFoodIds), source: "fallback",
+    });
+  }
+  const catalogue = FOODS.map((f) => `${f.id}(${f.unit})`).join(", "); // compact: ids are self-describing
   const system = `${NOT_A_DOCTOR}
-Use ONLY these food_id values:
+Use ONLY these food_id values (unit in brackets):
 ${catalogue}
 Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":number}],"unknown":[string],"assumptions":string,"confidence":"low"|"medium"|"high","clarification_question":string|null}.
 "portion" is the number of serving units. Map common variants and spellings to the CLOSEST catalogue item (e.g. "chest piece" -> chicken_breast, "zinger" -> burger_chicken, "cheese burger" -> burger_beef, "kinnow" -> orange). Only put a food in "unknown" if nothing in the catalogue is a reasonable match. Do not include calories.`;

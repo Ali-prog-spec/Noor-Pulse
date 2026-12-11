@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
-import { groqJSON, NOT_A_DOCTOR } from "@/lib/groq";
+import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
 import { sanitizeAI } from "@/lib/safety";
 import { allergenSet } from "@/lib/rules";
 import { applyChange, fallbackAsk, type AskChange, type AskDay, type AskResult } from "@/lib/ask";
@@ -12,6 +12,20 @@ const cleanItems = (v: unknown): MealItem[] =>
   (Array.isArray(v) ? v : []).slice(0, 12).flatMap((o: any) =>
     typeof o?.foodId === "string" && foodById(o.foodId) && Number.isFinite(o?.qty) ? [{ foodId: o.foodId as string, qty: Math.min(20, Math.max(0.1, Number(o.qty))) }] : []);
 const cleanOptions = (v: unknown): MealItem[][] => (Array.isArray(v) ? v : []).slice(0, 4).map(cleanItems).filter((o) => o.length);
+
+function profile0(body: any): Profile {
+  const pr = body?.profile ?? {};
+  return {
+    allergies: Array.isArray(pr.allergies) ? pr.allergies.filter((x: unknown) => typeof x === "string").slice(0, 10) : [],
+    customAllergies: Array.isArray(pr.customAllergies) ? pr.customAllergies.slice(0, 12).map((c: any) => ({
+      name: String(c?.name ?? "").slice(0, 40), category: String(c?.category ?? "other").slice(0, 20),
+      keywords: (Array.isArray(c?.keywords) ? c.keywords : []).filter((k: unknown) => typeof k === "string").map((k: string) => k.slice(0, 30)).slice(0, 10),
+      foods: (Array.isArray(c?.foods) ? c.foods : []).filter((f: any) => foodById(f?.id)).slice(0, 40).map((f: any) => ({ id: f.id })),
+    })) : [],
+    conditions: Array.isArray(pr.conditions) ? pr.conditions.filter((x: unknown) => typeof x === "string").slice(0, 12) : [],
+    diet: pr.diet === "vegetarian" ? "vegetarian" : "any",
+  } as unknown as Profile;
+}
 
 export async function POST(req: Request) {
   const limited = aiLimit(req);
@@ -32,24 +46,30 @@ export async function POST(req: Request) {
   if (!days.length) return NextResponse.json({ error: "No plan to change." }, { status: 400 });
 
   // Only the restrictions that decide what is allowed: never name or email.
-  const pr = body?.profile ?? {};
-  const profile = {
-    allergies: Array.isArray(pr.allergies) ? pr.allergies.filter((x: unknown) => typeof x === "string").slice(0, 10) : [],
-    customAllergies: Array.isArray(pr.customAllergies) ? pr.customAllergies.slice(0, 12).map((c: any) => ({
-      name: String(c?.name ?? "").slice(0, 40), category: String(c?.category ?? "other").slice(0, 20),
-      keywords: (Array.isArray(c?.keywords) ? c.keywords : []).filter((k: unknown) => typeof k === "string").map((k: string) => k.slice(0, 30)).slice(0, 10),
-      foods: (Array.isArray(c?.foods) ? c.foods : []).filter((f: any) => foodById(f?.id)).slice(0, 40).map((f: any) => ({ id: f.id })),
-    })) : [],
-    conditions: Array.isArray(pr.conditions) ? pr.conditions.filter((x: unknown) => typeof x === "string").slice(0, 12) : [],
-    diet: pr.diet === "vegetarian" ? "vegetarian" : "any",
-  } as unknown as Profile;
+  const profile = profile0(body);
+
+  // Simple, specific swaps ("no samosa", "biryani instead of daal") are done by the rules alone: no AI call, no tokens.
+  // Broad words (chicken, egg, milk…), questions, outings and period talk still go to the AI.
+  const BROAD = /\b(chicken|egg|eggs|anda|milk|dairy|meat|gosht|beef|mutton|fish|nuts?|sweets?|fried|oily|spicy|carbs?|sugar|salt|protein|healthy|healthier|lighter|light|heavy)\b/i;
+  const COMPLEX = /\?|\b(what|how|why|should|can i|could|suggest|recommend|cramps?|tired|pain|dizzy|craving|period|mahwari|going out|friends|restaurant|party|dawat|invited|eating out|nahari|bahar)\b/i;
+  if (!periodToday && !COMPLEX.test(text) && !BROAD.test(text)) {
+    const fb = fallbackAsk(text);
+    if (fb.change.remove.length && !fb.change.replace) {
+      noteLocal();
+      const applied = applyChange(days, fb.change, profile);
+      return NextResponse.json({
+        reply: ur ? "یہ ایک سادہ تبدیلی ہے۔ دیکھ لیں اور ٹھیک لگے تو لاگو کریں۔" : "Here's a simple change based on what you asked. Check it and apply if it looks right.",
+        change: fb.change, skipped: applied.skipped, days: applied.days, source: "fallback",
+      } satisfies AskResult);
+    }
+  }
 
   const today = days[0];
   const fmt = (opts: MealItem[][]) => opts.map((o, i) => `  option ${i + 1}: ${o.map((x) => `${x.foodId}x${x.qty}`).join(", ")}`).join("\n");
   const al = allergenSet(profile);
   const system = `${NOT_A_DOCTOR}
-You are "Noor", a friendly Ramadan meal-planning helper. The user asks to change their plan (e.g. "no egg today", "biryani instead of daal at Iftar", "something lighter"). Propose a change using ONLY these food ids:
-${FOODS.map((f) => `${f.id} = ${f.name} [${f.tags.join(",")}]`).join("\n")}
+You are "Noor", a friendly Ramadan meal-planning helper. The user asks to change their plan (e.g. "no egg today", "biryani instead of daal at Iftar", "something lighter"). Propose a change using ONLY these food ids (tags after the colon):
+${FOODS.map((f) => f.id + (f.tags.length ? ":" + f.tags.join("/") : "")).join(", ")}
 ${today.isPeriod
     ? `Today (day ${today.day}) is one of the user's PERIOD DAYS: they eat regular daytime meals instead of Sehri/Iftar. Today's meals:
 Breakfast:
@@ -73,7 +93,7 @@ SITUATION REPLANS: if the user says where/what they will actually eat at a meal 
 "remove" lists every catalogue id the user no longer wants (e.g. "egg" -> egg_boiled and omelette). "add" lists replacements (suggest sensible, similar-protein Pakistani options if the user gave none). scope is "rest" only if they say always/every day/from now on. If it is only a question or nothing should change, return empty remove and add. Never give medical advice or dosing; if they mention a health problem, suggest speaking to their clinician. "reply" is 1-2 short friendly sentences${ur ? ", written in natural Urdu (Urdu script)" : ""}.`;
 
   let change: AskChange | null = null, reply = "", source: AskResult["source"] = "fallback";
-  const ai = (await groqJSON(system, text)) as any;
+  const ai = (await groqJSON(system, text, 12000, 800)) as any;
   if (ai && typeof ai === "object") {
     const remove = (Array.isArray(ai.remove) ? ai.remove : []).filter((x: unknown) => typeof x === "string" && foodById(x)).slice(0, 20) as string[];
     const add: MealItem[] = (Array.isArray(ai.add) ? ai.add : []).slice(0, 8).flatMap((a: any) =>
