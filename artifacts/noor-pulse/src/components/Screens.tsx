@@ -15,6 +15,7 @@ import { NumField } from "./ui";
 import WeeklySummary from "./WeeklySummary";
 import EidPlan from "./EidPlan";
 import DocReader from "./DocReader";
+import { PeriodToggle } from "./PeriodCard";
 import ClinicianReport from "./ClinicianReport";
 
 export const SLOTS = ["After Iftar", "After Taraweeh", "Before sleep", "At Sehri"];
@@ -385,6 +386,16 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
             ))}
           </tbody></table>
         </ExpandTool>
+      )}
+      {p.sex === "female" && (
+        <ScrollFlow>
+          <Card3D intensity={5}>
+            <span className="micro-label">{t("PERIOD TRACKER")}</span>
+            <h3 style={{ marginTop: 4 }}>🌸 {t("Period days")}</h3>
+            <p className="muted" style={{ marginTop: 0 }}>{t("When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.")}</p>
+            <PeriodToggle ctx={ctx} />
+          </Card3D>
+        </ScrollFlow>
       )}
       <DocReader ctx={ctx} />
       <ClinicianReport ctx={ctx} />
