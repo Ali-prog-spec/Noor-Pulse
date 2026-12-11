@@ -201,5 +201,15 @@ const ur: Record<string, string> = {
   "Increase": "زیادہ کریں",
   "in": "انچ",
   "Drag the slider, tap + / −, or type the number": "سلائیڈر کھینچیں، + / − دبائیں، یا عدد لکھیں",
+  "Period marked for today": "آج کے لیے ماہواری درج ہو گئی",
+  "Available once Ramadan starts": "رمضان شروع ہونے پر دستیاب ہو گا",
+  "Is it your period today?": "کیا آج آپ کی ماہواری ہے؟",
+  "Undo": "واپس کریں",
+  "Still on my period today": "آج بھی ماہواری جاری ہے",
+  "I have my period today": "آج میری ماہواری ہے",
+  "Edit other days": "دوسرے دن بدلیں",
+  "Tap a day to mark or unmark it. Marked days are shown in rose. Days that have passed are locked.": "کسی دن پر ٹیپ کر کے اسے درج یا منسوخ کریں۔ درج دن گلابی ہوں گے۔ گزرے ہوئے دن بند ہیں۔",
+  "Clear upcoming days": "آنے والے دن صاف کریں",
+  "When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.": "جب آپ کی ماہواری شروع ہو تو آج کے صفحے پر “آج میری ماہواری ہے” دبائیں، ہم آئرن سے بھرپور کھانوں پر آ جائیں گے۔ نجی اور اختیاری۔",
 };
 export default ur;

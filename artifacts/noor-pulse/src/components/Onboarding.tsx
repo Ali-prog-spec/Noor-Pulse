@@ -5,7 +5,6 @@ import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
 import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER, GROUP_LABELS, STRONG_REVIEW_GROUPS } from "@/lib/safety";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
-import PeriodPicker from "./PeriodPicker";
 import { isoDate } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
@@ -653,11 +652,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
             </Card3D>
           )}
           {p.sex === "female" && (
-            <Card3D intensity={5} style={{ marginTop: 14 }}>
-              <label style={{ margin: 0 }}>🌸 {t("Period during Ramadan")} <span className="muted">{t("(optional)")}</span></label>
-              <p className="muted" style={{ margin: "4px 0 10px" }}>{t("If you expect your period during Ramadan, mark the days. On those days we suggest regular, iron-rich meals instead of the Sehri and Iftar plan. You can change this any time and it stays private.")}</p>
-              <PeriodPicker ctx={ctx} />
-            </Card3D>
+            <p className="muted" style={{ margin: "14px 4px 0", fontSize: ".85rem" }}>🌸 {t("When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.")}</p>
           )}
           {needsClinicianReview(p) ? (
             <div className="warn" style={{ marginTop: 16 }}>

@@ -2257,3 +2257,15 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 
 .guest-box { margin-top: 14px; }
 .user-menu-pop { min-width: 200px; }
+
+/* Period: minimal one-tap bar */
+.period-bar { padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(217,106,138,.35); background: rgba(217,106,138,.08); margin-bottom: 14px; }
+.period-bar.on { background: rgba(217,106,138,.16); }
+.period-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.period-bar-txt { font-weight: 600; font-size: .92rem; }
+.period-btn { background: linear-gradient(135deg, #e98aa6, #d96a8a); box-shadow: none; }
+.period-more { margin-top: 8px; }
+.period-more summary { cursor: pointer; font-size: .78rem; color: var(--muted); list-style: none; }
+.period-more summary::-webkit-details-marker { display: none; }
+.period-more summary::after { content: " ▾"; }
+.period-more[open] summary { margin-bottom: 8px; }

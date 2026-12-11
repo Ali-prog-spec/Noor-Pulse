@@ -4,9 +4,34 @@ import { foodLabel, unitLabel } from "@/lib/i18n";
 import { periodPlan, PERIOD_TIPS } from "@/lib/period";
 import { nutrition } from "@/lib/rules";
 import { useLocale, useT } from "./LocaleContext";
-import { ExpandTool } from "./Motion";
+import { ExpandTool, ScrollFlow } from "./Motion";
 import PeriodPicker from "./PeriodPicker";
+import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
+
+/** One-tap, minimal: "I have my period today" (she tells the app the moment it starts). */
+export function PeriodToggle({ ctx }: { ctx: Ctx }) {
+  const { s, update } = ctx;
+  const t = useT();
+  const on = s.period.includes(s.day);
+  const cont = !on && s.period.includes(s.day - 1);
+  const notYet = ramadanDay(s.startDate).before > 0;
+  const set = (v: boolean) => update({ period: (v ? [...s.period, s.day] : s.period.filter((d) => d !== s.day)).filter((d, i, a) => a.indexOf(d) === i).sort((a, b) => a - b) });
+  return (
+    <div className={`period-bar ${on ? "on" : ""}`}>
+      <div className="period-bar-row">
+        <span className="period-bar-txt">🌸 {on ? t("Period marked for today") : notYet ? t("Available once Ramadan starts") : t("Is it your period today?")}</span>
+        {on
+          ? <button type="button" className="ghost small" onClick={() => set(false)}>{t("Undo")}</button>
+          : <button type="button" className="small period-btn" disabled={notYet} onClick={() => set(true)}>{cont ? t("Still on my period today") : t("I have my period today")}</button>}
+      </div>
+      <details className="period-more">
+        <summary>{t("Edit other days")}</summary>
+        <PeriodPicker ctx={ctx} />
+      </details>
+    </div>
+  );
+}
 
 export default function PeriodCard({ ctx, today }: { ctx: Ctx; today: boolean }) {
   const { s } = ctx;
@@ -36,11 +61,8 @@ export default function PeriodCard({ ctx, today }: { ctx: Ctx; today: boolean })
           <p className="muted" style={{ fontSize: "0.8rem", marginBottom: 0 }}>{t("General food ideas, not medical advice. They already avoid your allergies.")}</p>
         </ExpandTool>
       )}
-      <ExpandTool eyebrow={t("PERIOD TRACKER")} title={<>🌸 {t("Period days")}</>} badge={<span className="pill">{t("{n} marked", { n: s.period.length })}</span>} defaultOpen={false}>
-        <p className="muted" style={{ marginTop: 0 }}>{t("Mark the days you have your period. On those days Noor Pulse suggests regular meals with iron-rich foods instead of the Sehri and Iftar plan. This stays private to you.")}</p>
-        <PeriodPicker ctx={ctx} />
-        {past > 0 && <p className="muted" style={{ marginBottom: 0 }}>{t("Period days so far: {n}. Many people make up missed fasts after Ramadan; follow your own guidance.", { n: past })}</p>}
-      </ExpandTool>
+      <ScrollFlow><PeriodToggle ctx={ctx} /></ScrollFlow>
+      {past > 0 && <p className="muted" style={{ fontSize: "0.8rem", margin: "-6px 4px 14px" }}>{t("Period days so far: {n}. Many people make up missed fasts after Ramadan; follow your own guidance.", { n: past })}</p>}
     </>
   );
 }
