@@ -8,7 +8,7 @@ import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutr
 import PeriodPicker from "./PeriodPicker";
 import { isoDate } from "@/lib/ramadan";
 import type { Ctx } from "./store";
-import { Logo, ThemeToggle } from "./ui";
+import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
 
@@ -50,6 +50,14 @@ function Opt({ on, em, title, desc, onClick }: { on: boolean; em: string; title:
   );
 }
 
+type Alt = { unit: string; to: (v: number) => number; from: (n: number) => number; min: number; max: number; hardMin: number; hardMax: number; presets: number[]; fmt?: (n: number) => string };
+// Height can be shown in cm or inches; the profile always stores centimetres.
+const IN_ALT: Alt = {
+  unit: "in", to: (cm) => Math.round(cm / 2.54), from: (n) => Math.round(n * 2.54 * 10) / 10,
+  min: 51, max: 83, hardMin: 47, hardMax: 87, presets: [62, 66, 69, 72],
+  fmt: (n) => `${Math.floor(n / 12)}′ ${Math.round(n % 12)}″`,
+};
+
 function Slider({
   label,
   unit,
@@ -60,6 +68,7 @@ function Slider({
   presets,
   hardMin,
   hardMax,
+  alt,
   onChange,
 }: {
   label: string;
@@ -71,27 +80,41 @@ function Slider({
   presets?: number[];
   hardMin?: number; // lowest value you may type (slider only spans min..max)
   hardMax?: number;
+  alt?: Alt; // optional second unit (height: inches)
   onChange: (n: number) => void;
 }) {
   const t = useT();
-  const u = t(unit);
-  const lo = hardMin ?? min, hi = hardMax ?? max;
-  const [text, setText] = useState(String(v));
-  // Keep the box in sync when the slider / presets change the value.
-  useEffect(() => { if (parseFloat(text) !== v) setText(String(v)); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [useAlt, setUseAlt] = useState(() => { try { return !!alt && localStorage.getItem("noor-height-unit") === "in"; } catch { return false; } });
+  const A = useAlt && alt ? alt : null;
+  const u = t(A ? A.unit : unit);
+  const lo = A ? A.hardMin : hardMin ?? min, hi = A ? A.hardMax : hardMax ?? max;
+  const sMin = A ? A.min : min, sMax = A ? A.max : max, sStep = A ? 1 : step;
+  const shown = A ? A.to(v) : v; // value in the unit being displayed
+  const out = (n: number) => onChange(A ? A.from(n) : n);
+  const [text, setText] = useState(String(shown));
+  // Keep the box in sync when the slider / presets / unit change the value.
+  useEffect(() => { if (parseFloat(text) !== shown) setText(String(shown)); }, [shown, useAlt]); // eslint-disable-line react-hooks/exhaustive-deps
   const parse = (x: string) => { const n = parseFloat(x.replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 10) / 10 : NaN; };
   const typed = (x: string) => {
     if (!/^\d{0,3}([.,]\d{0,1})?$/.test(x)) return; // digits only, one optional decimal
     setText(x);
     const n = parse(x);
-    if (Number.isFinite(n) && n >= lo && n <= hi) onChange(n); // slider follows as soon as the number is valid
+    if (Number.isFinite(n) && n >= lo && n <= hi) out(n); // slider follows as soon as the number is valid
   };
   const commit = () => {
     const n = parse(text);
-    const fixed = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : v; // clamp out-of-range / empty input
+    const fixed = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : shown; // clamp out-of-range / empty input
     setText(String(fixed));
-    onChange(fixed);
+    out(fixed);
   };
+  const bump = (dir: 1 | -1) => {
+    const d = Math.max(decimals(sStep), decimals(shown));
+    const next = Math.min(hi, Math.max(lo, Number((shown + dir * sStep).toFixed(d))));
+    setText(String(next));
+    out(next);
+  };
+  const pickUnit = (inch: boolean) => { setUseAlt(inch); try { localStorage.setItem("noor-height-unit", inch ? "in" : "cm"); } catch {} };
+  const presetList = A ? A.presets : presets;
   return (
     <ScrollFlow>
       <Card3D intensity={6}>
@@ -99,29 +122,41 @@ function Slider({
           <label style={{ margin: 0 }}>{t(label)}</label>
           <span className="micro-label">{lo}–{hi} {u}</span>
         </div>
-        <div className="bigval">
-          <input
-            className="bigval-input"
-            type="text"
-            inputMode="decimal"
-            value={text}
-            aria-label={`${t(label)} (${u})`}
-            onChange={(e) => typed(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
-          />
-          <small> {u}</small>
+        {alt && (
+          <div className="unit-switch" role="group" aria-label={t("Unit")}>
+            <button type="button" className={!A ? "on" : ""} onClick={() => pickUnit(false)}>{t(unit)}</button>
+            <button type="button" className={A ? "on" : ""} onClick={() => pickUnit(true)}>{t(alt.unit)}</button>
+          </div>
+        )}
+        <div className="bigval-row">
+          <StepBtn dir={-1} onStep={bump} label={t("Decrease")} disabled={shown <= lo} />
+          <div className="bigval">
+            <input
+              className="bigval-input"
+              type="text"
+              inputMode="decimal"
+              value={text}
+              aria-label={`${t(label)} (${u})`}
+              onChange={(e) => typed(e.target.value)}
+              onBlur={commit}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } else if (e.key === "ArrowUp") { e.preventDefault(); bump(1); } else if (e.key === "ArrowDown") { e.preventDefault(); bump(-1); } }}
+            />
+            <small> {u}</small>
+          </div>
+          <StepBtn dir={1} onStep={bump} label={t("Increase")} disabled={shown >= hi} />
         </div>
-        <input type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, v))} onChange={(e) => onChange(Number(e.target.value))} />
-        <p className="muted" style={{ margin: "4px 0 0", textAlign: "center", fontSize: ".74rem" }}>{t("Drag the slider or type the number")}</p>
-        {presets && (
+        {A?.fmt && <p className="muted" style={{ margin: "0 0 4px", textAlign: "center", fontWeight: 600 }}>{A.fmt(shown)} · {v} {t(unit)}</p>}
+        {!A && alt && <p className="muted" style={{ margin: "0 0 4px", textAlign: "center", fontWeight: 600 }}>{alt.fmt?.(alt.to(v))} · {alt.to(v)} {t(alt.unit)}</p>}
+        <input type="range" min={sMin} max={sMax} step={sStep} value={Math.min(sMax, Math.max(sMin, shown))} onChange={(e) => out(Number(e.target.value))} />
+        <p className="muted" style={{ margin: "4px 0 0", textAlign: "center", fontSize: ".74rem" }}>{t("Drag the slider, tap + / −, or type the number")}</p>
+        {presetList && (
           <div className="quick" style={{ justifyContent: "center", marginTop: 10 }}>
-            {presets.map((pv) => (
+            {presetList.map((pv) => (
               <button
                 key={pv}
                 type="button"
-                style={v === pv ? { background: "var(--amber)", color: "#fffaf2" } : undefined}
-                onClick={() => onChange(pv)}
+                style={shown === pv ? { background: "var(--amber)", color: "#fffaf2" } : undefined}
+                onClick={() => out(pv)}
               >
                 {pv} {u}
               </button>
@@ -137,9 +172,9 @@ function Stepper({ v, min, max, onChange }: { v: number; min: number; max: numbe
   const t = useT();
   return (
     <div className="stepper">
-      <button type="button" aria-label={t("less")} onClick={() => onChange(Math.max(min, v - 1))}>−</button>
+      <StepBtn dir={-1} label={t("less")} disabled={v <= min} onStep={() => onChange(Math.max(min, v - 1))} />
       <div className="n">{v}</div>
-      <button type="button" aria-label={t("more")} onClick={() => onChange(Math.min(max, v + 1))}>+</button>
+      <StepBtn dir={1} label={t("more")} disabled={v >= max} onStep={() => onChange(Math.min(max, v + 1))} />
     </div>
   );
 }
@@ -363,7 +398,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
           </div>
           <div style={{ height: 14 }} />
           <Slider label="Age" unit="years" v={p.age} min={18} max={90} presets={[22, 30, 42, 55]} hardMin={18} hardMax={90} onChange={(n) => set("age", n)} />
-          <Slider label="Height" unit="cm" v={p.heightCm} min={130} max={210} presets={[158, 168, 175, 182]} hardMin={120} hardMax={220} onChange={(n) => set("heightCm", n)} />
+          <Slider label="Height" unit="cm" v={p.heightCm} min={130} max={210} presets={[158, 168, 175, 182]} hardMin={120} hardMax={220} alt={IN_ALT} onChange={(n) => set("heightCm", n)} />
           <Slider label="Weight" unit="kg" v={p.weightKg} min={35} max={200} presets={[55, 68, 78, 90]} hardMin={30} hardMax={250} onChange={(n) => set("weightKg", n)} />
         </>}
 
@@ -487,9 +522,9 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               ) : (
                 <>
                   <div className="stepper">
-                    <button type="button" aria-label={t("less")} onClick={() => set("usualWater", Math.max(0, p.usualWater - 1))}>−</button>
+                    <StepBtn dir={-1} label={t("less")} disabled={p.usualWater <= 0} onStep={() => set("usualWater", Math.max(0, p.usualWater - 1))} />
                     <div className="n" style={{ minWidth: 110 }}>{(p.usualWater * 0.25).toFixed(2)} L</div>
-                    <button type="button" aria-label={t("more")} onClick={() => set("usualWater", Math.min(20, p.usualWater + 1))}>+</button>
+                    <StepBtn dir={1} label={t("more")} disabled={p.usualWater >= 20} onStep={() => set("usualWater", Math.min(20, p.usualWater + 1))} />
                   </div>
                   <p className="muted" style={{ textAlign: "center", marginBottom: 10 }}>
                     ≈ {p.usualWater} {t("glasses")} · {t("1 glass ≈ 250 mL")}

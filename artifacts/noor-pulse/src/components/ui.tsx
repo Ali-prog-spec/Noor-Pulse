@@ -216,10 +216,11 @@ export function LocaleToggle({ locale, onChange }: { locale: "en" | "ur"; onChan
 }
 
 /** Username pill that opens a small menu (hover, focus or click) with Sign out and Delete account. */
-export function UserMenu({ name, google, onSignOut, onDelete }: { name: string; google?: boolean; onSignOut: () => void; onDelete: (secret: string) => Promise<string | null> }) {
+export function UserMenu({ name, google, guest, onSignOut, onCreate, onDelete }: { name: string; google?: boolean; guest?: boolean; onSignOut: () => void; onCreate?: () => void; onDelete: (secret: string) => Promise<string | null> }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [exitGuest, setExitGuest] = useState(false);
   const [secret, setSecret] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -248,9 +249,31 @@ export function UserMenu({ name, google, onSignOut, onDelete }: { name: string; 
         👤 {name} <span className="user-caret" aria-hidden="true">▾</span>
       </button>
       <div className={`user-menu-pop ${open ? "open" : ""}`} role="menu">
-        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onSignOut(); }}>{t("Sign out")}</button>
-        <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); setConfirm(true); }}>{t("Delete account")}</button>
+        {guest ? (
+          <>
+            <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onCreate?.(); }}>{t("Create account (keep my data)")}</button>
+            <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); setExitGuest(true); }}>{t("Exit guest & clear data")}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); onSignOut(); }}>{t("Sign out")}</button>
+            <button type="button" role="menuitem" tabIndex={open ? 0 : -1} className="danger" onClick={() => { setOpen(false); setConfirm(true); }}>{t("Delete account")}</button>
+          </>
+        )}
       </div>
+      {exitGuest && (
+        <div className="cam-modal" role="dialog" aria-modal="true" aria-label={t("Exit guest & clear data")} onClick={(e) => e.target === e.currentTarget && setExitGuest(false)}>
+          <div className="cam-box" style={{ width: "min(420px, 100%)" }}>
+            <h3 style={{ marginTop: 0 }}>{t("Exit guest mode?")}</h3>
+            <p className="muted">{t("Your plan, meals, check-ins and everything else from this guest session will be erased from this device. This can't be undone. To keep them, create an account instead.")}</p>
+            <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: "wrap" }}>
+              <button className="small" style={{ background: "var(--red)", boxShadow: "none" }} onClick={() => { setExitGuest(false); onSignOut(); }}>{t("Erase & exit")}</button>
+              <button className="gold small" onClick={() => { setExitGuest(false); onCreate?.(); }}>{t("Create account instead")}</button>
+              <button className="ghost small" onClick={() => setExitGuest(false)}>{t("Cancel")}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {confirm && (
         <div className="cam-modal" role="dialog" aria-modal="true" aria-label={t("Delete account")} onClick={(e) => e.target === e.currentTarget && close()}>
           <div className="cam-box" style={{ width: "min(440px, 100%)" }}>
@@ -266,6 +289,61 @@ export function UserMenu({ name, google, onSignOut, onDelete }: { name: string; 
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+
+/** Round button that steps a value; keep it pressed to repeat. */
+export function StepBtn({ dir, onStep, label, disabled }: { dir: 1 | -1; onStep: (dir: 1 | -1) => void; label: string; disabled?: boolean }) {
+  const cb = useRef(onStep);
+  cb.current = onStep;
+  const timer = useRef(0);
+  const stop = () => { window.clearTimeout(timer.current); window.clearInterval(timer.current); };
+  useEffect(() => stop, []);
+  const start = (e: React.PointerEvent) => {
+    if (disabled || (e.pointerType === "mouse" && e.button !== 0)) return;
+    stop();
+    cb.current(dir);
+    timer.current = window.setTimeout(() => { timer.current = window.setInterval(() => cb.current(dir), 70); }, 420);
+  };
+  return (
+    <button
+      type="button"
+      className="step-btn"
+      aria-label={label}
+      disabled={disabled}
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cb.current(dir); } }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {dir === 1 ? "+" : "−"}
+    </button>
+  );
+}
+
+export const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
+
+/** Number box with − / + buttons in the app's own style (replaces the browser's native spinner). */
+export function NumField({ value, onChange, min = -Infinity, max = Infinity, step = 1, width = 96, label }: {
+  value: string | number; onChange: (v: string) => void; min?: number; max?: number; step?: number; width?: number; label?: string;
+}) {
+  const t = useT();
+  const bump = (dir: 1 | -1) => {
+    const cur = parseFloat(String(value).replace(",", "."));
+    const base = Number.isFinite(cur) ? cur : Number.isFinite(min) ? min - (dir === 1 ? step : 0) : 0;
+    const d = Math.max(decimals(step), decimals(base));
+    const next = Math.min(max, Math.max(min, Number((base + dir * step).toFixed(d))));
+    onChange(String(next));
+  };
+  return (
+    <div className="numfield">
+      <StepBtn dir={-1} onStep={bump} label={t("Decrease")} />
+      <input type="number" inputMode="decimal" aria-label={label} value={value} min={Number.isFinite(min) ? min : undefined} max={Number.isFinite(max) ? max : undefined} step={step} onChange={(e) => onChange(e.target.value)} style={{ width }} />
+      <StepBtn dir={1} onStep={bump} label={t("Increase")} />
     </div>
   );
 }

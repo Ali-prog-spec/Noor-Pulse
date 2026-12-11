@@ -11,6 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
 import { foodLabel, unitLabel, adjText, type Locale } from "@/lib/i18n";
 import type { Ctx } from "./store";
+import { NumField } from "./ui";
 import WeeklySummary from "./WeeklySummary";
 import EidPlan from "./EidPlan";
 import DocReader from "./DocReader";
@@ -225,7 +226,7 @@ export function MealLogger({ ctx }: { ctx: Ctx }) {
                   <tr key={i}>
                     <td>{foodLabel(f, it.foodId, locale)}<br /><span className="muted">{t("per {unit}", { unit: unitLabel(f.unit, locale) })}{f.note ? ` · ${t(f.note)}` : ""}</span></td>
                     <td style={{ width: 90 }}>
-                      <input type="number" min={0.25} step={0.25} value={it.qty} onChange={(e) => setItems(items.map((x, j) => j === i ? { ...x, qty: Math.max(0, Number(e.target.value)) } : x))} />
+                      <NumField min={0.25} step={0.25} width={64} value={it.qty} onChange={(v) => setItems(items.map((x, j) => j === i ? { ...x, qty: Math.max(0, Number(v)) } : x))} />
                     </td>
                     <td style={{ width: 40 }}>
                       <button className="ghost small" aria-label={t("remove")} onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>
@@ -336,7 +337,7 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
         <ExpandTool eyebrow={t("SELF-MONITORING")} title={t("Glucose log")} defaultOpen>
           <p className="muted">{t("Logging and education only. No dose calculations or treatment advice, and no universal thresholds.")}</p>
           <div className="grid">
-            <div><label>{t("Reading")}</label><input type="number" value={gv} onChange={(e) => setGv(e.target.value)} /></div>
+            <div><label>{t("Reading")}</label><NumField min={0} step={1} value={gv} width={84} onChange={setGv} /></div>
             <div><label>{t("Unit")}</label><select value={gu} onChange={(e) => setGu(e.target.value)}><option>mg/dL</option><option>mmol/L</option></select></div>
             <div><label>{t("Context (optional)")}</label><input value={gc} onChange={(e) => setGc(e.target.value)} placeholder={t("before Iftar")} /></div>
           </div>
@@ -349,8 +350,8 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
       {has("hypertension") && (
         <ExpandTool eyebrow={t("SELF-MONITORING")} title={t("Blood-pressure log")} defaultOpen>
           <div className="grid">
-            <div><label>{t("Systolic")}</label><input type="number" value={sys} onChange={(e) => setSys(e.target.value)} /></div>
-            <div><label>{t("Diastolic")}</label><input type="number" value={dia} onChange={(e) => setDia(e.target.value)} /></div>
+            <div><label>{t("Systolic")}</label><NumField min={0} step={1} value={sys} width={72} onChange={setSys} /></div>
+            <div><label>{t("Diastolic")}</label><NumField min={0} step={1} value={dia} width={72} onChange={setDia} /></div>
             <div><label>{t("Context (optional)")}</label><input value={bc} onChange={(e) => setBc(e.target.value)} placeholder={t("after Sehri")} /></div>
           </div>
           <button style={{ marginTop: 10 }} disabled={!sys || !dia || Number(sys) <= 0 || Number(dia) <= 0} onClick={() => { add({ type: "bp", value: Number(sys), value2: Number(dia), unit: "mmHg", context: bc }); setSys(""); setDia(""); setBc(""); }}>{t("Add reading")}</button>

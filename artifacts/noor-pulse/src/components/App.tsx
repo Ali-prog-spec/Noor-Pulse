@@ -48,6 +48,9 @@ export default function App() {
   const [screen, setScreen] = useState("welcome");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
+  // Guest mode: no account, data stays on this device and is wiped when the guest exits.
+  const [guest, setGuest] = useState(() => { try { return localStorage.getItem("noor-guest") === "1"; } catch { return false; } });
+  const markGuest = (on: boolean) => { setGuest(on); try { on ? localStorage.setItem("noor-guest", "1") : localStorage.removeItem("noor-guest"); } catch {} };
   const [syncing, setSyncing] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const skipSave = useRef(true);
   const [authError, setAuthError] = useState("");
@@ -155,6 +158,17 @@ export default function App() {
     setScreen("welcome");
   }
 
+  function startGuest() {
+    markGuest(true);
+    navigate(hasPlan ? "home" : "onboard");
+  }
+  function exitGuest() {
+    markGuest(false);
+    try { sessionStorage.removeItem("noor-screen"); } catch {}
+    reset();
+    setScreen("welcome");
+  }
+
   // Returns an error message, or null when the account was deleted.
   async function deleteAccountFromMenu(secret: string): Promise<string | null> {
     try {
@@ -205,7 +219,7 @@ export default function App() {
   }
 
   function startJourney() {
-    if (user) {
+    if (user || guest) {
       navigate("onboard");
     } else {
       openAuth("signup");
@@ -267,7 +281,7 @@ export default function App() {
   const ctx: Ctx = { s, update, t, go: navigate };
   const hasPlan = !!s.profile && s.plan.length > 0;
   const view =
-    screen === "auth" || (screen === "onboard" && !user)
+    screen === "auth" || (screen === "onboard" && !user && !guest)
       ? "auth"
       : !hasPlan && screen !== "onboard"
         ? "welcome"
@@ -296,6 +310,7 @@ export default function App() {
                   </>
                 ) : (
                   <>
+                    {guest && <span className="pill amber" style={{ margin: 0 }}>👤 {t("Guest")}</span>}
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                     <button type="button" className="gold small" onClick={() => openAuth("signup")}>{t("Sign up")}</button>
                   </>
@@ -318,8 +333,9 @@ export default function App() {
               <div className="row" style={{ gap: 16, marginBottom: 24 }}>
                 <button className="cta-editorial" onClick={startJourney}>
                   <span className="cta-circle" aria-hidden="true">→</span>
-                  <span className="cta-text">{user ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
+                  <span className="cta-text">{user || guest ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
                 </button>
+                {!user && !guest && <button type="button" className="ghost" onClick={startGuest}>{t("👤 Continue as guest")}</button>}
               </div>
             </div>
 
@@ -341,12 +357,13 @@ export default function App() {
                     : t("Sign in or create your account first, then build your personalized 30-day Sehri & Iftar plan.")}
                 </p>
                 <div className="row">
-                  {user ? (
+                  {user || guest ? (
                     <button className="gold big" onClick={startJourney}>{t("Build my plan · 2 min")}</button>
                   ) : (
                     <>
                       <button className="gold big" onClick={() => openAuth("signup")}>{t("Sign up & build my plan ✨")}</button>
                       <button className="ghost big" onClick={() => openAuth("login")}>{t("Sign in")}</button>
+                      {!guest && <button className="ghost big" onClick={startGuest}>{t("👤 Continue as guest")}</button>}
                     </>
                   )}
                 </div>
@@ -425,7 +442,9 @@ export default function App() {
             onToggleTheme={() => update({ theme: s.theme === "dark" ? "light" : "dark" })}
             initialMode={authMode}
             initialError={authError}
+            onGuest={startGuest}
             onSuccess={(u) => {
+              markGuest(false);
               setUser(u);
               navigate("home"); // sync effect routes brand-new accounts to the survey
             }}
@@ -455,6 +474,8 @@ export default function App() {
                 <div className="row topbar-right" style={{ gap: 8 }}>
                   {user ? (
                     <UserMenu name={user.name.split(" ")[0]} google={user.google} onSignOut={logout} onDelete={deleteAccountFromMenu} />
+                  ) : guest ? (
+                    <UserMenu name={t("Guest")} guest onSignOut={exitGuest} onCreate={() => openAuth("signup")} onDelete={async () => null} />
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}
@@ -485,6 +506,16 @@ export default function App() {
           />
         )}
       </main>
+      {hasPlan && view !== "onboard" && view !== "welcome" && view !== "auth" && (
+        <nav className="bottom-nav" aria-label={t("Primary")}>
+          {NAV.map((k) => (
+            <button key={k} type="button" className={view === k ? "on" : ""} onClick={() => navigate(k)} aria-label={t(k)}>
+              {ICONS[k]}
+              <span>{t(k)}</span>
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
     </LocaleContext.Provider>
   );

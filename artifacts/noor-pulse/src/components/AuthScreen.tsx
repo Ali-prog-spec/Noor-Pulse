@@ -17,6 +17,7 @@ export default function AuthScreen({
   initialMode = "login",
   onSuccess,
   onBack,
+  onGuest,
   initialError = "",
 }: {
   theme: "light" | "dark";
@@ -24,6 +25,7 @@ export default function AuthScreen({
   initialMode?: "login" | "signup";
   onSuccess: (user: AuthUser) => void;
   onBack: () => void;
+  onGuest?: () => void;
   initialError?: string;
 }) {
   const t = useT();
@@ -351,6 +353,12 @@ export default function AuthScreen({
                     : t("Sign in instead")}
               </button>
             </div>
+            {onGuest && (
+              <div className="guest-box">
+                <button type="button" className="ghost" style={{ width: "100%" }} onClick={onGuest}>{t("👤 Continue as guest")}</button>
+                <p className="muted" style={{ margin: "6px 0 0", fontSize: ".78rem", textAlign: "center" }}>{t("Try everything without an account. Your data is kept on this device only and is erased when you exit guest mode.")}</p>
+              </div>
+            )}
           </Card3D>
         </ScrollFlow>
       </div>

@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { ensureSchema } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -13,6 +14,12 @@ const port = Number(rawPort);
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
+}
+
+if (process.env["DATABASE_URL"]) {
+  ensureSchema()
+    .then(() => logger.info("Database tables ready"))
+    .catch((err) => logger.error({ err }, "Could not prepare the database tables"));
 }
 
 app.listen(port, (err) => {

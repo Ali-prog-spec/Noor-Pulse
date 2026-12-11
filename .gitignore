@@ -55,3 +55,11 @@ Thumbs.db
 .local/
 artifacts/api-server/data/
 
+
+# secrets and local state (never commit)
+.env
+.env.*
+!.env.example
+/data/
+.next-dev/
+next-env.d.ts

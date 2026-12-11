@@ -188,5 +188,18 @@ const ur: Record<string, string> = {
   "🎯 Daily target reached": "🎯 آج کا ہدف پورا ہو گیا",
   "Go back": "واپس جائیں",
   "You've already eaten about {eaten} kcal today, and your target is about {n} kcal. Do you still want to add this meal?": "آپ آج تقریباً {eaten} کلو کیلوری کھا چکے ہیں اور آپ کا ہدف تقریباً {n} کلو کیلوری ہے۔ کیا آپ پھر بھی یہ کھانا شامل کرنا چاہتے ہیں؟",
+  "👤 Continue as guest": "👤 مہمان کے طور پر جاری رکھیں",
+  "Try everything without an account. Your data is kept on this device only and is erased when you exit guest mode.": "اکاؤنٹ کے بغیر سب کچھ آزمائیں۔ آپ کا ڈیٹا صرف اس ڈیوائس پر رہتا ہے اور مہمان موڈ سے نکلنے پر مٹ جاتا ہے۔",
+  "Guest": "مہمان",
+  "Create account (keep my data)": "اکاؤنٹ بنائیں (میرا ڈیٹا رکھیں)",
+  "Exit guest & clear data": "مہمان موڈ سے نکلیں اور ڈیٹا مٹائیں",
+  "Exit guest mode?": "مہمان موڈ سے نکلیں؟",
+  "Your plan, meals, check-ins and everything else from this guest session will be erased from this device. This can't be undone. To keep them, create an account instead.": "اس مہمان سیشن کا آپ کا منصوبہ، کھانے، روزانہ جائزے اور باقی سب کچھ اس ڈیوائس سے مٹ جائے گا۔ یہ واپس نہیں ہو سکتا۔ انہیں رکھنے کے لیے اکاؤنٹ بنائیں۔",
+  "Erase & exit": "مٹائیں اور نکلیں",
+  "Create account instead": "اس کے بجائے اکاؤنٹ بنائیں",
+  "Decrease": "کم کریں",
+  "Increase": "زیادہ کریں",
+  "in": "انچ",
+  "Drag the slider, tap + / −, or type the number": "سلائیڈر کھینچیں، + / − دبائیں، یا عدد لکھیں",
 };
 export default ur;

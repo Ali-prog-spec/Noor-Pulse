@@ -69,6 +69,8 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    // Local dev only: forward /api to the API server (on Replit the path router already does this).
+    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8080' },
     fs: {
       strict: true,
     },

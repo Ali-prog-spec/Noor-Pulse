@@ -3,6 +3,7 @@ import { useState } from "react";
 import { rangeDays } from "@/lib/period";
 import { useT } from "./LocaleContext";
 import type { Ctx } from "./store";
+import { NumField } from "./ui";
 
 /** Tap days to mark them as period days, or mark a start day + length in one go. Stored on this device / your account only. */
 export default function PeriodPicker({ ctx }: { ctx: Ctx }) {
@@ -19,11 +20,11 @@ export default function PeriodPicker({ ctx }: { ctx: Ctx }) {
       <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div>
           <label>{t("Starts on day")}</label>
-          <input type="number" min={1} max={30} value={start} onChange={(e) => setStart(Math.min(30, Math.max(1, Number(e.target.value) || 1)))} style={{ width: 90 }} />
+          <NumField min={1} max={30} value={start} width={64} onChange={(v) => setStart(Math.min(30, Math.max(1, Number(v) || 1)))} />
         </div>
         <div>
           <label>{t("For how many days")}</label>
-          <input type="number" min={2} max={10} value={len} onChange={(e) => setLen(Math.min(10, Math.max(2, Number(e.target.value) || 5)))} style={{ width: 90 }} />
+          <NumField min={2} max={10} value={len} width={64} onChange={(v) => setLen(Math.min(10, Math.max(2, Number(v) || 5)))} />
         </div>
         <button type="button" className="small" onClick={markRange}>{t("Mark these days")}</button>
         {s.period.length > 0 && <button type="button" className="ghost small" onClick={() => update({ period: [] })}>{t("Clear")}</button>}

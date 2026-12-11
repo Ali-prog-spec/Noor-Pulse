@@ -36,6 +36,11 @@ function getSecret(): string {
   if (configuredSecret && configuredSecret.length >= 16) {
     return configuredSecret;
   }
+  // No secret configured: derive a stable one from the database URL, so sessions survive restarts and
+  // redeploys even where the filesystem is wiped (Replit autoscale). Set SESSION_SECRET to override.
+  if (process.env.DATABASE_URL) {
+    return crypto.createHmac("sha256", "noor-pulse-session-secret").update(process.env.DATABASE_URL).digest("hex");
+  }
   ensureDir();
   if (fs.existsSync(SECRET_FILE)) {
     return fs.readFileSync(SECRET_FILE, "utf8").trim();
