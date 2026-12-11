@@ -335,7 +335,6 @@ export default function App() {
                   <span className="cta-circle" aria-hidden="true">→</span>
                   <span className="cta-text">{user || guest ? t("Explore the journey · 2 min") : t("Sign up or sign in to begin")}</span>
                 </button>
-                {!user && !guest && <button type="button" className="ghost" onClick={startGuest}>{t("👤 Continue as guest")}</button>}
               </div>
             </div>
 
@@ -363,7 +362,6 @@ export default function App() {
                     <>
                       <button className="gold big" onClick={() => openAuth("signup")}>{t("Sign up & build my plan ✨")}</button>
                       <button className="ghost big" onClick={() => openAuth("login")}>{t("Sign in")}</button>
-                      {!guest && <button className="ghost big" onClick={startGuest}>{t("👤 Continue as guest")}</button>}
                     </>
                   )}
                 </div>
