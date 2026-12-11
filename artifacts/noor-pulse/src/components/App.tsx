@@ -94,6 +94,7 @@ export default function App() {
     splashTimers.current = [];
     setSplash({ active: true, label: SCREEN_LABELS[next] ? t(SCREEN_LABELS[next]) : "" });
     const t1 = window.setTimeout(() => {
+      try { window.history.pushState({ noor: 1, screen: next }, ""); } catch {} // so the browser Back button walks through the app's own pages
       setScreen(next);
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     }, 200);
@@ -102,6 +103,31 @@ export default function App() {
     }, 440);
     splashTimers.current = [t1, t2];
   }
+
+  // Browser Back/Forward move between the app's screens and never leave the app (e.g. back into a Google sign-in page).
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => {
+    try {
+      window.history.replaceState({ noor: 1, root: 1 }, "");
+      window.history.pushState({ noor: 1, screen: screenRef.current }, "");
+    } catch {}
+    const onPop = (e: PopStateEvent) => {
+      const st = e.state as { noor?: number; root?: number; screen?: string } | null;
+      if (!st?.noor || st.root || !st.screen) {
+        try { window.history.pushState({ noor: 1, screen: screenRef.current }, ""); } catch {} // already at the first screen: stay here
+        return;
+      }
+      setScreen(st.screen);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  // Screens changed without navigate() (sign-out, restore after refresh…) update the current history entry instead of adding one.
+  useEffect(() => {
+    try { if (window.history.state?.noor && window.history.state.screen !== screen) window.history.replaceState({ noor: 1, screen }, ""); } catch {}
+  }, [screen]);
 
   function switchLocale(next: "en" | "ur") {
     if (next === s.locale) return;
