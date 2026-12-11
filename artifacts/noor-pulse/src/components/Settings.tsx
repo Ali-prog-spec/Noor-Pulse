@@ -6,6 +6,7 @@ import type { AuthUser } from "./AuthScreen";
 import { useT } from "./LocaleContext";
 import { ScrollFlow } from "./Motion";
 import { PeriodToggle } from "./PeriodCard";
+import { periodEnabled } from "@/lib/period";
 
 export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWipe, openAuth, syncing }: {
   ctx: Ctx; user: AuthUser | null; onUser: (u: AuthUser) => void; onLogout: () => void; onDeleted: () => void; onWipe: () => void;
@@ -93,7 +94,19 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
         </div>
       </ScrollFlow>
 
-      {s.profile?.sex === "female" && (
+      {s.profile?.sex === "other" && (
+        <ScrollFlow>
+          <div className="card">
+            <label className="chk" style={{ margin: 0 }}>
+              <input type="checkbox" checked={!!s.profile.trackPeriod} onChange={(e) => update({ profile: { ...s.profile!, trackPeriod: e.target.checked } })} />
+              🌸 {t("Turn on period tracking")}
+            </label>
+            <p className="muted" style={{ margin: "6px 0 0" }}>{t("Adds a one-tap “I have my period today” bar and period-day meal ideas. Private, and you can turn it off any time.")}</p>
+          </div>
+        </ScrollFlow>
+      )}
+
+      {periodEnabled(s.profile) && (
         <ScrollFlow>
           <PeriodToggle ctx={ctx} />
         </ScrollFlow>

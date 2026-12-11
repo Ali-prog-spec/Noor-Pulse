@@ -6,6 +6,7 @@ import { foodLabel, unitLabel } from "@/lib/i18n";
 import { CLINICIAN_CHECKPOINT, CONDITION_LABELS, DISCLAIMER, GROUP_LABELS, STRONG_REVIEW_GROUPS } from "@/lib/safety";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import { isoDate } from "@/lib/ramadan";
+import { periodEnabled } from "@/lib/period";
 import type { Ctx } from "./store";
 import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
@@ -201,7 +202,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const step = STEPS[i];
 
   // Live resting-energy preview so sliders feel responsive & rewarding
-  const liveBmr = Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : -161));
+  const liveBmr = Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : p.sex === "other" ? -78 : -161));
 
   const usual = p.usualFoods ?? [];
   const setUsual = (items: MealItem[]) => setP((o) => ({ ...o, usualFoods: items }));
@@ -391,10 +392,21 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
             <span className="pill amber">{t("~{n} kcal resting", { n: liveBmr })}</span>
           </div>
           <p className="muted">{t("Used only for an energy estimate. Tap a quick preset or drag the sliders.")}</p>
-          <div className="opts two">
+          <div className="opts three">
             <Opt on={p.sex === "male"} em="👨" title="Male" onClick={() => set("sex", "male")} />
             <Opt on={p.sex === "female"} em="👩" title="Female" onClick={() => set("sex", "female")} />
+            <Opt on={p.sex === "other"} em="🧑" title="Other" onClick={() => set("sex", "other")} />
           </div>
+          {p.sex === "other" && (
+            <Card3D intensity={5} style={{ marginTop: 12 }}>
+              <p className="muted" style={{ margin: 0 }}>{t("Everyone is welcome here and everyone can fast. For the energy estimate we use the average of the male and female equations; it is only an estimate.")}</p>
+              <label style={{ margin: "10px 0 6px" }}>🌸 {t("Would you like period tracking?")}</label>
+              <div className="opts two">
+                <Opt on={!!p.trackPeriod} em="" title="Yes, turn it on" onClick={() => set("trackPeriod", true)} />
+                <Opt on={!p.trackPeriod} em="" title="No, not needed" onClick={() => set("trackPeriod", false)} />
+              </div>
+            </Card3D>
+          )}
           <div style={{ height: 14 }} />
           <Slider label="Age" unit="years" v={p.age} min={18} max={90} presets={[22, 30, 42, 55]} hardMin={18} hardMax={90} onChange={(n) => set("age", n)} />
           <Slider label="Height" unit="cm" v={p.heightCm} min={130} max={210} presets={[158, 168, 175, 182]} hardMin={120} hardMax={220} alt={IN_ALT} onChange={(n) => set("heightCm", n)} />
@@ -651,7 +663,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               </div>
             </Card3D>
           )}
-          {p.sex === "female" && (
+          {periodEnabled(p) && (
             <Card3D intensity={5} className="pink-card" style={{ marginTop: 14 }}>
               <label style={{ margin: 0 }}>🌸 {t("Period days")}</label>
               <p className="muted" style={{ margin: "4px 0 0" }}>{t("When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.")}</p>

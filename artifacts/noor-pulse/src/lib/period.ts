@@ -36,8 +36,10 @@ export const PERIOD_TIPS = [
 export const periodKcal = (est: Estimate) => est.tdee;
 
 /** Period data is shown and used for women only. */
-export const myPeriodDays = (s: { profile: { sex?: string } | null; period?: number[] }): number[] => (s.profile?.sex === "female" ? s.period ?? [] : []);
-export const isPeriodDay = (s: { profile: { sex?: string } | null; period?: number[] }, day: number) => myPeriodDays(s).includes(day);
+/** Period features: women, or anyone of "other" sex who turned period tracking on. */
+export const periodEnabled = (p?: { sex?: string; trackPeriod?: boolean } | null): boolean => !!p && (p.sex === "female" || (p.sex === "other" && !!p.trackPeriod));
+export const myPeriodDays = (s: { profile: { sex?: string; trackPeriod?: boolean } | null; period?: number[] }): number[] => (periodEnabled(s.profile) ? s.period ?? [] : []);
+export const isPeriodDay = (s: { profile: { sex?: string; trackPeriod?: boolean } | null; period?: number[] }, day: number) => myPeriodDays(s).includes(day);
 
 // ── Marking a day as a period day: carry over what the user asked for, drop what doesn't suit, and say why ──
 const HEAVY_IDS = new Set(["fries", "paratha", "pizza_slice", "chowmein"]);

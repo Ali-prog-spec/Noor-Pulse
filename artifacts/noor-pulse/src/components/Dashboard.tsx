@@ -11,6 +11,7 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
+import { periodEnabled } from "@/lib/period";
 import { VERSES } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
@@ -244,9 +245,9 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </ExpandTool>
       )}
 
-      {p.sex === "female" && <PeriodCard ctx={ctx} today={s.period.includes(s.day)} />}
+      {periodEnabled(p) && <PeriodCard ctx={ctx} today={s.period.includes(s.day)} />}
 
-      {!(p.sex === "female" && s.period.includes(s.day)) && <div className="grid-2">
+      {!(periodEnabled(p) && s.period.includes(s.day)) && <div className="grid-2">
         {(["sehri", "iftar"] as const).map((k) => (
           <ExpandTool
             key={k}

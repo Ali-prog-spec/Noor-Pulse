@@ -3,7 +3,7 @@ import { useState } from "react";
 import { foodById } from "@/lib/foods";
 import { foodLabel } from "@/lib/i18n";
 import { targetSlots, type AskDay, type AskResult } from "@/lib/ask";
-import { periodPlan, periodSwitch } from "@/lib/period";
+import { periodEnabled, periodPlan, periodSwitch } from "@/lib/period";
 import type { MealItem } from "@/lib/types";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition } from "@/lib/rules";
@@ -25,7 +25,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const [res, setRes] = useState<AskResult | null>(null);
   const [done, setDone] = useState(false);
   const p = s.profile!;
-  const female = p.sex === "female";
+  const female = periodEnabled(p);
   const [before, setBefore] = useState<AskDay | null>(null);
   // Plan days from today on; period days carry their regular meals (period data is sent only so Noor can suggest suitable meals).
   const todayMarked = s.period.includes(s.day);
@@ -43,7 +43,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   async function ask(q = text) {
     const query = q.trim();
     if (!query || busy) return;
-    if (!female && PERIOD_INTENT.test(query)) { setRes(null); setDone(false); setErr(t("Period tracking is only available for women's profiles, so Noor can't mark period days for this profile. You can still ask about any other change to your plan.")); return; }
+    if (!female && PERIOD_INTENT.test(query)) { setRes(null); setDone(false); setErr(t("Period tracking isn't turned on for this profile. It's for women, and for anyone who turns it on in Settings. You can still ask about any other change to your plan.")); return; }
     setBusy(true); setErr(""); setRes(null); setDone(false);
     const mark = female && !todayMarked && PERIOD_INTENT.test(query) ? switchFor() : null;
     setWillMark(mark);

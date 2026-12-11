@@ -12,7 +12,7 @@ export function validateProfile(p: Partial<Profile>): string[] {
   if (!num(p.age) || p.age! < 18 || p.age! > 90) errs.push("Age must be between 18 and 90 (this MVP is for adults).");
   if (!num(p.heightCm) || p.heightCm! < 120 || p.heightCm! > 220) errs.push("Height must be between 120 and 220 cm.");
   if (!num(p.weightKg) || p.weightKg! < 30 || p.weightKg! > 250) errs.push("Weight must be between 30 and 250 kg.");
-  if (p.sex !== "male" && p.sex !== "female") errs.push("Please choose a sex for the energy equation.");
+  if (p.sex !== "male" && p.sex !== "female" && p.sex !== "other") errs.push("Please choose a sex for the energy equation.");
   if (!p.activity || !(p.activity in MULT)) errs.push("Please choose an activity level.");
   if (!p.goal || !["maintain", "lose", "gain"].includes(p.goal)) errs.push("Please choose a goal.");
   return errs;
@@ -21,12 +21,12 @@ export function validateProfile(p: Partial<Profile>): string[] {
 // Mifflin-St Jeor, presented as an estimate only. Mild goal adjustment, never aggressive restriction.
 export function estimate(p: Profile): Estimate {
   const base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age;
-  const bmr = p.sex === "male" ? base + 5 : base - 161;
+  const bmr = p.sex === "male" ? base + 5 : p.sex === "other" ? base - 78 : base - 161; // "other": midpoint of the two equations
   const tdee = bmr * MULT[p.activity];
   let adj = 0;
   if (p.goal === "lose") adj = -Math.min(300, tdee * 0.1);
   if (p.goal === "gain") adj = Math.min(300, tdee * 0.1);
-  const floor = p.sex === "male" ? 1500 : 1200;
+  const floor = p.sex === "male" ? 1500 : p.sex === "other" ? 1350 : 1200;
   const target = Math.max(floor, tdee + adj);
   return {
     bmr: round(bmr),

@@ -220,5 +220,12 @@ const ur: Record<string, string> = {
   "Today will be marked as a period day": "آج کو ماہواری کا دن درج کیا جائے گا",
   "I have my period today and want to eat cake": "آج میری ماہواری ہے اور میں کیک کھانا چاہتی ہوں",
   "Period tracking is only available for women's profiles, so Noor can't mark period days for this profile. You can still ask about any other change to your plan.": "ماہواری کی ٹریکنگ صرف خواتین کے پروفائل کے لیے ہے، اس لیے نور اس پروفائل کے لیے ماہواری کے دن درج نہیں کر سکتا۔ آپ اپنے منصوبے میں کسی اور تبدیلی کے بارے میں پھر بھی پوچھ سکتے ہیں۔",
+  "Yes, turn it on": "جی ہاں، آن کریں",
+  "No, not needed": "نہیں، ضرورت نہیں",
+  "Everyone is welcome here and everyone can fast. For the energy estimate we use the average of the male and female equations; it is only an estimate.": "یہاں سب کا خیر مقدم ہے اور سب روزہ رکھ سکتے ہیں۔ توانائی کے اندازے کے لیے ہم مرد اور عورت کے فارمولوں کا اوسط لیتے ہیں؛ یہ صرف ایک اندازہ ہے۔",
+  "Would you like period tracking?": "کیا آپ ماہواری کی ٹریکنگ چاہتے ہیں؟",
+  "Turn on period tracking": "ماہواری کی ٹریکنگ آن کریں",
+  "Adds a one-tap “I have my period today” bar and period-day meal ideas. Private, and you can turn it off any time.": "ایک ٹیپ والا “آج میری ماہواری ہے” بار اور ماہواری کے دنوں کے کھانوں کے آئیڈیاز شامل کرتا ہے۔ نجی، اور آپ جب چاہیں بند کر سکتے ہیں۔",
+  "Period tracking isn't turned on for this profile. It's for women, and for anyone who turns it on in Settings. You can still ask about any other change to your plan.": "اس پروفائل کے لیے ماہواری کی ٹریکنگ آن نہیں ہے۔ یہ خواتین کے لیے ہے، اور ان کے لیے بھی جو اسے ترتیبات میں آن کریں۔ آپ اپنے منصوبے میں کسی اور تبدیلی کے بارے میں پھر بھی پوچھ سکتے ہیں۔",
 };
 export default ur;

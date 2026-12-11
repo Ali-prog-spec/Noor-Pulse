@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FOODS, foodById } from "@/lib/foods";
 import { cityById, nowMinutesPKT, timesFor } from "@/lib/prayer";
-import { isPeriodDay, myPeriodDays } from "@/lib/period";
+import { isPeriodDay, myPeriodDays, periodEnabled } from "@/lib/period";
 import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutrition } from "@/lib/rules";
 import { GROUP_LABELS, STRONG_REVIEW_GROUPS, CLINICIAN_CHECKPOINT, LOW_SODIUM_SWAPS, URGENT_PANEL } from "@/lib/safety";
 import type { MealItem, MealLog, Reading } from "@/lib/types";
@@ -387,7 +387,7 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
           </tbody></table>
         </ExpandTool>
       )}
-      {p.sex === "female" && (
+      {periodEnabled(p) && (
         <ScrollFlow>
           <Card3D intensity={5} className="pink-card">
             <span className="micro-label">{t("PERIOD TRACKER")}</span>

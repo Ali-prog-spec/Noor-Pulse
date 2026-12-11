@@ -25,7 +25,8 @@ export type ConditionItem = {
 
 export type Profile = {
   age: number;
-  sex: "male" | "female";
+  sex: "male" | "female" | "other"; // "other": energy estimate uses the average of the two equations; period tracking is opt-in
+  trackPeriod?: boolean;
   heightCm: number;
   weightKg: number;
   activity: "low" | "light" | "moderate" | "high";
