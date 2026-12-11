@@ -11,6 +11,8 @@ import type { Ctx } from "./store";
 import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
+import { MicField, useVoice, type VoiceLang } from "./Voice";
+import { parseVoiceProfile } from "@/lib/voiceProfile";
 
 const DEFAULT: Profile = {
   age: 30, sex: "male", heightCm: 170, weightKg: 70, activity: "light", goal: "maintain", diet: "any",
@@ -179,6 +181,58 @@ function Stepper({ v, min, max, onChange }: { v: number; min: number; max: numbe
   );
 }
 
+/** "Tell Noor about yourself": speak (or type) one sentence, see what was understood in cards, then apply. Rules only: no AI tokens. */
+function VoiceIntro({ p, onApply }: { p: Profile; onApply: (patch: Partial<Profile>, conditions: string[], allergies: string[]) => void }) {
+  const t = useT(), locale = useLocale();
+  const [lang, setLang] = useState<VoiceLang>(locale === "ur" ? "ur-PK" : "en-IN");
+  const [text, setText] = useState("");
+  const [applied, setApplied] = useState(false);
+  const v = useVoice(lang, (x) => { setText(x); setApplied(false); });
+  const res = text.trim() ? parseVoiceProfile(text) : null;
+  const nothing = res && res.heard.length === 0;
+  return (
+    <Card3D intensity={5} className="voice-card" style={{ marginBottom: 18 }}>
+      <div className="row between" style={{ alignItems: "flex-start", gap: 12 }}>
+        <div>
+          <span className="micro-label">{t("FASTEST WAY")}</span>
+          <h3 style={{ margin: "4px 0 2px" }}>🎤 {t("Tell Noor about yourself")}</h3>
+          <p className="muted" style={{ margin: 0 }}>{t("Say it in one go and we'll fill in the form for you. You can still change everything.")}</p>
+        </div>
+        <select aria-label={t("Voice language")} value={lang} onChange={(e) => setLang(e.target.value as VoiceLang)} disabled={v.listening} style={{ width: "auto", padding: "8px 10px" }}>
+          <option value="en-IN">English</option>
+          <option value="ur-PK">اردو</option>
+        </select>
+      </div>
+      <div className="voice-example">“{t("I'm a 29 year old woman, 62 kg, 5 feet 4, I want to lose weight, I have diabetes and I'm allergic to milk.")}”</div>
+      <div className="voice-stage">
+        <button type="button" className={`voice-big ${v.listening ? "listening" : ""}`} onClick={v.toggle} aria-label={v.listening ? t("Listening… tap to stop") : t("Speak")}>{v.listening ? "⏹" : "🎤"}</button>
+        <div className="voice-status">
+          {v.listening ? <><span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /></span><b>{t("Listening… tap to stop")}</b></> : <b>{t("Tap the mic and speak")}</b>}
+          <span className="muted">{t("Works in Chrome and Edge. Nothing is recorded or sent to the AI.")}</span>
+        </div>
+      </div>
+      {v.error && <p className="voice-err" role="status">{v.error}</p>}
+      <label htmlFor="voice-text" style={{ marginTop: 12 }}>{t("What we heard (you can edit it)")}</label>
+      <textarea id="voice-text" rows={2} value={text} onChange={(e) => { setText(e.target.value); setApplied(false); }} placeholder={t("Your words appear here, or type them")} />
+      {res && res.heard.length > 0 && (
+        <div className="voice-heard" aria-live="polite">
+          {res.heard.map((h) => (
+            <span key={h.key} className="voice-chip"><span aria-hidden="true">{h.icon}</span><small>{t(h.label)}</small><b>{t(h.value)}</b></span>
+          ))}
+        </div>
+      )}
+      {nothing && <p className="muted" role="status">{t("We couldn't pick out any details yet. Try saying your age, weight, height and goal.")}</p>}
+      <div className="row" style={{ gap: 10, marginTop: 12, flexWrap: "wrap" }}>
+        <button type="button" className="gold" disabled={!res || nothing || applied} onClick={() => { if (res) { onApply(res.patch, res.conditions, res.allergies); setApplied(true); } }}>
+          {applied ? `✓ ${t("Filled in")}` : t("Fill in my details")}
+        </button>
+        {text && <button type="button" className="ghost" onClick={() => { setText(""); setApplied(false); }}>{t("Clear")}</button>}
+      </div>
+      {applied && <p className="muted" role="status" style={{ marginBottom: 0 }}>{t("Done. Check the next steps and adjust anything that isn't right.")}</p>}
+    </Card3D>
+  );
+}
+
 export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const { s, update, go } = ctx;
   const t = useT();
@@ -200,6 +254,8 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [waterUnit, setWaterUnit] = useState<"glasses" | "liters">("glasses");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((o) => ({ ...o, [k]: v }));
   const step = STEPS[i];
+  const applyVoice = (patch: Partial<Profile>, conds: string[], alls: string[]) =>
+    setP((o) => ({ ...o, ...patch, conditions: Array.from(new Set([...o.conditions, ...conds])), allergies: Array.from(new Set([...o.allergies, ...alls])) }));
 
   // Live resting-energy preview so sliders feel responsive & rewarding
   const liveBmr = Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : p.sex === "other" ? -78 : -161));
@@ -373,6 +429,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
 
       <div className="wiz-body fade" key={step}>
         {step === "goal" && <>
+          <VoiceIntro p={p} onApply={applyVoice} />
           <span className="micro-label">{t("01 · YOUR INTENTION")}</span>
           <h2 className="wiz-q">{t("What would you like from this Ramadan?")}</h2>
           <p className="muted">{t("We use this to set a gentle, realistic daily target.")}</p>
@@ -445,6 +502,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); extractAllergies(); } }}
                 placeholder={t("e.g. peanuts, shellfish, I get a rash from mangoes")}
               />
+              <MicField value={allergyText} onChange={setAllergyText} />
               <button type="button" className="gold" disabled={allergyBusy || !allergyText.trim()} onClick={extractAllergies}>
                 {allergyBusy ? t("Reading…") : t("Add with AI ✨")}
               </button>
@@ -573,6 +631,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                   <input id="food-text" type="text" value={foodText} maxLength={300} onChange={(e) => setFoodText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFoodsWithAI(); } }}
                     placeholder={t("e.g. biryani, 2 samosas, a glass of lassi")} />
+                  <MicField value={foodText} onChange={setFoodText} />
                   <button type="button" className="gold" disabled={foodBusy || !foodText.trim()} onClick={addFoodsWithAI}>{foodBusy ? t("Reading…") : t("Add with AI ✨")}</button>
                 </div>
                 <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
@@ -626,6 +685,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               <input id="cond-text" type="text" value={condText} maxLength={300} onChange={(e) => setCondText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); analyseConditions(); } }}
                 placeholder={t("e.g. hypothyroidism, GERD, thyroid ka masla, gout")} />
+              <MicField value={condText} onChange={setCondText} />
               <button type="button" className="gold" disabled={condBusy || !condText.trim()} onClick={analyseConditions}>{condBusy ? t("Reading…") : t("Analyse with AI ✨")}</button>
             </div>
             <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
