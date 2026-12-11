@@ -211,5 +211,13 @@ const ur: Record<string, string> = {
   "Tap a day to mark or unmark it. Marked days are shown in rose. Days that have passed are locked.": "کسی دن پر ٹیپ کر کے اسے درج یا منسوخ کریں۔ درج دن گلابی ہوں گے۔ گزرے ہوئے دن بند ہیں۔",
   "Clear upcoming days": "آنے والے دن صاف کریں",
   "When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.": "جب آپ کی ماہواری شروع ہو تو آج کے صفحے پر “آج میری ماہواری ہے” دبائیں، ہم آئرن سے بھرپور کھانوں پر آ جائیں گے۔ نجی اور اختیاری۔",
+  "Switched today to period-day meals": "آج کو ماہواری والے دن کے کھانوں پر منتقل کر دیا",
+  "You marked today as a period day, so Noor Pulse suggests regular, iron-rich meals instead of the Sehri and Iftar plan.": "آپ نے آج کو ماہواری کا دن درج کیا، اس لیے نور پلس سحری اور افطار کے منصوبے کی جگہ باقاعدہ، آئرن سے بھرپور کھانے تجویز کرتا ہے۔",
+  "Period day: left out {food}": "ماہواری کا دن: {food} شامل نہیں کیا",
+  "You asked for {food} earlier today, but fried, salty or very oily foods can make bloating and cramps feel worse for some people, so it isn't in today's period-day meals. A small portion is still your choice.": "آپ نے آج پہلے {food} مانگا تھا، لیکن تلے ہوئے، نمکین یا بہت چکنائی والے کھانے کچھ لوگوں میں پیٹ پھولنے اور درد کو بڑھا سکتے ہیں، اس لیے یہ آج کے ماہواری والے کھانوں میں نہیں ہے۔ تھوڑی مقدار کھانا پھر بھی آپ کی مرضی ہے۔",
+  "Period day: kept {food}": "ماہواری کا دن: {food} رکھا گیا",
+  "You asked for this earlier today and it suits a period day, so it is now in your period-day meals ({meal}).": "آپ نے یہ آج پہلے مانگا تھا اور یہ ماہواری کے دن کے لیے مناسب ہے، اس لیے اب یہ آپ کے ماہواری والے کھانوں ({meal}) میں ہے۔",
+  "Today will be marked as a period day": "آج کو ماہواری کا دن درج کیا جائے گا",
+  "I have my period today and want to eat cake": "آج میری ماہواری ہے اور میں کیک کھانا چاہتی ہوں",
 };
 export default ur;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { foodById } from "@/lib/foods";
 import { foodLabel } from "@/lib/i18n";
 import { targetSlots, type AskDay, type AskResult } from "@/lib/ask";
-import { periodPlan } from "@/lib/period";
+import { periodPlan, periodSwitch } from "@/lib/period";
 import type { MealItem } from "@/lib/types";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition } from "@/lib/rules";
@@ -11,6 +11,9 @@ import { Card3D, ScrollFlow } from "./Motion";
 import type { Ctx } from "./store";
 
 const PERIOD_EXAMPLE = "I have period cramps and feel tired. What should I eat?";
+const PERIOD_FOOD_EXAMPLE = "I have my period today and want to eat cake";
+// "I have my period", "got my period", "period started", Roman Urdu "mahwari / period aa gaya / period hain"
+const PERIOD_INTENT = /\b(i have (my |a )?(period|periods)|i('| a)?m on (my )?(period|periods)|got (my |a )?period|period (started|began|today)|my period (is|has|started)|on my period|mahwari|maahwari|period (aa|a) (gaya|gayi|gai)|(mujhe|meri) (period|periods|mahwari))/i;
 const EXAMPLES = ["I'm going out with friends for Sehri and will probably eat nahari", "I don't want egg at Sehri today", "Biryani instead of daal at Iftar", "Something lighter for Iftar", "No chicken from now on"];
 
 export default function AskNoor({ ctx }: { ctx: Ctx }) {
@@ -25,9 +28,14 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const female = p.sex === "female";
   const [before, setBefore] = useState<AskDay | null>(null);
   // Plan days from today on; period days carry their regular meals (period data is sent only so Noor can suggest suitable meals).
-  const sendDays = (): AskDay[] => s.plan.slice(s.day - 1).map((d) => {
-    const per = female && s.period.includes(d.day);
-    return { day: d.day, sehri: d.sehri, iftar: d.iftar, ...(per ? { isPeriod: true, period: s.periodMeals?.[d.day] ?? periodPlan(p) } : {}) };
+  const todayMarked = s.period.includes(s.day);
+  // "I have my period" + a food wish: today becomes a period day first (what she asked for earlier is carried over or left out with a reason).
+  const switchFor = () => periodSwitch(s.plan.find((d) => d.day === s.day), s.day, p, s.periodMeals?.[s.day], t, (id) => foodLabel(foodById(id), id, locale));
+  const [willMark, setWillMark] = useState<ReturnType<typeof periodSwitch> | null>(null);
+  const sendDays = (mark?: ReturnType<typeof periodSwitch> | null): AskDay[] => s.plan.slice(s.day - 1).map((d) => {
+    const per = female && (s.period.includes(d.day) || (!!mark && d.day === s.day));
+    const meals = mark && d.day === s.day && !s.period.includes(d.day) ? mark.meals : s.periodMeals?.[d.day] ?? periodPlan(p);
+    return { day: d.day, sehri: d.sehri, iftar: d.iftar, ...(per ? { isPeriod: true, period: meals } : {}) };
   });
   const slotOf = (d: AskDay, k: string): MealItem[][] => (d.isPeriod ? (d.period as any)?.[k] ?? [] : (d as any)[k] ?? []);
   const name = (id: string) => foodLabel(foodById(id), id, locale);
@@ -36,7 +44,9 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     const query = q.trim();
     if (!query || busy) return;
     setBusy(true); setErr(""); setRes(null); setDone(false);
-    const sent = sendDays();
+    const mark = female && !todayMarked && PERIOD_INTENT.test(query) ? switchFor() : null;
+    setWillMark(mark);
+    const sent = sendDays(mark);
     setBefore(sent[0]);
     try {
       const r = await fetch("/api/plan/ask", {
@@ -45,6 +55,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           text: query, locale,
           profile: { allergies: p.allergies, customAllergies: p.customAllergies, conditions: p.conditions, diet: p.diet },
           days: sent,
+          periodToday: !!mark,
         }),
       });
       const j = await r.json();
@@ -60,23 +71,32 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     const rm = res.change.remove.map(name).join(", ");
     const ad = res.change.add.map((a) => name(a.foodId)).join(", ");
     const change = res.change.replace?.length ? t("Ask Noor: new {meal} options", { meal: t(res.change.meal) }) : rm && ad ? t("Ask Noor: {a} → {b}", { a: rm, b: ad }) : rm ? t("Ask Noor: removed {a}", { a: rm }) : t("Ask Noor: added {a}", { a: ad });
+    const mark = willMark;
+    const asked: MealItem[] = [...res.change.add, ...(res.change.replace?.[0] ?? [])];
     update((st) => {
       const periodMeals = { ...(st.periodMeals ?? {}) };
+      if (mark) periodMeals[st.day] = mark.meals;
       for (const nd of res.days) if (nd.isPeriod && nd.period) periodMeals[nd.day] = nd.period;
+      const addsAsk = res.days.length > 0;
       return {
         periodMeals,
+        ...(mark && !st.period.includes(st.day) ? { period: [...st.period, st.day].sort((a, b) => a - b) } : {}),
         plan: st.plan.map((d) => {
           const nd = byDay.get(d.day);
-          if (!nd) return d;
-          const adj = d.day === st.day ? [...d.adjustments, { day: d.day, ruleId: "ask_noor", change, reason: res.reply }] : d.adjustments;
+          const today = d.day === st.day;
+          let adj = d.adjustments;
+          if (mark && today) adj = [...adj.filter((a) => a.ruleId !== "period_switch"), ...mark.adjustments];
+          if (addsAsk && today) adj = [...adj, { day: d.day, ruleId: "ask_noor", change, reason: res.reply, asked, meal: res.change.meal }];
+          if (!nd) return adj === d.adjustments ? d : { ...d, adjustments: adj };
           return nd.isPeriod ? { ...d, adjustments: adj } : { ...d, sehri: nd.sehri, iftar: nd.iftar, adjustments: adj };
         }),
       };
     });
+    setWillMark(null);
     setDone(true); setRes(null); setText("");
   }
 
-  const changed = !!res && res.days.length > 0;
+  const changed = !!res && (res.days.length > 0 || !!willMark);
   const after = res?.days[0];
   const meals: string[] = res && after ? targetSlots(res.change.meal, !!after.isPeriod) : [];
 
@@ -98,7 +118,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
         <button type="submit" className="gold" disabled={busy || !text.trim()}>{busy ? t("Noor is thinking…") : t("Ask Noor →")}</button>
       </form>
       <div className="ask-chips">
-        {(female ? [PERIOD_EXAMPLE, ...EXAMPLES] : EXAMPLES).map((e) => <button key={e} type="button" className="food-chip" disabled={busy} onClick={() => { setText(t(e)); ask(t(e)); }}>{t(e)}</button>)}
+        {(female ? [PERIOD_EXAMPLE, PERIOD_FOOD_EXAMPLE, ...EXAMPLES] : EXAMPLES).map((e) => <button key={e} type="button" className="food-chip" disabled={busy} onClick={() => { setText(t(e)); ask(t(e)); }}>{t(e)}</button>)}
       </div>
 
       {err && <div className="urgent" style={{ marginTop: 12 }}>{err}</div>}
@@ -107,6 +127,12 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
       {res && (
         <div className="ask-result">
           <div className="why"><b>Noor:</b> {res.reply}</div>
+          {willMark && (
+            <div className="why pink-why">
+              <b>🌸 {t("Today will be marked as a period day")}</b>
+              {willMark.adjustments.slice(1).map((a, i) => <div key={i} style={{ marginTop: 4 }}><b>{a.change}.</b> {a.reason}</div>)}
+            </div>
+          )}
           {changed && (
             <>
               <div className="ask-diff">

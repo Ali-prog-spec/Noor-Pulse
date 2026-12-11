@@ -2274,3 +2274,5 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 [data-theme="dark"] .card3d.pink-card, [data-theme="dark"] .pink-card { background: linear-gradient(135deg, rgba(217,106,138,.34), rgba(150,60,96,.18)); border-color: rgba(233,138,166,.5); }
 .pink-card .period-bar { background: rgba(255,255,255,.35); }
 [data-theme="dark"] .pink-card .period-bar { background: rgba(0,0,0,.2); }
+
+.pink-why { background: rgba(217,106,138,.12); border-color: rgba(217,106,138,.4); }

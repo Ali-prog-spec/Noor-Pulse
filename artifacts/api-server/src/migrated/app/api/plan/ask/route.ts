@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
   if (!text) return NextResponse.json({ error: "Tell Noor what you'd like to change." }, { status: 400 });
   const ur = body?.locale === "ur";
+  const periodToday = body?.periodToday === true;
   const days: AskDay[] = (Array.isArray(body?.days) ? body.days : []).slice(0, 30).map((d: any) => {
     const per = d?.isPeriod && d?.period && typeof d.period === "object";
     return {
@@ -65,6 +66,7 @@ ${fmt(today.sehri)}
 Iftar:
 ${fmt(today.iftar)}`}
 ${days.some((d) => d.isPeriod) ? `Period days (day numbers, including today if listed): ${days.filter((d) => d.isPeriod).map((d) => d.day).join(", ")}. On those days the meals are breakfast/lunch/dinner/snack. Never tell the user whether they should fast or not; that is their own decision. For period-related questions (cramps, tiredness, cravings, heavy bleeding) suggest gentle iron-rich foods paired with vitamin C, warm drinks and regular meals, and for severe symptoms suggest seeing a doctor.` : ""}
+${periodToday ? "The user just told you they have their period today. The app is marking today as a period day and switching to regular iron-rich meals (shown above). Acknowledge this warmly in the reply, then apply any food they ask for to today's period meals (meal = breakfast/lunch/dinner/snack as fits). Never tell them whether to fast." : ""}
 User avoids: ${[...al.tags, ...al.keywords].join(", ") || "nothing"}; diet: ${profile.diet}.
 Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"breakfast"|"lunch"|"dinner"|"snack"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}],"replace":[[{"food_id":string,"portion":number}]]}.
 SITUATION REPLANS: if the user says where/what they will actually eat at a meal (going out with friends, a dawat, eating nahari at Sehri...), set "meal" to that single meal and return "replace" = 2 complete meal options: option 1 = what they plan to eat, built from catalogue foods (e.g. nahari + naan/kulcha + a drink), option 2 = a sensible lighter or alternative choice for the same occasion. Keep each option a realistic whole meal. Use empty remove/add in that case. In "reply" mention one practical tip for the rest of the day (e.g. a lighter Iftar or drinking water), without medical advice.

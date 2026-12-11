@@ -1,7 +1,7 @@
 "use client";
 import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
-import { periodPlan, PERIOD_TIPS } from "@/lib/period";
+import { periodPlan, periodSwitch, PERIOD_TIPS } from "@/lib/period";
 import { nutrition } from "@/lib/rules";
 import { useLocale, useT } from "./LocaleContext";
 import { ExpandTool, ScrollFlow } from "./Motion";
@@ -16,7 +16,19 @@ export function PeriodToggle({ ctx }: { ctx: Ctx }) {
   const on = s.period.includes(s.day);
   const cont = !on && s.period.includes(s.day - 1);
   const notYet = ramadanDay(s.startDate).before > 0;
-  const set = (v: boolean) => update({ period: (v ? [...s.period, s.day] : s.period.filter((d) => d !== s.day)).filter((d, i, a) => a.indexOf(d) === i).sort((a, b) => a - b) });
+  const locale = useLocale();
+  const set = (v: boolean) => update((st) => {
+    const day = st.day;
+    if (!v) return { period: st.period.filter((d) => d !== day), plan: st.plan.map((d) => d.day === day ? { ...d, adjustments: d.adjustments.filter((a) => a.ruleId !== "period_switch") } : d) };
+    if (st.period.includes(day)) return {};
+    const nm = (id: string) => foodLabel(foodById(id), id, locale);
+    const sw = periodSwitch(st.plan.find((d) => d.day === day), day, st.profile!, st.periodMeals?.[day], t, nm);
+    return {
+      period: [...st.period, day].sort((a, b) => a - b),
+      periodMeals: { ...(st.periodMeals ?? {}), [day]: sw.meals },
+      plan: st.plan.map((d) => d.day === day ? { ...d, adjustments: [...d.adjustments.filter((a) => a.ruleId !== "period_switch"), ...sw.adjustments] } : d),
+    };
+  });
   return (
     <div className={`period-bar ${on ? "on" : ""}`}>
       <div className="period-bar-row">
