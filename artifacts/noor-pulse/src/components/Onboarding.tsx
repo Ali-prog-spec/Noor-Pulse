@@ -11,7 +11,7 @@ import type { Ctx } from "./store";
 import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
-import { MicField, useVoice, type VoiceLang } from "./Voice";
+import { VoiceSection, useVoice, type VoiceLang } from "./Voice";
 import { parseVoiceProfile } from "@/lib/voiceProfile";
 
 const DEFAULT: Profile = {
@@ -182,7 +182,7 @@ function Stepper({ v, min, max, onChange }: { v: number; min: number; max: numbe
 }
 
 /** "Tell Noor about yourself": speak (or type) one sentence, see what was understood in cards, then apply. Rules only: no AI tokens. */
-function VoiceIntro({ p, onApply }: { p: Profile; onApply: (patch: Partial<Profile>, conditions: string[], allergies: string[]) => void }) {
+function VoiceIntro({ p, onApply }: { p: Profile; onApply: (patch: Partial<Profile>) => void }) {
   const t = useT(), locale = useLocale();
   const [lang, setLang] = useState<VoiceLang>(locale === "ur" ? "ur-PK" : "en-IN");
   const [text, setText] = useState("");
@@ -195,15 +195,15 @@ function VoiceIntro({ p, onApply }: { p: Profile; onApply: (patch: Partial<Profi
       <div className="row between" style={{ alignItems: "flex-start", gap: 12 }}>
         <div>
           <span className="micro-label">{t("FASTEST WAY")}</span>
-          <h3 style={{ margin: "4px 0 2px" }}>🎤 {t("Tell Noor about yourself")}</h3>
-          <p className="muted" style={{ margin: 0 }}>{t("Say it in one go and we'll fill in the form for you. You can still change everything.")}</p>
+          <h3 style={{ margin: "4px 0 2px" }}>🎤 {t("Tell Noor about your body")}</h3>
+          <p className="muted" style={{ margin: 0 }}>{t("Say your age, weight, height and goal and we'll fill them in. Allergies, health and foods have their own mic later.")}</p>
         </div>
         <select aria-label={t("Voice language")} value={lang} onChange={(e) => setLang(e.target.value as VoiceLang)} disabled={v.listening} style={{ width: "auto", padding: "8px 10px" }}>
           <option value="en-IN">English</option>
           <option value="ur-PK">اردو</option>
         </select>
       </div>
-      <div className="voice-example">“{t("I'm a 29 year old woman, 62 kg, 5 feet 4, I want to lose weight, I have diabetes and I'm allergic to milk.")}”</div>
+      <div className="voice-example">“{t("I'm a 29 year old woman, 62 kg, 5 feet 4, and I want to lose weight.")}”</div>
       <div className="voice-stage">
         <button type="button" className={`voice-big ${v.listening ? "listening" : ""}`} onClick={v.toggle} aria-label={v.listening ? t("Listening… tap to stop") : t("Speak")}>{v.listening ? "⏹" : "🎤"}</button>
         <div className="voice-status">
@@ -223,7 +223,7 @@ function VoiceIntro({ p, onApply }: { p: Profile; onApply: (patch: Partial<Profi
       )}
       {nothing && <p className="muted" role="status">{t("We couldn't pick out any details yet. Try saying your age, weight, height and goal.")}</p>}
       <div className="row" style={{ gap: 10, marginTop: 12, flexWrap: "wrap" }}>
-        <button type="button" className="gold" disabled={!res || nothing || applied} onClick={() => { if (res) { onApply(res.patch, res.conditions, res.allergies); setApplied(true); } }}>
+        <button type="button" className="gold" disabled={!res || nothing || applied} onClick={() => { if (res) { onApply(res.patch); setApplied(true); } }}>
           {applied ? `✓ ${t("Filled in")}` : t("Fill in my details")}
         </button>
         {text && <button type="button" className="ghost" onClick={() => { setText(""); setApplied(false); }}>{t("Clear")}</button>}
@@ -254,8 +254,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const [waterUnit, setWaterUnit] = useState<"glasses" | "liters">("glasses");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((o) => ({ ...o, [k]: v }));
   const step = STEPS[i];
-  const applyVoice = (patch: Partial<Profile>, conds: string[], alls: string[]) =>
-    setP((o) => ({ ...o, ...patch, conditions: Array.from(new Set([...o.conditions, ...conds])), allergies: Array.from(new Set([...o.allergies, ...alls])) }));
+  const applyVoice = (patch: Partial<Profile>) => setP((o) => ({ ...o, ...patch }));
 
   // Live resting-energy preview so sliders feel responsive & rewarding
   const liveBmr = Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : p.sex === "other" ? -78 : -161));
@@ -272,8 +271,8 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
     if (chipOn(items)) setUsual(usual.filter((u) => !items.some((i) => i.foodId === u.foodId)));
     else setUsual(mergeFoods(usual, items.filter((i) => !usual.some((u) => u.foodId === i.foodId))));
   }
-  async function addFoodsWithAI() {
-    const text = foodText.trim();
+  async function addFoodsWithAI(said?: string) {
+    const text = (said ?? foodText).trim();
     if (!text) return;
     setFoodBusy(true); setFoodMsg("");
     try {
@@ -307,8 +306,8 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
   const allowFood = (allergyId: string, foodId: string) =>
     setP((o) => ({ ...o, customAllergies: (o.customAllergies ?? []).map((x) => (x.id === allergyId ? { ...x, foods: (x.foods ?? []).filter((f) => f.id !== foodId) } : x)) }));
 
-  async function analyseConditions() {
-    const text = condText.trim();
+  async function analyseConditions(said?: string) {
+    const text = (said ?? condText).trim();
     if (!text) return;
     setCondBusy(true); setCondMsg("");
     try {
@@ -340,8 +339,8 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
       return { ...o, customConditions: (o.customConditions ?? []).filter((x) => x.id !== id), conditions: c?.addedCanonical && c.canonical ? o.conditions.filter((x) => x !== c.canonical) : o.conditions };
     });
 
-  async function extractAllergies() {
-    const text = allergyText.trim();
+  async function extractAllergies(said?: string) {
+    const text = (said ?? allergyText).trim();
     if (!text) return;
     setAllergyBusy(true); setAllergyMsg("");
     try {
@@ -490,6 +489,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               <button type="button" key={k} className={`chip ${p.allergies.includes(k) ? "on" : ""}`} onClick={() => set("allergies", toggle(p.allergies, k))}>{t(l)}</button>
             ))}
           </div>
+          <VoiceSection icon="🎤" title={t("Say your allergies")} hint={t("Name the foods that don't suit you and we'll add them as cards.")} example={t("I'm allergic to eggs and peanuts, and mangoes give me a rash.")} busy={allergyBusy} msg={allergyMsg} onSubmit={(x) => extractAllergies(x)} />
           <div className="allergy-add">
             <label htmlFor="allergy-text" style={{ marginTop: 16 }}>{t("Something else? Tell us in your own words")}</label>
             <div className="allergy-row">
@@ -502,8 +502,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); extractAllergies(); } }}
                 placeholder={t("e.g. peanuts, shellfish, I get a rash from mangoes")}
               />
-              <MicField value={allergyText} onChange={setAllergyText} />
-              <button type="button" className="gold" disabled={allergyBusy || !allergyText.trim()} onClick={extractAllergies}>
+              <button type="button" className="gold" disabled={allergyBusy || !allergyText.trim()} onClick={() => extractAllergies()}>
                 {allergyBusy ? t("Reading…") : t("Add with AI ✨")}
               </button>
             </div>
@@ -518,8 +517,8 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                   <span className="allergy-em" aria-hidden="true">{({ dairy: "🥛", gluten: "🌾", nuts: "🥜", egg: "🥚", other: "⚠️" } as Record<string, string>)[a.category]}</span>
                   <b>{locale === "ur" && a.nameUr ? a.nameUr : a.name}</b>
                   <div className="allergy-meta">
-                    <span className="pill">{t(`allergy.${a.category}`)}</span>
-                    {a.severity !== "unknown" && <span className="pill amber">{t(`allergy.${a.severity}`)}</span>}
+                    <span className="pill">{locale === "ur" ? t(`allergy.${a.category}`) : ({ dairy: "Dairy", gluten: "Gluten", nuts: "Nuts", egg: "Egg", other: "Other" } as Record<string, string>)[a.category]}</span>
+                    {a.severity !== "unknown" && <span className="pill amber">{locale === "ur" ? t(`allergy.${a.severity}`) : a.severity}</span>}
                   </div>
                   <div className="allergy-foods">
                     {a.foods === undefined ? (
@@ -625,14 +624,14 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
                   <button key={fc.label} type="button" className={`chip ${chipOn(fc.items) ? "on" : ""}`} onClick={() => toggleFoodChip(fc.items)}>{t(fc.label)}</button>
                 ))}
               </div>
+              <VoiceSection icon="🎤" title={t("Say what you usually eat")} hint={t("Tell us your everyday foods and we'll add them to your list.")} example={t("Two rotis, daal, a cup of chai and sometimes biryani.")} busy={foodBusy} msg={foodMsg} onSubmit={(x) => addFoodsWithAI(x)} />
               <div className="allergy-add">
                 <label htmlFor="food-text" style={{ marginTop: 14 }}>{t("Something not listed? Tell us in your own words")}</label>
                 <div className="allergy-row">
                   <input id="food-text" type="text" value={foodText} maxLength={300} onChange={(e) => setFoodText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFoodsWithAI(); } }}
                     placeholder={t("e.g. biryani, 2 samosas, a glass of lassi")} />
-                  <MicField value={foodText} onChange={setFoodText} />
-                  <button type="button" className="gold" disabled={foodBusy || !foodText.trim()} onClick={addFoodsWithAI}>{foodBusy ? t("Reading…") : t("Add with AI ✨")}</button>
+                  <button type="button" className="gold" disabled={foodBusy || !foodText.trim()} onClick={() => addFoodsWithAI()}>{foodBusy ? t("Reading…") : t("Add with AI ✨")}</button>
                 </div>
                 <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
                 {foodMsg && <p className="muted" role="status">{foodMsg}</p>}
@@ -679,14 +678,14 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
               </button>
             ))}
           </div>
+          <VoiceSection icon="🎤" title={t("Say your health conditions")} hint={t("Describe any condition in your own words and we'll add it.")} example={t("I have diabetes and high blood pressure.")} busy={condBusy} msg={condMsg} onSubmit={(x) => analyseConditions(x)} />
           <div className="allergy-add">
             <label htmlFor="cond-text" style={{ marginTop: 16 }}>{t("Something else? Describe it or type its medical name")}</label>
             <div className="allergy-row">
               <input id="cond-text" type="text" value={condText} maxLength={300} onChange={(e) => setCondText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); analyseConditions(); } }}
                 placeholder={t("e.g. hypothyroidism, GERD, thyroid ka masla, gout")} />
-              <MicField value={condText} onChange={setCondText} />
-              <button type="button" className="gold" disabled={condBusy || !condText.trim()} onClick={analyseConditions}>{condBusy ? t("Reading…") : t("Analyse with AI ✨")}</button>
+              <button type="button" className="gold" disabled={condBusy || !condText.trim()} onClick={() => analyseConditions()}>{condBusy ? t("Reading…") : t("Analyse with AI ✨")}</button>
             </div>
             <p className="muted" style={{ marginTop: 6 }}>{t("English, اردو or Roman Urdu all work. Only this sentence is sent to the AI.")}</p>
             {condMsg && <p className="muted" role="status">{condMsg}</p>}

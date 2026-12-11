@@ -1,14 +1,15 @@
 import type { Profile } from "./types";
 
 export type Heard = { key: string; icon: string; label: string; value: string };
-export type VoiceResult = { patch: Partial<Profile>; conditions: string[]; allergies: string[]; heard: Heard[] };
+export type VoiceResult = { patch: Partial<Profile>; heard: Heard[] };
 
 const num = (s: string) => parseFloat(s.replace(",", "."));
 const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 const WORDS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 
 /**
- * Reads a spoken (or typed) self-introduction in English, Roman Urdu or Urdu script and picks out the profile fields it can be sure of.
+ * Reads a spoken (or typed) body introduction (age, sex, weight, height, goal, diet, activity) in English, Roman Urdu or Urdu script.
+ * Allergies, conditions and usual foods have their own voice sections.
  * Pure rules: no AI call, no tokens, nothing leaves the device. Anything it can't find is left for the user to set by hand.
  */
 export function parseVoiceProfile(raw: string): VoiceResult {
@@ -54,23 +55,5 @@ export function parseVoiceProfile(raw: string): VoiceResult {
   else if (/(desk|sitting|sedentary|office job|mostly sit|baith)/.test(s)) { patch.activity = "low"; add("activity", "🪑", "Activity", "Mostly sitting"); }
   else if (/(lightly active|walk|walking|chores)/.test(s)) { patch.activity = "light"; add("activity", "🚶", "Activity", "Lightly active"); }
 
-  // Built-in conditions
-  const conditions: string[] = [];
-  const cond = (id: string, re: RegExp, label: string) => { if (re.test(s)) { conditions.push(id); add("c_" + id, "🩺", "Condition", label); } };
-  cond("diabetes", /(diabet|sugar patient|blood sugar|sugar ki|شوگر|ذیابیطس)/, "Diabetes");
-  cond("hypertension", /(hypertension|high blood pressure|high bp|\bbp\b|blood pressure|بلڈ پریشر)/, "High blood pressure");
-  cond("kidney", /(kidney|renal|گردے)/, "Kidney disease");
-  cond("cardiac", /(heart (?:disease|condition|patient|problem)|cardiac|دل کی)/, "Heart condition");
-  if (patch.sex !== "male") cond("pregnancy", /(pregnan|expecting|حاملہ)/, "Pregnancy");
-
-  // Built-in allergy groups
-  const allergies: string[] = [];
-  const alg = (id: string, re: RegExp, label: string) => { if (re.test(s)) { allergies.push(id); add("a_" + id, "⚠️", "Allergy", label); } };
-  if (/(allerg|intoleran|can'?t (?:eat|have|take)|cannot (?:eat|have)|الرجی)/.test(s)) {
-    alg("dairy", /(milk|dairy|lactose|دودھ)/, "Dairy");
-    alg("gluten", /(gluten|wheat|celiac|coeliac|گندم)/, "Gluten");
-    alg("nuts", /(nut|nuts|peanut|almond|cashew|walnut|مونگ پھلی)/, "Nuts");
-    alg("egg", /\b(egg|eggs|anda)\b|انڈ/, "Egg");
-  }
-  return { patch, conditions, allergies, heard };
+  return { patch, heard };
 }

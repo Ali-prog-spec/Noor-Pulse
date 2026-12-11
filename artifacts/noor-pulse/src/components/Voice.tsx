@@ -34,16 +34,35 @@ export function useVoice(lang: VoiceLang, onText: (txt: string) => void, onDone?
   return { supported: !!SR, listening, error, toggle };
 }
 
-/** Small round mic that sits next to a text box and appends what you say to it. */
-export function MicField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** A card with its own big mic: say it, it shows what was heard, then hands the sentence to `onSubmit` automatically. */
+export function VoiceSection({ icon, title, hint, example, busy, msg, onSubmit }: { icon: string; title: string; hint: string; example: string; busy?: boolean; msg?: string; onSubmit: (text: string) => void }) {
   const t = useT(), locale = useLocale();
-  const base = useRef("");
-  const v = useVoice(locale === "ur" ? "ur-PK" : "en-IN", (txt) => onChange((base.current ? base.current + " " : "") + txt));
+  const [lang, setLang] = useState<VoiceLang>(locale === "ur" ? "ur-PK" : "en-IN");
+  const [heard, setHeard] = useState("");
+  const v = useVoice(lang, setHeard, (x) => { setHeard(x); onSubmit(x); });
   return (
-    <>
-      <button type="button" className={`mic-round ${v.listening ? "listening" : ""}`} aria-label={v.listening ? t("Listening… tap to stop") : t("Speak")} title={v.listening ? t("Listening… tap to stop") : t("Speak")}
-        onClick={() => { base.current = value.trim(); v.toggle(); }}>{v.listening ? "⏹" : "🎤"}</button>
-      {v.error && <span className="muted voice-err" role="status" style={{ flexBasis: "100%" }}>{v.error}</span>}
-    </>
+    <div className="voice-card voice-section">
+      <div className="row between" style={{ alignItems: "flex-start", gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <h3 style={{ margin: "0 0 2px" }}>{icon} {title}</h3>
+          <p className="muted" style={{ margin: 0 }}>{hint}</p>
+        </div>
+        <select aria-label={t("Voice language")} value={lang} onChange={(e) => setLang(e.target.value as VoiceLang)} disabled={v.listening} style={{ width: "auto", padding: "8px 10px" }}>
+          <option value="en-IN">English</option>
+          <option value="ur-PK">اردو</option>
+        </select>
+      </div>
+      <div className="voice-example">“{example}”</div>
+      <div className="voice-stage">
+        <button type="button" className={`voice-big ${v.listening ? "listening" : ""}`} disabled={busy} onClick={v.toggle} aria-label={v.listening ? t("Listening… tap to stop") : t("Speak")}>{v.listening ? "⏹" : "🎤"}</button>
+        <div className="voice-status">
+          {v.listening ? <><span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /></span><b>{t("Listening… tap to stop")}</b></> : busy ? <b>{t("Reading…")}</b> : <b>{t("Tap the mic and speak")}</b>}
+          <span className="muted">{t("We add it for you as soon as you stop talking.")}</span>
+        </div>
+      </div>
+      {v.error && <p className="voice-err" role="status">{v.error}</p>}
+      {heard && !v.listening && <p className="voice-heard-line">🗣️ <b>{t("We heard")}:</b> “{heard}”</p>}
+      {msg && <p className="muted" role="status" style={{ margin: "6px 0 0" }}>{msg}</p>}
+    </div>
   );
 }

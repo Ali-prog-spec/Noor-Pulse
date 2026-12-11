@@ -26,7 +26,11 @@ const FALLBACK_FOODS = (name: string) => LOCAL_FOODS[name.toLowerCase().trim()] 
 
 function localKnown(text: string): AllergyItem[] {
   const out: AllergyItem[] = [];
-  for (const k of KNOWN) if (k.re.test(text)) out.push({ id: k.category, name: k.name, nameUr: k.nameUr, category: k.category, keywords: k.keywords, severity: "unknown" });
+  for (const k of KNOWN) if (k.re.test(text)) {
+    // Dishes in the catalogue tagged with this allergen, so the card can list what will be skipped.
+    const foods = k.category === "other" ? [] : FOODS.filter((f) => f.tags.includes(k.category)).map((f) => ({ id: f.id, why: `Contains ${k.name.toLowerCase()}` }));
+    out.push({ id: k.category === "other" ? "o-" + k.name.toLowerCase() : k.category, name: k.name, nameUr: k.nameUr, category: k.category, keywords: k.keywords, severity: "unknown", foods });
+  }
   return out;
 }
 

@@ -2308,3 +2308,5 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .mic-round { flex: none; width: 44px; align-self: stretch; min-height: 44px; padding: 0; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; }
 .mic-round.listening { background: linear-gradient(135deg, #e55, #c0392b); color: #fff; animation: micpulse 1.1s ease-in-out infinite; }
 @media (max-width: 520px) { .voice-stage { gap: 12px; } .voice-big { width: 56px; height: 56px; } }
+.voice-section { padding: 16px; border-radius: 18px; margin: 14px 0 6px; }
+.voice-heard-line { margin: 8px 0 0; font-size: .9rem; }
