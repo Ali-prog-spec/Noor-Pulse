@@ -59,6 +59,6 @@ export function demoState(base: Pick<State, "locale" | "theme" | "city">): Parti
   return {
     locale: base.locale, theme: base.theme, city: base.city,
     profile, estimate: estimate(profile), plan, summary: "", day: DONE + 1, startDate: isoDate(start),
-    meals, checkins, readings, hydration, notify: false, period, periodMeals: {}, docs, grocery: [],
+    meals, checkins, readings, hydration, notify: false, period, periodMeals: {}, docs, grocery: [], pantry: [],
   };
 }

@@ -12,6 +12,8 @@ import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
 import GroceryList from "./GroceryList";
+import RecipeModal from "./RecipeModal";
+import { hasRecipe } from "@/lib/recipes";
 import { periodEnabled } from "@/lib/period";
 import { VERSES } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
@@ -29,6 +31,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const { s, update, go } = ctx;
   const t = useT(), locale = useLocale();
   const [focusMacro, setFocusMacro] = useState<string | null>(null);
+  const [recipe, setRecipe] = useState<{ id: string; n: number } | null>(null);
   const [previewPhase, setPreviewPhase] = useState<number | null>(null);
   // A different verse on every load (never the same one twice in a row).
   const [verseIdx] = useState(() => {
@@ -276,9 +279,13 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
                       const f = foodById(item.foodId);
                       const q = Math.round(item.qty * plan.scale[k] * 10) / 10;
                       return (
-                        <span key={idx} className="meal-chip">
-                          {q} {f ? unitLabel(f.unit, locale) : ""} {foodLabel(f, item.foodId, locale)}
-                        </span>
+                        hasRecipe(item.foodId)
+                          ? <button type="button" key={idx} className="meal-chip recipe-chip" title={t("See recipe")} onClick={() => setRecipe({ id: item.foodId, n: item.qty * plan.scale[k] })}>
+                              {q} {f ? unitLabel(f.unit, locale) : ""} {foodLabel(f, item.foodId, locale)} <span aria-hidden="true">📖</span>
+                            </button>
+                          : <span key={idx} className="meal-chip">
+                              {q} {f ? unitLabel(f.unit, locale) : ""} {foodLabel(f, item.foodId, locale)}
+                            </span>
                       );
                     })}
                   </div>
@@ -316,6 +323,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
       </ExpandTool>
 
       <GroceryList ctx={ctx} />
+      {recipe && <RecipeModal foodId={recipe.id} servings={recipe.n} onClose={() => setRecipe(null)} />}
 
       <ExpandTool eyebrow={t("DAILY RHYTHM")} title={t("🧭 Routine")} defaultOpen={false}>
         <ul style={{ margin: 0, paddingLeft: 18 }}>

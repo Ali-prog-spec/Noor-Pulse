@@ -31,7 +31,7 @@ export const INGREDIENTS: Record<string, Ing> = {
 };
 
 // What one serving of each dish needs: [ingredient id, amount in g / ml / pieces / packets].
-const RECIPES: Record<string, [string, number][]> = {
+export const RECIPES: Record<string, [string, number][]> = {
   roti: [["atta", 40]], paratha: [["atta", 60], ["oil", 12]], naan: [["maida", 70], ["yogurt", 10]], rice: [["rice", 70]],
   biryani: [["rice", 90], ["chicken", 120], ["onion", 60], ["tomato", 40], ["yogurt", 30], ["oil", 25], ["gingergarlic", 10], ["greenchili", 5], ["herbs", 10], ["m_biryani", 0.25]],
   daal: [["daal", 50], ["onion", 25], ["tomato", 20], ["oil", 10], ["gingergarlic", 5], ["spices", 3]],

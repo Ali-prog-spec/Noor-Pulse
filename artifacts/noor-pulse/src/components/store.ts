@@ -21,11 +21,12 @@ export type State = {
   period: number[]; // Ramadan days marked as period days (private, women only)
   periodMeals: Record<number, PeriodMeals>; // per-day period meals the user changed through Ask Noor
   grocery: string[]; // grocery items already bought (ticked)
+  pantry: string[]; // grocery items the user already has at home
   docs: DocNote[]; // plain-language notes from documents the user uploaded (text only; the image is never stored)
   startDate: string | null; // calendar date of Ramadan Day 1 (yyyy-mm-dd); the app advances days from it
 };
 
-export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [], periodMeals: {}, docs: [], grocery: [], startDate: null };
+export const EMPTY: State = { locale: "en", theme: "light", profile: null, estimate: null, plan: [], summary: "", day: 1, meals: [], checkins: [], readings: [], hydration: {}, city: "karachi", notify: false, period: [], periodMeals: {}, docs: [], grocery: [], pantry: [], startDate: null };
 const KEY = "ramadan-sync-v1";
 
 export function useStore() {

@@ -2311,3 +2311,20 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .voice-section { padding: 16px; border-radius: 18px; margin: 14px 0 6px; }
 .voice-heard-line { margin: 8px 0 0; font-size: .9rem; }
 .gro-uses { display: block; font-size: .74rem; font-weight: 400; margin-top: 1px; }
+
+/* Recipe + pantry */
+.recipe-chip { cursor: pointer; border: 1px solid var(--line-strong); font: inherit; }
+.recipe-chip:hover { border-color: var(--amber); }
+.recipe-box { max-width: 480px; width: calc(100% - 24px); max-height: 88vh; overflow-y: auto; text-align: start; }
+.recipe-serv { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.recipe-ing { list-style: none; margin: 0; padding: 0; }
+.recipe-ing li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+.recipe-ing li > span:first-child { flex: 1 1 auto; }
+.recipe-ing .gro-cost { min-width: 60px; text-align: end; font-weight: 600; font-size: .85rem; }
+.recipe-steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+.gro-link { background: none; border: none; padding: 0; margin: 0; font: inherit; color: var(--amber); text-decoration: underline; cursor: pointer; min-height: 0; box-shadow: none; }
+.gro-have { flex: none; padding: 4px 10px; min-height: 0; border-radius: 99px; font-size: .74rem; font-weight: 600; background: transparent; border: 1px solid var(--line-strong); color: inherit; box-shadow: none; }
+.gro-have.on { background: rgba(80,160,100,.15); border-color: rgba(80,160,100,.5); }
+.gro-row.have .gro-have { text-decoration: none; opacity: 1; }
+.gro-row { flex-wrap: wrap; }
+@media (max-width: 520px) { .gro-have { order: 5; margin-inline-start: 28px; } }
