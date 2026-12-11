@@ -2310,3 +2310,4 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 @media (max-width: 520px) { .voice-stage { gap: 12px; } .voice-big { width: 56px; height: 56px; } }
 .voice-section { padding: 16px; border-radius: 18px; margin: 14px 0 6px; }
 .voice-heard-line { margin: 8px 0 0; font-size: .9rem; }
+.gro-uses { display: block; font-size: .74rem; font-weight: 400; margin-top: 1px; }

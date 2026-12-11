@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { foodById } from "@/lib/foods";
 import { foodLabel, unitLabel } from "@/lib/i18n";
-import { GROCERY_CATS, groceryList } from "@/lib/grocery";
+import { GROCERY_CATS, fmtAmount, groceryList, type GroceryLine } from "@/lib/grocery";
 import { myPeriodDays } from "@/lib/period";
 import { useLocale, useT } from "./LocaleContext";
 import { ExpandTool } from "./Motion";
@@ -22,17 +22,23 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
   const done = new Set(s.grocery ?? []);
   const total = lines.reduce((a, l) => a + l.cost, 0);
   const left = lines.filter((l) => !done.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
-  const label = (id: string) => id.startsWith("masala:") ? t(id.slice(7)) : foodLabel(foodById(id), id, locale);
-  const qtyText = (id: string, q: number) => id.startsWith("masala:") ? `${q} ${t(q === 1 ? "packet" : "packets")}` : `${q} ${unitLabel(foodById(id)?.unit ?? "", locale)}`;
+  const label = (l: GroceryLine) => l.name ? t(l.name) : foodLabel(foodById(l.foodId), l.foodId, locale);
+  const qtyText = (l: GroceryLine) => {
+    const a = fmtAmount(l.unit, l.qty);
+    if (l.unit === "pack") return `${l.qty} ${t(l.qty === 1 ? "packet" : "packets")}`;
+    if (l.unit === "pc") return `${l.qty} ${t(l.qty === 1 ? "piece" : "pieces")}`;
+    return a ?? `${l.qty} ${unitLabel(foodById(l.foodId)?.unit ?? "", locale)}`;
+  };
+  const usesText = (l: GroceryLine) => (l.uses ?? []).slice(0, 3).map((id) => foodLabel(foodById(id), id, locale)).join(", ") + ((l.uses?.length ?? 0) > 3 ? "…" : "");
   const toggle = (id: string) => update({ grocery: done.has(id) ? (s.grocery ?? []).filter((x) => x !== id) : [...(s.grocery ?? []), id] });
   const text = () => `🛒 Noor Pulse · ${t(RANGES.find((r) => r.id === range)!.label)} (${t("Day {n}", { n: s.day })}–${to})\n` +
-    GROCERY_CATS.flatMap((c) => { const ls = lines.filter((l) => l.cat === c); return ls.length ? [`\n${t(c)}`, ...ls.map((l) => `• ${label(l.foodId)} × ${qtyText(l.foodId, l.qty)}`)] : []; }).join("\n") +
+    GROCERY_CATS.flatMap((c) => { const ls = lines.filter((l) => l.cat === c); return ls.length ? [`\n${t(c)}`, ...ls.map((l) => `• ${label(l)} × ${qtyText(l)}`)] : []; }).join("\n") +
     `\n\n≈ Rs ${total.toLocaleString("en-PK")}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} };
 
   return (
     <ExpandTool eyebrow={t("SHOPPING")} title={<>🛒 {t("Grocery list")}</>} badge={<span className="pill amber">{t("≈ Rs {n}", { n: total.toLocaleString("en-PK") })}</span>} defaultOpen={false}>
-      <p className="muted" style={{ marginTop: 0 }}>{t("Everything your plan needs, added up for you. Costs are rough estimates for budgeting; prices vary by shop and city.")}</p>
+      <p className="muted" style={{ marginTop: 0 }}>{t("Your plan broken down into ingredients, added up for you. Costs are rough estimates for budgeting; prices vary by shop and city.")}</p>
       <div className="quick" style={{ marginTop: 0 }}>
         {RANGES.map((r) => (
           <button key={r.id} type="button" style={range === r.id ? { background: "var(--amber)", color: "#fffaf2" } : undefined} onClick={() => setRange(r.id)}>{t(r.label)}</button>
@@ -47,8 +53,8 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
             {ls.map((l) => (
               <label key={l.foodId} className={`gro-row ${done.has(l.foodId) ? "done" : ""}`}>
                 <input type="checkbox" checked={done.has(l.foodId)} onChange={() => toggle(l.foodId)} />
-                <span className="gro-name">{label(l.foodId)}</span>
-                <span className="muted gro-qty">× {qtyText(l.foodId, l.qty)}</span>
+                <span className="gro-name">{label(l)}{l.uses?.length ? <small className="muted gro-uses">{t("for")} {usesText(l)}</small> : null}</span>
+                <span className="muted gro-qty">× {qtyText(l)}</span>
                 <span className="gro-cost">Rs {l.cost.toLocaleString("en-PK")}</span>
               </label>
             ))}
