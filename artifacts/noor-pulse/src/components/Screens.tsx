@@ -389,7 +389,7 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
       )}
       {p.sex === "female" && (
         <ScrollFlow>
-          <Card3D intensity={5}>
+          <Card3D intensity={5} className="pink-card">
             <span className="micro-label">{t("PERIOD TRACKER")}</span>
             <h3 style={{ marginTop: 4 }}>🌸 {t("Period days")}</h3>
             <p className="muted" style={{ marginTop: 0 }}>{t("When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.")}</p>

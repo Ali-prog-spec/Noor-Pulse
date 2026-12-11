@@ -652,7 +652,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
             </Card3D>
           )}
           {p.sex === "female" && (
-            <Card3D intensity={5} style={{ marginTop: 14 }}>
+            <Card3D intensity={5} className="pink-card" style={{ marginTop: 14 }}>
               <label style={{ margin: 0 }}>🌸 {t("Period days")}</label>
               <p className="muted" style={{ margin: "4px 0 0" }}>{t("When your period starts, tap “I have my period today” on the Today page and we'll switch to iron-rich meals. Private, and optional.")}</p>
             </Card3D>
