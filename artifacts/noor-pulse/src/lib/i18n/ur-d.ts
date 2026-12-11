@@ -219,5 +219,6 @@ const ur: Record<string, string> = {
   "You asked for this earlier today and it suits a period day, so it is now in your period-day meals ({meal}).": "آپ نے یہ آج پہلے مانگا تھا اور یہ ماہواری کے دن کے لیے مناسب ہے، اس لیے اب یہ آپ کے ماہواری والے کھانوں ({meal}) میں ہے۔",
   "Today will be marked as a period day": "آج کو ماہواری کا دن درج کیا جائے گا",
   "I have my period today and want to eat cake": "آج میری ماہواری ہے اور میں کیک کھانا چاہتی ہوں",
+  "Period tracking is only available for women's profiles, so Noor can't mark period days for this profile. You can still ask about any other change to your plan.": "ماہواری کی ٹریکنگ صرف خواتین کے پروفائل کے لیے ہے، اس لیے نور اس پروفائل کے لیے ماہواری کے دن درج نہیں کر سکتا۔ آپ اپنے منصوبے میں کسی اور تبدیلی کے بارے میں پھر بھی پوچھ سکتے ہیں۔",
 };
 export default ur;

@@ -43,6 +43,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   async function ask(q = text) {
     const query = q.trim();
     if (!query || busy) return;
+    if (!female && PERIOD_INTENT.test(query)) { setRes(null); setDone(false); setErr(t("Period tracking is only available for women's profiles, so Noor can't mark period days for this profile. You can still ask about any other change to your plan.")); return; }
     setBusy(true); setErr(""); setRes(null); setDone(false);
     const mark = female && !todayMarked && PERIOD_INTENT.test(query) ? switchFor() : null;
     setWillMark(mark);
