@@ -97,7 +97,7 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
     const R = 46, C = 2 * Math.PI * R;
     return (
       <div className="fade grocery-page">
-        <div className="ai-banner" role="note"><span aria-hidden="true">🤖</span><span><b>{t("Everything here is estimated by AI.")}</b> {t("Quantities and prices are approximate and may vary from place to place, shop to shop and season to season.")}</span></div>
+        <div className="ai-banner" role="note"><span><b>{t("Everything here is estimated by AI.")}</b> {t("Quantities and prices are approximate and may vary from place to place, shop to shop and season to season.")}</span></div>
         <ScrollFlow>
           <Card3D dark intensity={5} className="gp-hero">
             <div className="gp-hero-top">

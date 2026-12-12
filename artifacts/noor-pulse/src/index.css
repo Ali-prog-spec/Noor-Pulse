@@ -2595,8 +2595,9 @@ button.day-chip:not(:disabled) { cursor: pointer; }
   .print-plan .pr-foot { margin-top: 12pt; font-size: 8pt; color: #444; }
 }
 /* AI estimate banner + budget (Grocery) */
-.ai-banner { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; padding: 12px 16px; border-radius: 18px; border: 1px dashed var(--amber); background: rgba(255,158,27,0.12); font-size: .92rem; }
-.ai-banner > span:first-child { font-size: 1.3rem; }
+.ai-banner { display: block; margin-bottom: 14px; padding: 14px 18px; border-radius: 16px; border: 2px solid #c96a00; border-inline-start-width: 8px; background: #ffd166; color: #2b1a00; font-size: 1rem; line-height: 1.5; box-shadow: 0 6px 18px rgba(201,106,0,.28); }
+.ai-banner b { font-weight: 800; font-size: 1.05rem; }
+html[data-theme="dark"] .ai-banner, [data-theme="dark"] .ai-banner { background: #3a2500; color: #ffe9b8; border-color: #ffb347; }
 .gp-budget { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,224,178,0.18); }
 .gp-budget label { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; font-size: .86rem; color: rgba(255,240,220,0.85); }
 .gp-budget-in { display: inline-flex; align-items: center; gap: 6px; } .gp-budget-in input { width: 120px; padding: 6px 10px; border-radius: 10px; }
