@@ -626,6 +626,7 @@ const ur: Record<string, string> = {
   "Not added: {food}. It doesn't fit your vegetarian diet.": "شامل نہیں کیا: {food}۔ یہ آپ کی سبزی خور خوراک کے مطابق نہیں۔",
   "Not added: {food}. It conflicts with an allergy or food you avoid.": "شامل نہیں کیا: {food}۔ یہ آپ کی الرجی یا پرہیز کی فہرست سے ٹکراتا ہے۔",
   "Heads-up": "یاد دہانی",
+  "Can't type? Say it in English or Urdu.": "لکھ نہیں سکتے؟ اردو یا انگریزی میں بول کر بتائیں۔",
   "Text size": "متن کا سائز",
   "Normal": "عام",
   "Large": "بڑا",

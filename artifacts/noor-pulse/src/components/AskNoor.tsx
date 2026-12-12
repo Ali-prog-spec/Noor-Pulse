@@ -10,6 +10,7 @@ import { nutrition } from "@/lib/rules";
 import { applyMoves, planRotation, type Move } from "@/lib/rotate";
 import { groceryList } from "@/lib/grocery";
 import { Card3D, ScrollFlow } from "./Motion";
+import { useVoice, type VoiceLang } from "./Voice";
 import type { AskEntry, Ctx } from "./store";
 
 const PERIOD_EXAMPLE = "I have period cramps and feel tired. What should I eat?";
@@ -26,6 +27,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const [err, setErr] = useState("");
   const [res, setRes] = useState<AskResult | null>(null);
   const [done, setDone] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(locale === "ur" ? "ur-PK" : "en-IN");
   const p = s.profile!;
   const hist = s.askHistory ?? [];
   const [histOpen, setHistOpen] = useState(false);
@@ -83,6 +85,9 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     } catch { setErr(t("Noor couldn't answer right now. Please try again.")); }
     setBusy(false);
   }
+
+  // Speak instead of typing (English or Urdu): the live words fill the box, and Noor is asked as soon as you stop talking.
+  const voice = useVoice(voiceLang, (x) => setText(x.slice(0, 300)), (x) => { const q = x.slice(0, 300); setText(q); if (q.trim()) ask(q); });
 
   function apply() {
     if (!res) return;
@@ -184,6 +189,15 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="ask-form">
         <textarea ref={box} rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("e.g. I don't want egg at Sehri today")} />
         <button type="submit" className="gold" disabled={busy || !text.trim()}>{busy ? t("Noor is thinking…") : t("Ask Noor →")}</button>
+        <div className="ask-voice row" style={{ gap: 8, flexBasis: "100%", alignItems: "center", flexWrap: "wrap" }}>
+          <button type="button" className={`ghost mic-btn ${voice.listening ? "listening" : ""}`} disabled={busy} onClick={voice.toggle} aria-label={voice.listening ? t("Listening… tap to stop") : t("Speak")}>{voice.listening ? `⏹ ${t("Listening… tap to stop")}` : `🎤 ${t("Speak")}`}</button>
+          <select aria-label={t("Voice language")} value={voiceLang} onChange={(e) => setVoiceLang(e.target.value as VoiceLang)} disabled={voice.listening} style={{ width: "auto", padding: "8px 10px" }}>
+            <option value="en-IN">English</option>
+            <option value="ur-PK">اردو</option>
+          </select>
+          <span className="muted" style={{ fontSize: "0.82rem" }}>{t("Can't type? Say it in English or Urdu.")}</span>
+        </div>
+        {voice.error && <p className="voice-err" role="status" style={{ flexBasis: "100%", margin: 0 }}>{voice.error}</p>}
       </form>
       <div className="ask-chips">
         {(female ? [PERIOD_EXAMPLE, PERIOD_FOOD_EXAMPLE, ...EXAMPLES] : EXAMPLES).map((e) => <button key={e} type="button" className="food-chip" disabled={busy} onClick={() => { setText(t(e)); ask(t(e)); }}>{t(e)}</button>)}
