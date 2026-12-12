@@ -99,8 +99,10 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   ]);
 
   useEffect(() => {
-    const el = dayRibbonRef.current?.querySelector<HTMLButtonElement>(`[data-day="${d}"]`);
-    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    // Scroll only the ribbon itself. scrollIntoView would also shift the (overflow-hidden) hero card sideways and clip its left edge.
+    const box = dayRibbonRef.current;
+    const el = box?.querySelector<HTMLButtonElement>(`[data-day="${d}"]`);
+    if (box && el) box.scrollTo({ left: Math.max(0, el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2), behavior: "smooth" });
   }, [d]);
   const activePhaseIdx =
     d <= 3 ? 0 :

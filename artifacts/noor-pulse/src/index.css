@@ -700,6 +700,7 @@ main {
 .hero {
   position: relative;
   overflow: hidden;
+  overflow: clip; /* can never be scrolled sideways */
 }
 .stars {
   position: absolute;
