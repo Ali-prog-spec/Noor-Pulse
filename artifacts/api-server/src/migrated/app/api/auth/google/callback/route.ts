@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { normaliseText } from "@/lib/safety";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createGoogleUser, findUserByEmail, SESSION_COOKIE, signSession } from "@/lib/auth";
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
     const existing = await findUserByEmail(info.email);
     const user = existing
       ? { id: existing.id }
-      : await createGoogleUser(String(info.name || info.email.split("@")[0]), info.email);
+      : await createGoogleUser(normaliseText(String(info.name || info.email.split("@")[0])).replace(/[<>]/g, "").slice(0, 80), info.email);
 
     const res = NextResponse.redirect(`${origin}/?auth=google`);
     res.cookies.set(SESSION_COOKIE, signSession(user.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7, secure: process.env.NODE_ENV === "production" });

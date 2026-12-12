@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, noteLocal } from "@/lib/groq";
+import { cleanLabel, sanitizeAI, userText } from "@/lib/safety";
 import type { AllergyItem } from "@/lib/types";
 
 const CATS = ["dairy", "gluten", "nuts", "egg", "other"] as const;
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
+  const text = userText(body?.text, 300);
   if (!text) return NextResponse.json({ error: "Please describe your allergies." }, { status: 400 });
 
   // Common allergens named plainly ("milk, egg, gluten") are handled locally: no AI call, no tokens.
@@ -80,21 +81,21 @@ Example (Urdu script): "مجھے انڈے اور مچھلی سے الرجی ہے
   let source: "groq" | "fallback" = "fallback";
   if (ai && Array.isArray(ai.allergies)) {
     for (const a of ai.allergies.slice(0, 10)) {
-      const name = typeof a?.name === "string" ? a.name.trim().slice(0, 50) : "";
+      const name = cleanLabel(a?.name, 50);
       if (!name) continue;
       const category = (CATS as readonly string[]).includes(a?.category) ? a.category : "other";
       const keywords = (Array.isArray(a?.keywords) ? a.keywords : []).filter((k: unknown) => typeof k === "string").map((k: string) => k.toLowerCase().trim().slice(0, 30)).filter((k: string) => k.length >= 3).slice(0, 4);
       items.push({
         id: `${category}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(0, 50),
         name,
-        nameUr: typeof a?.name_ur === "string" ? a.name_ur.trim().slice(0, 50) || undefined : undefined,
+        nameUr: cleanLabel(a?.name_ur, 50) || undefined,
         category,
         keywords: keywords.length ? keywords : [name.toLowerCase().split(/\s+/).pop()!],
         severity: a?.severity === "severe" || a?.severity === "mild" ? a.severity : "unknown",
         foods: (Array.isArray(a?.foods) ? a.foods : [])
           .filter((f: any) => f && typeof f.id === "string" && foodById(f.id))
           .slice(0, 15)
-          .map((f: any) => ({ id: f.id as string, why: typeof f.why === "string" ? f.why.trim().slice(0, 100) : undefined })),
+          .map((f: any) => ({ id: f.id as string, why: sanitizeAI(f.why, 100) ?? undefined })),
       });
     }
     if (items.length) source = "groq";

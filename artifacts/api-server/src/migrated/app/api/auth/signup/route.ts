@@ -1,17 +1,18 @@
 // @ts-nocheck
+import { normaliseText } from "@/lib/safety";
 import { NextResponse } from "next/server";
 import { createUser, MIN_PASSWORD, SESSION_COOKIE, signSession } from "@/lib/auth";
-import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
+import { clientIp, rateLimitShared, tooMany } from "@/lib/ratelimit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
   try {
-    const lim = rateLimit(`signup:${clientIp(req)}`, 10, 60 * 60_000);
+    const lim = await rateLimitShared(`signup:${clientIp(req)}`, 10, 60 * 60_000);
     if (!lim.ok) return tooMany(lim.retryAfter);
     const body = await req.json();
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
-    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    const name = typeof body?.name === "string" ? normaliseText(String(body.name)).replace(/[<>]/g, "").slice(0, 80) : "";
+    const email = typeof body?.email === "string" ? body.email.trim().slice(0, 254) : "";
     const password = typeof body?.password === "string" ? body.password : "";
 
     if (name.length < 2) {

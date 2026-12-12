@@ -417,11 +417,17 @@ export default function App() {
             <div className="feat land-feat">
               {([
                 ["🗓️", "ADAPTIVE", "30-day living plan", "Deterministic rules, never random AI. Every portion shift explains why."],
-                ["🍛", "NATURAL", "Log in plain words", "“2 rotis, daal and dahi” — Groq understands, verified catalogue counts."],
+                ["🍛", "NATURAL", "Log in plain words", "“2 rotis, daal and dahi” — understood in English, اردو or Roman Urdu and checked against a verified food list."],
+                ["🎤", "VOICE", "Just say it", "Speak your meal, your allergies or your body details. It becomes cards you can check before anything is saved."],
                 ["📸", "PHOTO", "Snap your plate", "Take a photo of your meal and get the dish, portion and macros in seconds."],
                 ["💬", "ASK NOOR", "Replan in a sentence", "“Going out, eating nahari” — your plan changes, and you review it first."],
-                ["🌸", "HER HEALTH", "Period-aware plans", "Iron-rich meals on period days, only for women, always private."],
+                ["🛒", "SHOPPING", "Grocery list & recipes", "Your plan broken into ingredients with rough costs, a “I already have this” tick and simple recipes."],
+                ["🌸", "HER HEALTH", "Period-aware plans", "Iron-rich meals on period days. Private, optional, and open to anyone who wants it."],
                 ["🩺", "CLINICAL", "Safety first", "Diabetes & BP support that routes medical decisions to your clinician."],
+                ["📄", "PRESCRIPTION", "Keep your clinician's notes", "Snap a page and keep the written instructions handy. Noor never changes medication."],
+                ["🕌", "TIMES", "Sehri, Iftar & reminders", "City-based timings, a live countdown and water reminders between Iftar and Sehri."],
+                ["📊", "WEEKLY", "Summary & clinician report", "A kind weekly recap and a one-page report you can share with your doctor."],
+                ["🎉", "EID", "Eid-ready", "A gentle plan for Eid days so the celebration doesn't undo your rhythm."],
               ] as const).map(([em, tag, title, body], i) => (
                 <ScrollFlow key={tag} delay={30 + i * 40}>
                   <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
@@ -440,7 +446,7 @@ export default function App() {
                 {([
                   ["Mindful Onboarding", "Set your goal, activity, allergies, and any health checkpoints in under 2 minutes."],
                   ["30-Day Sehri & Iftar", "Receive balanced Pakistani meal options with clear kcal & protein estimates."],
-                  ["Natural Meal Logging", "Type what you ate in everyday words; review and confirm portions."],
+                  ["Natural Meal Logging", "Type, speak or photograph what you ate; review and confirm portions."],
                   ["Evening Check-in", "Rate energy, appetite, sleep, and hydration in 20 seconds."],
                   ["Transparent Adaptation", "Tomorrow's portions gently adjust with a clear “Why am I seeing this?” note."],
                 ] as const).map(([h, d], i) => (
@@ -455,8 +461,9 @@ export default function App() {
             <ScrollFlow>
               <div className="land-trust">
                 <div><span className="micro-label">{t("RULES DECIDE")}</span><p>{t("Portions, safety limits and plan changes come from transparent rules you can inspect.")}</p></div>
-                <div><span className="micro-label">{t("AI EXPLAINS")}</span><p>{t("Groq only understands your words and photos, and rewords advice. It never prescribes.")}</p></div>
+                <div><span className="micro-label">{t("AI EXPLAINS")}</span><p>{t("The AI only understands your words, voice and photos, and rewords advice. It never prescribes.")}</p></div>
                 <div><span className="micro-label">{t("YOU STAY IN CONTROL")}</span><p>{t("Every AI suggestion is shown for review before it touches your plan.")}</p></div>
+                <div><span className="micro-label">{t("PRIVATE & GUARDED")}</span><p>{t("Only the sentence you type goes to the AI, never your name or email. Instructions hidden in a photo or message can't change the rules.")}</p></div>
               </div>
             </ScrollFlow>
 

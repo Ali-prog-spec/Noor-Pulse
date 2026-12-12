@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { createResetCode, findUserByEmail } from "@/lib/auth";
 import { resetMode, sendResetCode } from "@/lib/mail";
-import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
+import { clientIp, rateLimitShared, tooMany } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +14,8 @@ export async function POST(req: Request) {
     if (!email || email.length > 254) return NextResponse.json({ error: "Please enter your email address." }, { status: 400 });
     if (resetMode() === "off") return NextResponse.json({ error: "Password reset by email isn't set up on this server." }, { status: 503 });
 
-    const ip = rateLimit(`forgot-ip:${clientIp(req)}`, 5, 15 * 60_000);
-    const em = rateLimit(`forgot-email:${email}`, 3, 15 * 60_000);
+    const ip = await rateLimitShared(`forgot-ip:${clientIp(req)}`, 5, 15 * 60_000);
+    const em = await rateLimitShared(`forgot-email:${email}`, 3, 15 * 60_000);
     if (!ip.ok || !em.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter));
 
     const user = await findUserByEmail(email);

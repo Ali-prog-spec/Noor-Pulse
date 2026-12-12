@@ -6,6 +6,37 @@ import type { Adjustment, CheckIn, Estimate, MealItem, PlanDay, Profile } from "
 const round = (n: number) => Math.round(n);
 const MULT = { low: 1.2, light: 1.375, moderate: 1.55, high: 1.725 } as const;
 
+const own = (o: object, k: unknown) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+const strList = (v: unknown, max: number, len = 40): string[] =>
+  Array.isArray(v) ? Array.from(new Set(v.filter((x) => typeof x === "string").map((x: string) => x.trim().slice(0, len)).filter(Boolean))).slice(0, max) : [];
+const clampN = (v: unknown, lo: number, hi: number, dflt: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+
+/** Anything a browser sends is shaped into a well-formed profile first: wrong types, huge lists and odd values can't reach the rules. */
+export function sanitizeProfile(raw: any): Partial<Profile> {
+  const p = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const out: any = {
+    age: p.age, sex: p.sex, heightCm: p.heightCm, weightKg: p.weightKg, activity: p.activity, goal: p.goal,
+    diet: p.diet === "vegetarian" ? "vegetarian" : "any",
+    trackPeriod: p.trackPeriod === true,
+    conditions: strList(p.conditions, 12), allergies: strList(p.allergies, 10),
+    clinicianStatus: p.clinicianStatus === "discussed" ? "discussed" : "not_yet",
+    clinicianNotes: typeof p.clinicianNotes === "string" ? p.clinicianNotes.slice(0, 1000) : "",
+    mealsPerDay: Math.round(clampN(p.mealsPerDay, 2, 6, 3)), sleepHours: clampN(p.sleepHours, 3, 12, 7), usualWater: Math.round(clampN(p.usualWater, 0, 20, 6)),
+    typicalDay: typeof p.typicalDay === "string" ? p.typicalDay.slice(0, 500) : "",
+    usualFoods: (Array.isArray(p.usualFoods) ? p.usualFoods : []).filter((i: any) => i && typeof i.foodId === "string" && foodById(i.foodId) && Number.isFinite(i.qty))
+      .slice(0, 40).map((i: any) => ({ foodId: i.foodId, qty: clampN(i.qty, 0.25, 20, 1) })),
+    customAllergies: (Array.isArray(p.customAllergies) ? p.customAllergies : []).filter((c: any) => c && typeof c === "object").slice(0, 12).map((c: any) => ({
+      ...c, id: String(c.id ?? "").slice(0, 60), name: String(c.name ?? "").slice(0, 50), category: ["dairy", "gluten", "nuts", "egg"].includes(c.category) ? c.category : "other",
+      keywords: strList(c.keywords, 10, 30), foods: (Array.isArray(c.foods) ? c.foods : []).filter((f: any) => f && foodById(f.id)).slice(0, 40).map((f: any) => ({ id: f.id, why: typeof f.why === "string" ? f.why.slice(0, 100) : undefined })),
+    })),
+    customConditions: (Array.isArray(p.customConditions) ? p.customConditions : []).filter((c: any) => c && typeof c === "object").slice(0, 10).map((c: any) => ({
+      ...c, id: String(c.id ?? "").slice(0, 60), name: String(c.name ?? "").slice(0, 80), group: String(c.group ?? "other").slice(0, 30), summary: String(c.summary ?? "").slice(0, 300),
+    })),
+  };
+  if (p.diabetesType === "type1" || p.diabetesType === "type2" || p.diabetesType === "unsure") out.diabetesType = p.diabetesType;
+  return out;
+}
+
 export function validateProfile(p: Partial<Profile>): string[] {
   const errs: string[] = [];
   const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
@@ -13,8 +44,14 @@ export function validateProfile(p: Partial<Profile>): string[] {
   if (!num(p.heightCm) || p.heightCm! < 120 || p.heightCm! > 220) errs.push("Height must be between 120 and 220 cm.");
   if (!num(p.weightKg) || p.weightKg! < 30 || p.weightKg! > 250) errs.push("Weight must be between 30 and 250 kg.");
   if (p.sex !== "male" && p.sex !== "female" && p.sex !== "other") errs.push("Please choose a sex for the energy equation.");
-  if (!p.activity || !(p.activity in MULT)) errs.push("Please choose an activity level.");
+  if (!own(MULT, p.activity)) errs.push("Please choose an activity level.");
   if (!p.goal || !["maintain", "lose", "gain"].includes(p.goal)) errs.push("Please choose a goal.");
+  if (!errs.length) {
+    const bmi = p.weightKg! / Math.pow(p.heightCm! / 100, 2);
+    if (bmi < 13 || bmi > 70) errs.push("That height and weight don't look right together. Please double-check them.");
+    else if (bmi < 18.5 && p.goal === "lose") errs.push("Weight loss isn't offered for an underweight body size. Choose “Stay balanced” or “Gentle weight gain”, and please speak with a clinician.");
+    if (p.sex === "male" && (p.conditions ?? []).includes("pregnancy")) errs.push("Pregnancy can't be selected for this profile. Please check the sex and health answers.");
+  }
   return errs;
 }
 

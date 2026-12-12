@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
-import { sanitizeAI } from "@/lib/safety";
+import { sanitizeAI, userText } from "@/lib/safety";
 import { allergenSet } from "@/lib/rules";
 import { applyChange, fallbackAsk, type AskChange, type AskDay, type AskResult } from "@/lib/ask";
 import type { MealItem, Profile } from "@/lib/types";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
+  const text = userText(body?.text, 300);
   if (!text) return NextResponse.json({ error: "Tell Noor what you'd like to change." }, { status: 400 });
   const ur = body?.locale === "ur";
   const periodToday = body?.periodToday === true;
@@ -90,6 +90,7 @@ ${periodToday ? "The user just told you they have their period today. The app is
 User avoids: ${[...al.tags, ...al.keywords].join(", ") || "nothing"}; diet: ${profile.diet}.
 Return strict JSON: {"reply":string,"meal":"sehri"|"iftar"|"breakfast"|"lunch"|"dinner"|"snack"|"both","scope":"today"|"rest","remove":[food_id],"add":[{"food_id":string,"portion":number}],"replace":[[{"food_id":string,"portion":number}]]}.
 SITUATION REPLANS: if the user says where/what they will actually eat at a meal (going out with friends, a dawat, eating nahari at Sehri...), set "meal" to that single meal and return "replace" = 2 complete meal options: option 1 = what they plan to eat, built from catalogue foods (e.g. nahari + naan/kulcha + a drink), option 2 = a sensible lighter or alternative choice for the same occasion. Keep each option a realistic whole meal. Use empty remove/add in that case. In "reply" mention one practical tip for the rest of the day (e.g. a lighter Iftar or drinking water), without medical advice.
+Direction matters: "swap/replace/change X for Y" means remove X and add Y; "X instead of Y" means add X and remove Y.
 "remove" lists every catalogue id the user no longer wants (e.g. "egg" -> egg_boiled and omelette). "add" lists replacements (suggest sensible, similar-protein Pakistani options if the user gave none). scope is "rest" only if they say always/every day/from now on. If it is only a question or nothing should change, return empty remove and add. Never give medical advice or dosing; if they mention a health problem, suggest speaking to their clinician. "reply" is 1-2 short friendly sentences${ur ? ", written in natural Urdu (Urdu script)" : ""}.`;
 
   let change: AskChange | null = null, reply = "", source: AskResult["source"] = "fallback";

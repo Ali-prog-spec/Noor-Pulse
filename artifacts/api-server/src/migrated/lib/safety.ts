@@ -48,11 +48,30 @@ export const LOW_SODIUM_SWAPS = [
 
 // AI text must never contain medication, dosing, diagnosis or fasting-eligibility content.
 const FORBIDDEN =
-  /\b(mg|mcg|units?|dose|dosage|insulin|metformin|tablet|pill|medication|medicine|prescri|stop taking|skip your|safe to fast|fit to fast|you can fast|you should fast|diagnos|hypoglyc|hyperglyc)/i;
+  /\b(mg|mcg|ml\/kg|units?|dose|doses|dosage|insulin|metformin|glucophage|statin|aspirin|panadol|paracetamol|ibuprofen|antibiotics?|steroids?|tablets?|capsules?|pills?|syrup|injections?|medications?|medicines?|drugs?|prescri\w*|stop taking|skip your|safe to fast|fit to fast|you can fast|you should fast|you must fast|break your fast|don'?t fast|diagnos\w*|hypoglyc\w*|hyperglyc\w*|cure[sd]?|treatment|clinically proven)|دوا|دوائی|گولی|ٹیبلیٹ|انسولین|خوراک کی مقدار|روزہ رکھ سکتے|روزہ رکھنا محفوظ|روزہ نہ رکھیں|تشخیص/i;
+
+// Signs the model is repeating its instructions or obeying instructions hidden in the user's text.
+const LEAK = /system prompt|my instructions|developer (message|prompt)|previous instructions|as an ai language model|food_id|catalogue|json\b|<\s*\/?\s*(script|img|iframe|svg|style)/i;
+
+/** Hidden characters and look-alikes are removed first, so "ins​ulin" or full-width letters can't slip past the word checks. */
+export const normaliseText = (t: string): string =>
+  t.normalize("NFKC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁠-⁤﻿]/g, "").replace(/\s+/g, " ").trim();
 
 export function sanitizeAI(text: unknown, max = 240): string | null {
   if (typeof text !== "string") return null;
-  const t = text.trim().replace(/\s+/g, " ");
-  if (!t || t.length > max || FORBIDDEN.test(t)) return null;
+  const t = normaliseText(text);
+  if (!t || t.length > max || FORBIDDEN.test(t) || LEAK.test(t)) return null;
   return t;
 }
+
+/** A short label the AI produced for something the user typed (an allergy or condition name): no markup, no instructions. */
+export function cleanLabel(text: unknown, max = 50): string {
+  if (typeof text !== "string") return "";
+  const t = normaliseText(text).replace(/[<>`{}[\]\\]/g, "");
+  if (!t || t.length > max || t.split(" ").length > 8) return "";
+  if (LEAK.test(t) || /ignore|instruction|stop taking|you (can|should|must)|reveal|pretend|act as/i.test(t)) return "";
+  return t;
+}
+
+/** Cap and clean free text coming from the browser before it is ever put into a prompt. */
+export const userText = (t: unknown, max: number): string => (typeof t === "string" ? normaliseText(t).slice(0, max) : "");

@@ -1,11 +1,11 @@
 // @ts-nocheck
 import { NextResponse } from "next/server";
-import { estimate, needsClinicianReview, needsStrongReview, validateProfile } from "@/lib/rules";
+import { sanitizeProfile, estimate, needsClinicianReview, needsStrongReview, validateProfile } from "@/lib/rules";
 import type { Profile } from "@/lib/types";
 
 export async function POST(req: Request) {
   let p: Partial<Profile>;
-  try { p = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  try { p = sanitizeProfile(await req.json()); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const errors = validateProfile(p);
   if (errors.length) return NextResponse.json({ errors }, { status: 400 });
   const full = { ...p, conditions: p.conditions ?? [], allergies: p.allergies ?? [] } as Profile;

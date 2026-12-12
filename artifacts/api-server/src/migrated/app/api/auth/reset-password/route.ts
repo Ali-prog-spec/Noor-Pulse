@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { NextResponse } from "next/server";
 import { consumeResetCode, findUserByEmail, MIN_PASSWORD, SESSION_COOKIE, setPassword, signSession } from "@/lib/auth";
-import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
+import { clientIp, rateLimitShared, tooMany } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const code = typeof body?.code === "string" ? body.code.trim() : "";
     const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
 
-    const ip = rateLimit(`reset-ip:${clientIp(req)}`, 10, 15 * 60_000);
+    const ip = await rateLimitShared(`reset-ip:${clientIp(req)}`, 10, 15 * 60_000);
     if (!ip.ok) return tooMany(ip.retryAfter);
     if (!email || !/^\d{6}$/.test(code)) return NextResponse.json({ error: "Email and 6-digit reset code are required." }, { status: 400 });
     if (newPassword.length < MIN_PASSWORD || newPassword.length > 200) {

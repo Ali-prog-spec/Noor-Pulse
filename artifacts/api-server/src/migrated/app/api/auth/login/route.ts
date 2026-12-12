@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { NextResponse } from "next/server";
 import { findUserByEmail, SESSION_COOKIE, signSession, verifyPassword } from "@/lib/auth";
-import { clientIp, rateLimit, tooMany } from "@/lib/ratelimit";
+import { clientIp, rateLimitShared, tooMany } from "@/lib/ratelimit";
 
 // Verified against when the email is unknown, so response time doesn't reveal whether an account exists.
 const DUMMY_HASH = "00000000000000000000000000000000:" + "0".repeat(128);
@@ -16,9 +16,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     }
 
-    const ip = rateLimit(`login-ip:${clientIp(req)}`, 30, 15 * 60_000);
-    const em = rateLimit(`login:${clientIp(req)}:${email.toLowerCase()}`, 8, 15 * 60_000);
-    if (!ip.ok || !em.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter));
+    const ip = await rateLimitShared(`login-ip:${clientIp(req)}`, 30, 15 * 60_000);
+    const em = await rateLimitShared(`login:${clientIp(req)}:${email.toLowerCase()}`, 8, 15 * 60_000);
+    const acct = await rateLimitShared(`login-acct:${email.toLowerCase().slice(0, 254)}`, 25, 15 * 60_000); // spreading guesses over many IPs still hits this cap
+    if (!ip.ok || !em.ok || !acct.ok) return tooMany(Math.max(ip.retryAfter, em.retryAfter, acct.retryAfter));
 
     const stored = await findUserByEmail(email);
     const valid = stored ? !stored.passwordHash.startsWith("google:") && verifyPassword(password, stored.passwordHash) : (verifyPassword(password, DUMMY_HASH), false);

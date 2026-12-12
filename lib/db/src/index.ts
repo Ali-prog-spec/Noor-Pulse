@@ -49,6 +49,11 @@ export async function ensureSchema(): Promise<void> {
       expires_at bigint NOT NULL,
       attempts integer NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key text PRIMARY KEY,
+      n integer NOT NULL,
+      reset_at bigint NOT NULL
+    );
   `);
 }
 

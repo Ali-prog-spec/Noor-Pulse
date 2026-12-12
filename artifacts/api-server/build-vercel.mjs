@@ -64,6 +64,29 @@ await writeFile(path.resolve(fn, ".vc-config.json"), JSON.stringify({
 await writeFile(path.resolve(out, "config.json"), JSON.stringify({
   version: 3,
   routes: [
+    {
+      src: "/(.*)",
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(self), payment=()",
+        "Content-Security-Policy": [
+          "default-src 'self'",
+          "script-src 'self'",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com data:",
+          "img-src 'self' data: blob: https:",
+          "media-src 'self' blob: data:",
+          "connect-src 'self' https://api.aladhan.com https://*.aladhan.com",
+          "worker-src 'self' blob:",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self' https://accounts.google.com",
+        ].join("; "),
+      },
+      continue: true,
+    },
     { src: "/api/(.*)", dest: "/api" },
     { src: "/api", dest: "/api" },
     { handle: "filesystem" },

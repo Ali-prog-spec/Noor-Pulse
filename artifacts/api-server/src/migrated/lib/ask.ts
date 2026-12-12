@@ -105,6 +105,7 @@ export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: 
 }
 
 const NEG = /\b(don'?t|do not|dont|no|not|without|avoid|skip|nahi|nahin|na|hate|allergic|bored of|tired of)\b/;
+const SWAP = /\b(?:swap|replace|change|switch|exchange)\s+(.+?)\s+(?:for|with|to|by)\s+(.+)$/; // "swap biryani for daal": remove the first, add the second
 const SPLIT = /\b(?:instead of|rather than|in place of|ke bajaye|ki jagah)\b/;
 
 /** Local fallback when Groq is unavailable: handles "no X", "skip X", "X instead of Y". */
@@ -114,7 +115,11 @@ export function fallbackAsk(text: string): { change: AskChange; reply: string } 
   const scope: AskChange["scope"] = /\b(every|all|rest|from now|always|daily|each|forever|hamesha|roz)\b/.test(lower) ? "rest" : "today";
   let remove: string[] = [], add: MealItem[] = [];
   const parts = lower.split(SPLIT);
-  if (parts.length >= 2) {
+  const sw = lower.match(SWAP);
+  if (sw && parts.length < 2) {
+    remove = fallbackParse(sw[1]).items.map((i) => i.foodId);
+    add = fallbackParse(sw[2]).items;
+  } else if (parts.length >= 2) {
     add = fallbackParse(parts[0]).items;
     remove = fallbackParse(parts.slice(1).join(" ")).items.map((i) => i.foodId);
   } else if (NEG.test(lower)) {

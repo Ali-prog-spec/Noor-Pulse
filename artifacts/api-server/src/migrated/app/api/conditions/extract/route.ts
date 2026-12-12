@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { groqJSON, noteLocal } from "@/lib/groq";
-import { sanitizeAI } from "@/lib/safety";
+import { cleanLabel, sanitizeAI, userText } from "@/lib/safety";
 import type { ConditionGroup, ConditionItem } from "@/lib/types";
 
 const GROUPS: ConditionGroup[] = ["metabolic", "digestive", "heart", "kidney_liver", "respiratory", "pregnancy", "blood_immune", "mental", "eating_disorder", "neurological", "musculoskeletal", "other"];
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
+  const text = userText(body?.text, 300);
   if (!text) return NextResponse.json({ error: "Please describe your health condition." }, { status: 400 });
 
   // A plainly named common condition ("diabetes", "high BP", "kidney disease") is matched locally: no AI call, no tokens.
@@ -70,18 +70,18 @@ Set "canonical" only when the condition clearly IS one of those (e.g. "high suga
   if (ai && Array.isArray(ai.conditions)) {
     source = "groq";
     for (const c of ai.conditions.slice(0, 6)) {
-      const name = typeof c?.name === "string" ? c.name.trim().slice(0, 80) : "";
+      const name = cleanLabel(c?.name, 80);
       if (!name) continue;
       const group: ConditionGroup = GROUPS.includes(c?.group) ? c.group : "other";
       const canonical = typeof c?.canonical === "string" && CANON.includes(c.canonical) ? c.canonical : undefined;
       items.push({
         id: slug(name) || "condition",
         name,
-        nameUr: typeof c?.name_ur === "string" ? c.name_ur.trim().slice(0, 80) || undefined : undefined,
-        medicalName: typeof c?.medical_name === "string" ? c.medical_name.trim().slice(0, 80) || undefined : undefined,
+        nameUr: cleanLabel(c?.name_ur, 80) || undefined,
+        medicalName: cleanLabel(c?.medical_name, 80) || undefined,
         // Summaries are definitions only: anything containing medication/dosing/fasting-eligibility wording is replaced.
         summary: sanitizeAI(c?.summary, 200) ?? GENERIC,
-        summaryUr: typeof c?.summary_ur === "string" && c.summary_ur.trim().length <= 260 ? c.summary_ur.trim() : undefined,
+        summaryUr: sanitizeAI(c?.summary_ur, 260) ?? undefined,
         group,
         canonical,
       });

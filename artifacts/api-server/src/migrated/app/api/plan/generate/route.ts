@@ -2,14 +2,14 @@
 import { NextResponse } from "next/server";
 import { aiLimit } from "@/lib/ratelimit";
 import { foodById } from "@/lib/foods";
-import { estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
+import { sanitizeProfile, estimate, generatePlan, needsClinicianReview, validateProfile } from "@/lib/rules";
 import type { ConditionGroup, Profile } from "@/lib/types";
 
 export async function POST(req: Request) {
   const limited = aiLimit(req);
   if (limited) return limited;
   let p: Profile;
-  try { p = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  try { p = sanitizeProfile(await req.json()) as Profile; } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const errors = validateProfile(p);
   if (errors.length) return NextResponse.json({ errors }, { status: 400 });
   p = { ...p, conditions: p.conditions ?? [], allergies: p.allergies ?? [] };

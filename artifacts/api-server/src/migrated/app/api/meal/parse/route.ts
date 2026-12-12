@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { NextResponse } from "next/server";
+import { userText } from "@/lib/safety";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 400) : "";
+  const text = userText(body?.text, 400);
   const allergies: string[] = Array.isArray(body?.allergies) ? body.allergies.filter((a: unknown) => typeof a === "string").slice(0, 10) : [];
   const allergyKeywords: string[] = Array.isArray(body?.allergyKeywords) ? body.allergyKeywords.filter((a: unknown) => typeof a === "string").map((a: string) => a.toLowerCase().slice(0, 30)).slice(0, 30) : [];
   const allergyFoodIds: Record<string, string> = {};
@@ -51,7 +52,7 @@ Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":num
       const portion = Number(it?.portion);
       if (typeof it?.food_id === "string" && foodById(it.food_id) && Number.isFinite(portion) && portion > 0 && portion <= 20) {
         const ex = valid.find((v) => v.foodId === it.food_id);
-        if (ex) ex.qty += portion; else valid.push({ foodId: it.food_id, qty: portion });
+        if (ex) ex.qty = Math.min(20, ex.qty + portion); else valid.push({ foodId: it.food_id, qty: Math.max(0.25, portion) });
       } else if (typeof it?.food_id === "string") unknown.push(String(it.food_id).slice(0, 40));
     }
     if (valid.length) {

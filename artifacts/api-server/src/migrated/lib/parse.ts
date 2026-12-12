@@ -34,9 +34,11 @@ export function fallbackParse(text: string): { items: MealItem[]; unknown: strin
       const ex = items.find((i) => i.foodId === best!.id);
       if (ex) ex.qty += qty;
       else items.push({ foodId: best.id, qty });
-    } else unknown.push(seg);
+    } else unknown.push(seg.slice(0, 40));
   }
-  return { items, unknown };
+  // A typo or a joke ("99999 roti") must not become a huge portion: keep every quantity within a believable range.
+  for (const i of items) i.qty = Math.min(20, Math.max(0.25, Number.isFinite(i.qty) ? Math.round(i.qty * 4) / 4 : 1));
+  return { items, unknown: unknown.slice(0, 8) };
 }
 
 const FILLER = new Set(["a", "an", "the", "of", "my", "some", "i", "had", "ate", "eat", "have", "took", "at", "for", "in", "with", "and", "aur", "ek", "do", "teen", "char", "half", "aadha", "bowl", "bowls", "cup", "cups", "plate", "plates", "piece", "pieces", "glass", "glasses", "slice", "slices", "serving", "servings", "small", "medium", "large", "big", "little", "sehri", "suhoor", "iftar", "iftari", "today", "just", "only", "then", "also", "one", "two", "three", "four", "five", "ka", "ki", "ke", "se", "ne", "kha", "khaya", "khayi", "liya", "اور", "ایک", "دو", "تین", "چار", "پانچ", "آدھا", "آدھی", "کھایا", "کھائی", "میں", "نے", "کا", "کی", "کے", "پیالہ", "گلاس", "پلیٹ", "ٹکڑا", "ٹکڑے", "کپ"]);

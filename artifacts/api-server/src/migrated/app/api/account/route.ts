@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { normaliseText } from "@/lib/safety";
 import { NextResponse } from "next/server";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { deleteUser, getSessionUser, getStoredUserById, SESSION_COOKIE, updateUserProfile, verifyPassword } from "@/lib/auth";
@@ -11,8 +12,8 @@ export async function PATCH(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const b = await req.json().catch(() => ({}));
-  const name = typeof b?.name === "string" ? b.name.trim() : "";
-  const email = typeof b?.email === "string" ? b.email.trim() : "";
+  const name = typeof b?.name === "string" ? normaliseText(String(b.name)).replace(/[<>]/g, "").slice(0, 80) : "";
+  const email = typeof b?.email === "string" ? b.email.trim().slice(0, 254) : "";
   if (name.length < 2) return NextResponse.json({ error: "Please enter your name (at least 2 characters)." }, { status: 400 });
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   try { return NextResponse.json({ user: await updateUserProfile(user.id, name, email) }); }
