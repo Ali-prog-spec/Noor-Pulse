@@ -11,7 +11,6 @@ import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import { SLOTS } from "./Screens";
 import TimesCard from "./TimesCard";
 import PeriodCard from "./PeriodCard";
-import GroceryList from "./GroceryList";
 import RecipeModal from "./RecipeModal";
 import { hasRecipe } from "@/lib/recipes";
 import { periodEnabled } from "@/lib/period";
@@ -322,7 +321,11 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </div>
       </ExpandTool>
 
-      <GroceryList ctx={ctx} />
+      <button type="button" className="gro-teaser" onClick={() => ctx.go("grocery")}>
+        <span className="gro-teaser-ic">🛒</span>
+        <span><b>{t("Grocery list")}</b><small className="muted">{t("Your plan as ingredients, with rough costs")}</small></span>
+        <span className="gro-teaser-go">→</span>
+      </button>
       {recipe && <RecipeModal foodId={recipe.id} servings={recipe.n} onClose={() => setRecipe(null)} />}
 
       <ExpandTool eyebrow={t("DAILY RHYTHM")} title={t("🧭 Routine")} defaultOpen={false}>

@@ -13,11 +13,12 @@ import { useReminders } from "./useReminders";
 import { isoDate, ramadanDay, startForDay } from "@/lib/ramadan";
 import { myPeriodDays } from "@/lib/period";
 import { demoState } from "@/lib/demo";
+import GroceryList from "./GroceryList";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
 import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
 
-const NAV = ["home", "ask", "log", "checkin", "health", "progress", "settings"] as const;
+const NAV = ["home", "ask", "log", "grocery", "checkin", "health", "progress", "settings"] as const;
 
 const SCREEN_LABELS: Record<string, string> = {
   welcome: "Welcome",
@@ -26,6 +27,7 @@ const SCREEN_LABELS: Record<string, string> = {
   home: "Today",
   ask: "Ask Noor",
   log: "Log Meal",
+  grocery: "Grocery List",
   checkin: "Daily Check-in",
   health: "Health & Safety",
   progress: "Progress",
@@ -38,6 +40,7 @@ const SCREEN_INDEX: Record<string, string> = {
   home: "01",
   ask: "02",
   log: "02",
+  grocery: "03",
   checkin: "03",
   health: "04",
   progress: "05",
@@ -414,7 +417,7 @@ export default function App() {
             </ScrollFlow>
 
             <ScrollFlow><h2 className="land-h">{t("Everything a calmer Ramadan needs")}</h2></ScrollFlow>
-            <div className="feat land-feat">
+            <div className="land-stack">
               {([
                 ["🗓️", "ADAPTIVE", "30-day living plan", "Deterministic rules, never random AI. Every portion shift explains why."],
                 ["🍛", "NATURAL", "Log in plain words", "“2 rotis, daal and dahi” — understood in English, اردو or Roman Urdu and checked against a verified food list."],
@@ -428,15 +431,16 @@ export default function App() {
                 ["🕌", "TIMES", "Sehri, Iftar & reminders", "City-based timings, a live countdown and water reminders between Iftar and Sehri."],
                 ["📊", "WEEKLY", "Summary & clinician report", "A kind weekly recap and a one-page report you can share with your doctor."],
                 ["🎉", "EID", "Eid-ready", "A gentle plan for Eid days so the celebration doesn't undo your rhythm."],
-              ] as const).map(([em, tag, title, body], i) => (
-                <ScrollFlow key={tag} delay={30 + i * 40}>
-                  <Card3D intensity={10} style={{ height: "100%", marginBottom: 0 }}>
-                    <span className="feat-em">{em}</span>
+              ] as const).map(([em, tag, title, body], i, all) => (
+                <article key={tag} className="stack-card" style={{ "--i": i, "--n": all.length } as React.CSSProperties}>
+                  <span className="stack-num">{String(i + 1).padStart(2, "0")}<small>/{all.length}</small></span>
+                  <span className="feat-em">{em}</span>
+                  <div>
                     <span className="micro-label" style={{ display: "block", marginBottom: 4 }}>{t(tag)}</span>
                     <h3>{t(title)}</h3>
                     <p className="muted">{t(body)}</p>
-                  </Card3D>
-                </ScrollFlow>
+                  </div>
+                </article>
               ))}
             </div>
 
@@ -530,6 +534,7 @@ export default function App() {
         {view === "home" && <Dashboard ctx={ctx} />}
         {view === "ask" && <AskNoor ctx={ctx} />}
         {view === "log" && <MealLogger ctx={ctx} />}
+        {view === "grocery" && <GroceryList ctx={ctx} page />}
         {view === "checkin" && <CheckInScreen ctx={ctx} />}
         {view === "health" && <HealthScreen ctx={ctx} />}
         {view === "progress" && <ProgressScreen ctx={ctx} />}

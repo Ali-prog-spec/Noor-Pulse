@@ -515,5 +515,10 @@ const ur: Record<string, string> = {
   "The AI only understands your words, voice and photos, and rewords advice. It never prescribes.": "اے آئی صرف آپ کے الفاظ، آواز اور تصاویر سمجھتا ہے اور مشورے کو آسان لفظوں میں لکھتا ہے۔ یہ کبھی دوا تجویز نہیں کرتا۔",
   "PRIVATE & GUARDED": "نجی اور محفوظ",
   "Only the sentence you type goes to the AI, never your name or email. Instructions hidden in a photo or message can't change the rules.": "اے آئی کو صرف وہی جملہ جاتا ہے جو آپ لکھتے ہیں، آپ کا نام یا ای میل نہیں۔ تصویر یا پیغام میں چھپی ہدایات قواعد نہیں بدل سکتیں۔",
+  "grocery": "گروسری",
+  "Grocery List": "گروسری لسٹ",
+  "items": "اشیاء",
+  "Already at home": "گھر میں پہلے سے موجود",
+  "Your plan as ingredients, with rough costs": "آپ کا منصوبہ اجزاء اور تخمینی قیمتوں کے ساتھ",
 };
 export default ur;

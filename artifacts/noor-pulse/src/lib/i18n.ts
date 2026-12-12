@@ -10,6 +10,7 @@ const SHORT: Record<string, { en: string; ur: string }> = {
   home: { en: "Today", ur: "آج" },
   ask: { en: "Ask Noor", ur: "نور سے پوچھیں" },
   log: { en: "Log meal", ur: "کھانا درج کریں" },
+  grocery: { en: "Grocery", ur: "گروسری" },
   checkin: { en: "Check-in", ur: "روزانہ جائزہ" },
   health: { en: "Health", ur: "صحت" },
   progress: { en: "Progress", ur: "پیش رفت" },

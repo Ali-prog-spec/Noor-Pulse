@@ -5,7 +5,7 @@ import { foodLabel, unitLabel } from "@/lib/i18n";
 import { GROCERY_CATS, fmtAmount, groceryList, type GroceryLine } from "@/lib/grocery";
 import { myPeriodDays } from "@/lib/period";
 import { useLocale, useT } from "./LocaleContext";
-import { ExpandTool } from "./Motion";
+import { Card3D, ExpandTool, ScrollFlow } from "./Motion";
 import RecipeModal from "./RecipeModal";
 import { hasRecipe } from "@/lib/recipes";
 import type { Ctx } from "./store";
@@ -13,7 +13,7 @@ import type { Ctx } from "./store";
 const RANGES = [{ id: "3", days: 3, label: "Next 3 days" }, { id: "7", days: 7, label: "Next 7 days" }, { id: "rest", days: 30, label: "Rest of Ramadan" }] as const;
 
 /** Shopping list built from the plan itself (no AI, no tokens): totals per food, grouped by aisle, with a rough cost in rupees. */
-export default function GroceryList({ ctx }: { ctx: Ctx }) {
+export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: boolean }) {
   const { s, update } = ctx;
   const t = useT(), locale = useLocale();
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("7");
@@ -45,8 +45,9 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
     `\n\n≈ Rs ${total.toLocaleString("en-PK")}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} };
 
-  return (
-    <ExpandTool eyebrow={t("SHOPPING")} title={<>🛒 {t("Grocery list")}</>} badge={<span className="pill amber">{t("≈ Rs {n}", { n: total.toLocaleString("en-PK") })}</span>} defaultOpen={false}>
+  const badge = <span className="pill amber">{t("≈ Rs {n}", { n: total.toLocaleString("en-PK") })}</span>;
+  const body = (
+    <>
       <p className="muted" style={{ marginTop: 0 }}>{t("Your plan broken down into ingredients, added up for you. Costs are rough estimates for budgeting; prices vary by shop and city.")}</p>
       <div className="quick" style={{ marginTop: 0 }}>
         {RANGES.map((r) => (
@@ -87,6 +88,29 @@ export default function GroceryList({ ctx }: { ctx: Ctx }) {
         </>
       )}
       {recipe && <RecipeModal foodId={recipe} onClose={() => setRecipe(null)} />}
+    </>
+  );
+  if (page) {
+    return (
+      <div className="fade grocery-page">
+        <ScrollFlow>
+          <Card3D intensity={6}>
+            <span className="micro-label">{t("SHOPPING")}</span>
+            <h2 style={{ marginTop: 4 }}>🛒 {t("Grocery list")}</h2>
+            <div className="gro-stats">
+              <div><b>{lines.length}</b><span className="muted">{t("items")}</span></div>
+              <div><b>Rs {left.toLocaleString("en-PK")}</b><span className="muted">{t("Still to buy")}</span></div>
+              <div><b>Rs {saved.toLocaleString("en-PK")}</b><span className="muted">{t("Already at home")}</span></div>
+            </div>
+          </Card3D>
+        </ScrollFlow>
+        <div className="card">{body}</div>
+      </div>
+    );
+  }
+  return (
+    <ExpandTool eyebrow={t("SHOPPING")} title={<>🛒 {t("Grocery list")}</>} badge={badge} defaultOpen={false}>
+      {body}
     </ExpandTool>
   );
 }
