@@ -19,22 +19,18 @@ import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 
 const SHOOT = [
-  { left: 62, top: 4, len: 150, dur: 7.5, delay: 0, hue: 0 }, { left: 88, top: 18, len: 110, dur: 9, delay: 2.6, hue: 1 },
-  { left: 40, top: 2, len: 130, dur: 8, delay: 4.4, hue: 2 }, { left: 96, top: 46, len: 120, dur: 10, delay: 6.1, hue: 0 },
-  { left: 74, top: 30, len: 100, dur: 8.5, delay: 1.3, hue: 1 }, { left: 52, top: 10, len: 140, dur: 11, delay: 7.7, hue: 2 },
+  { left: 78, top: 6, len: 230, dur: 9, delay: 1.2 }, { left: 96, top: 30, len: 190, dur: 12, delay: 5.5 },
+  { left: 58, top: 3, len: 210, dur: 11, delay: 8.6 },
 ];
-const STAR5 = "M12 2.5l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.4 6.3 19.7l1.4-6.3L2.9 9.1l6.4-.7z";
-/** Cute shooting stars that streak across the hero card now and then: a spinning 3D star head with a glowing tail. */
+const TWINKLE = [[8, 12], [22, 66], [35, 24], [47, 84], [66, 50], [83, 14], [91, 72], [14, 90], [55, 8], [74, 88]];
+/** Elegant comets that glide across the hero now and then (tapered glowing tail, bright head, trailing sparkle), over a field of twinkling stars. */
 function ShootingStars() {
   return (
     <div className="hero-fall" aria-hidden="true">
+      {TWINKLE.map(([x, y], i) => <i key={i} className="tw" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.7) % 4}s`, animationDuration: `${2.6 + (i % 4) * 0.7}s` }} />)}
       {SHOOT.map((f, i) => (
-        <span key={i} className={`shoot h${f.hue}`} style={{ left: `${f.left}%`, top: `${f.top}%`, width: f.len, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}>
-          <span className="shoot-tail" />
-          <span className="shoot-head">
-            <svg viewBox="0 0 24 24" className="fs-back"><path d={STAR5} /></svg>
-            <svg viewBox="0 0 24 24" className="fs-front"><path d={STAR5} /></svg>
-          </span>
+        <span key={i} className="comet" style={{ left: `${f.left}%`, top: `${f.top}%`, width: f.len, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}>
+          <span className="comet-head" /><span className="comet-tail" /><span className="comet-spark" />
         </span>
       ))}
     </div>

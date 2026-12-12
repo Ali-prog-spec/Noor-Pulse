@@ -2496,25 +2496,19 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 @media (max-width: 480px) { .brand-sky { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bs-sun-glow, .bs-moon-glow, .bs-rays { animation: none; } }
 
-/* Shooting stars inside the Today hero */
-.hero-fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; perspective: 520px; z-index: 0; border-radius: inherit; }
-.shoot { position: absolute; height: 20px; display: flex; align-items: center; opacity: 0; transform-origin: 0 50%; animation: shoot-go ease-out infinite; }
-.shoot-head { position: relative; flex: none; width: 20px; height: 20px; order: -1; transform-style: preserve-3d; animation: shoot-spin 1.4s linear infinite; }
-.shoot-head svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-linejoin: round; stroke-width: 2.6; }
-.shoot-tail { flex: 1; height: 3px; margin-left: -6px; border-radius: 3px; background: linear-gradient(90deg, rgba(255,226,150,0.95), rgba(255,190,80,0.45) 40%, transparent); filter: blur(.4px); }
-.fs-front { fill: #ffe49a; stroke: #ffe49a; transform: translateZ(2.5px); filter: drop-shadow(0 0 6px rgba(255,200,90,0.95)); }
-.fs-back { fill: #f0a53a; stroke: #f0a53a; transform: translateZ(-2.5px); }
-.shoot.h1 .fs-front { fill: #ffd0e0; stroke: #ffd0e0; filter: drop-shadow(0 0 6px rgba(255,160,200,0.9)); } .shoot.h1 .fs-back { fill: #f08fb4; stroke: #f08fb4; }
-.shoot.h1 .shoot-tail { background: linear-gradient(90deg, rgba(255,208,224,0.95), rgba(240,143,180,0.45) 40%, transparent); }
-.shoot.h2 .fs-front { fill: #d4e6ff; stroke: #d4e6ff; filter: drop-shadow(0 0 6px rgba(150,190,255,0.9)); } .shoot.h2 .fs-back { fill: #8fb4f0; stroke: #8fb4f0; }
-.shoot.h2 .shoot-tail { background: linear-gradient(90deg, rgba(212,230,255,0.95), rgba(143,180,240,0.45) 40%, transparent); }
-/* Streak down-left over ~1.6s, then rest until the next cycle. */
-@keyframes shoot-go {
-  0% { opacity: 0; transform: rotate(-32deg) translateX(0); }
-  3% { opacity: 1; }
-  20% { opacity: 1; transform: rotate(-32deg) translateX(-420px); }
-  24%, 100% { opacity: 0; transform: rotate(-32deg) translateX(-470px); }
+/* Comets and twinkles inside the Today hero */
+.hero-fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; border-radius: inherit; }
+.tw { position: absolute; width: 9px; height: 9px; opacity: .15; background: #ffe9b8; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: tw-blink ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(255,220,150,.9)); }
+@keyframes tw-blink { 0%, 100% { opacity: .12; transform: scale(.7) rotate(0deg); } 50% { opacity: .9; transform: scale(1.15) rotate(45deg); } }
+.comet { position: absolute; height: 5px; display: flex; align-items: center; opacity: 0; transform-origin: 0 50%; animation: comet-go cubic-bezier(.3,.1,.4,1) infinite; }
+.comet-head { position: relative; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px #fff, 0 0 16px 6px rgba(255,200,100,.75), 0 0 30px 10px rgba(255,160,40,.35); }
+.comet-tail { flex: 1; height: 2px; margin-left: -2px; background: linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,210,120,.55) 30%, rgba(255,160,50,.15) 70%, transparent); clip-path: polygon(0 20%, 100% 50%, 0 80%); }
+.comet-spark { position: absolute; right: 14%; top: -7px; width: 7px; height: 7px; background: #ffe9b8; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: tw-blink 1s ease-in-out infinite; }
+@keyframes comet-go {
+  0% { opacity: 0; transform: rotate(-28deg) translateX(0); }
+  4% { opacity: 1; }
+  22% { opacity: 1; }
+  30%, 100% { opacity: 0; transform: rotate(-28deg) translateX(-560px); }
 }
-@keyframes shoot-spin { to { transform: rotateY(360deg); } }
 .hero > *:not(.hero-fall):not(.stars):not(.hero-orb) { position: relative; z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .shoot, .shoot-head { animation: none; } .shoot { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .comet, .tw, .comet-spark { animation: none; } .comet { opacity: 0; } .tw { opacity: .5; } }
