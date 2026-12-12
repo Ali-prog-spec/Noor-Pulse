@@ -4,14 +4,14 @@ import { periodPlan } from "./period";
 import type { CheckIn, DocNote, MealLog, Profile, Reading } from "./types";
 import type { AskEntry, State } from "@/components/store";
 
-/** Sample account for judges / first-time visitors: nine days of history so every chart and card has something to show. No AI calls. */
+/** Sample account for judges / first-time visitors: three weeks of history so every chart and card has something to show. No AI calls. */
 export function demoState(base: Pick<State, "locale" | "theme" | "city">): Partial<State> {
   const profile: Profile = {
     age: 29, sex: "female", heightCm: 163, weightKg: 60, activity: "light", goal: "maintain", diet: "any",
     allergies: [], conditions: ["hypertension"], clinicianStatus: "not_yet", clinicianNotes: "",
     mealsPerDay: 3, sleepHours: 7, usualWater: 6, typicalDay: "",
   };
-  const DONE = 9; // history days; today is day 10
+  const DONE = 21; // history days; today is day 22 (the eve of night 23, so the Last ten nights card shows)
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - DONE);
   let plan = generatePlan(profile);
@@ -32,12 +32,13 @@ export function demoState(base: Pick<State, "locale" | "theme" | "city">): Parti
     log(d, "iftar", pd.iftar[d % 2 === 0 ? 1 : 0] ?? pd.iftar[0]);
   }
 
-  // Today (day 10): a few entries as if typed, spoken or photographed, so the Log meal page isn't empty.
+  // Today (day 22): a few entries as if typed, spoken or photographed, so the Log meal page isn't empty.
   log(DONE + 1, "sehri", [{ foodId: "roti", qty: 2 }, { foodId: "daal", qty: 1 }, { foodId: "dahi", qty: 1 }], "2 rotis, daal and dahi");
   log(DONE + 1, "iftar", [{ foodId: "dates", qty: 3 }, { foodId: "banana", qty: 1 }], "3 khajoor and a banana");
   log(DONE + 1, "snack", [{ foodId: "chai", qty: 1 }], "chai");
 
-  const energy = [3, 4, 3, 2, 2, 3, 4, 2, 2], appetite = [3, 3, 4, 3, 2, 3, 3, 3, 2], sleep = [6, 7, 7, 5.5, 6, 7, 8, 5, 5], glasses = [6, 8, 7, 5, 6, 8, 9, 5, 4];
+  const E0 = [3, 4, 3, 2, 2, 3, 4, 2, 2, 3, 3, 4, 3, 3, 4, 3, 3, 4, 3, 2, 2], A0 = [3, 3, 4, 3, 2, 3, 3, 3, 2, 3, 3, 3, 4, 3, 3, 3, 4, 3, 3, 3, 2], S0 = [6, 7, 7, 5.5, 6, 7, 8, 5, 5, 6, 7, 6.5, 7, 7, 6, 7, 7.5, 6, 6, 5.5, 5], G0 = [6, 8, 7, 5, 6, 8, 9, 5, 4, 6, 7, 8, 7, 8, 7, 8, 9, 7, 7, 6, 5];
+  const energy = E0, appetite = A0, sleep = S0, glasses = G0;
   const checkins: CheckIn[] = Array.from({ length: DONE }, (_, i) => ({
     day: i + 1, energy: energy[i], appetite: appetite[i], sleep: sleep[i], glasses: glasses[i],
     symptoms: i === 3 ? "A little tired after a short night" : "", missedSehri: i === 3,
