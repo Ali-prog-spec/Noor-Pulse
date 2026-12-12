@@ -239,7 +239,15 @@ export default function App() {
         const r = await fetch("/api/state");
         const j = r.ok ? await r.json() : null;
         if (cancelled) return;
-        if (j?.state?.profile) { skipSave.current = true; replace(j.state); }
+        // Changes made on this device that never reached the server (app closed or phone locked before the save went out) must win over the older copy there.
+        const dk = `noor-dirty:${user.id}`;
+        let dirty: string | null = null; try { dirty = localStorage.getItem(dk); } catch {}
+        if (dirty && s.profile) {
+          const ok = await fetch("/api/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: s }) }).then((x) => x.ok).catch(() => false);
+          if (ok) { try { if (localStorage.getItem(dk) === dirty) localStorage.removeItem(dk); } catch {} }
+          if (!ok) setSyncing("error");
+        }
+        else if (j?.state?.profile) { skipSave.current = true; replace(j.state); }
         else if (s.profile) await fetch("/api/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: s }) });
         else setScreen((sc) => (sc === "home" ? "onboard" : sc));
       } catch { if (!cancelled) setSyncing("error"); }
@@ -254,13 +262,23 @@ export default function App() {
     if (!user || synced !== user.id) return;
     if (skipSave.current) { skipSave.current = false; return; }
     setSyncing("saving");
-    const id = setTimeout(async () => {
+    // Mark "not yet saved" right away (survives the app being closed); cleared only once the server has confirmed this exact version.
+    const dk = `noor-dirty:${user.id}`, stamp = String(Date.now());
+    try { localStorage.setItem(dk, stamp); } catch {}
+    const send = async (keepalive = false) => {
       try {
-        const r = await fetch("/api/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: s }) });
+        const body = JSON.stringify({ state: s });
+        const r = await fetch("/api/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body, keepalive: keepalive && body.length < 60000 });
+        if (r.ok) { try { if (localStorage.getItem(dk) === stamp) localStorage.removeItem(dk); } catch {} }
         setSyncing(r.ok ? "saved" : "error");
       } catch { setSyncing("error"); }
-    }, 800);
-    return () => clearTimeout(id);
+    };
+    const id = setTimeout(() => send(), 800);
+    // Phones freeze timers when you switch away or lock the screen: send right now instead of waiting.
+    const hide = () => { if (document.visibilityState === "hidden") { clearTimeout(id); send(true); } };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", hide);
+    return () => { clearTimeout(id); document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", hide); };
   }, [s, user, synced]);
 
   function openAuth(mode: "login" | "signup") {

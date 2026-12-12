@@ -65,16 +65,16 @@ export default function TimesCard({ ctx }: { ctx: Ctx }) {
           <div><span className="muted">{t("Iftar (Maghrib)")}</span><b>{fmtClock(tm.maghrib, ur)}</b></div>
           <div><span className="muted">{t("Fast length")}</span><b>{t("{h} h {m} min", { h: Math.floor((tm.maghrib - tm.fajr) / 60), m: (tm.maghrib - tm.fajr) % 60 })}</b></div>
         </div>
-        <div className="row between" style={{ marginTop: 12, flexWrap: "wrap", gap: 8 }}>
-          <span className="muted" style={{ fontSize: "0.82rem" }}>
+        <div className="remind" style={{ marginTop: 12 }}>
+          <span className="muted" style={{ fontSize: "0.82rem", display: "block" }}>
             {t("Water reminders")}: {hyd.map((h) => `${t(slotNames[h.slot])} ${fmtClock(((h.at % 1440) + 1440) % 1440, ur)}`).join(" · ")}
           </span>
-          <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className={s.notify ? "ghost small" : "gold small"} onClick={toggle}>
+          <div className="remind-btns">
+            <button type="button" className={s.notify ? "ghost" : "gold"} onClick={toggle}>
               {s.notify ? t("🔔 Reminders on · turn off") : t("🔔 Remind me to drink water")}
             </button>
-            <button type="button" className="ghost small" onClick={addToCalendar}>{t("📅 Add to calendar")}</button>
-          </span>
+            <button type="button" className="ghost" onClick={addToCalendar}>{t("📅 Add to calendar")}</button>
+          </div>
         </div>
         {msg && <p className="err" style={{ margin: "8px 0 0" }}>{msg}</p>}
         <p className="muted" style={{ fontSize: "0.78rem", margin: "8px 0 0" }}>

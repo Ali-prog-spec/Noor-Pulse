@@ -2650,3 +2650,12 @@ html[data-text="xlarge"] { font-size: 125%; }
 
 .heads-up { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(245, 166, 35, 0.14); border: 1px solid rgba(245, 166, 35, 0.4); font-size: 0.9rem; line-height: 1.5; }
 .heads-up b { display: inline-block; margin-inline-end: 6px; }
+
+.remind-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.remind-btns button { flex: 1 1 200px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 14px; font-size: .95rem; font-weight: 700; white-space: normal; text-align: center; }
+.remind-btns .ghost { border: 1.5px solid var(--amber, #e08a00); background: rgba(255,179,71,.14); color: inherit; }
+/* opaque so the background flowers never run through the text */
+.last10 { background: linear-gradient(120deg, #efeaff, #fff0d2); color: #231a3a; }
+.last10 .muted, .last10 p { color: #4a3f66; }
+[data-theme="dark"] .last10 { background: linear-gradient(120deg, #2a2347, #3a2a12); color: #f4ead8; }
+[data-theme="dark"] .last10 .muted, [data-theme="dark"] .last10 p { color: #d9ccb4; }
