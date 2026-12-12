@@ -104,6 +104,30 @@ export function applyChange(days: AskDay[], ch: AskChange, p: Profile): { days: 
   return { days: out, skipped };
 }
 
+
+/** Plain-language reason for each food that could not be added, plus gentle allowed alternatives. Rules write this, never the AI. */
+export function skipNote(skipped: AskResult["skipped"], p: Profile, ur = false): string {
+  if (!skipped.length) return "";
+  const parts = skipped.map((k) => {
+    const f = foodById(k.id);
+    if (!f) return "";
+    const nm = ur ? (f.urdu || f.name) : f.name;
+    const alts = FOODS.filter((x) => x.id !== f.id && x.kcal >= f.kcal * 0.5 && x.kcal <= f.kcal * 1.6 && x.protein >= 6 && x.sodium !== "high" && !/fried|sweet/i.test(x.note || "") && x.carbs < x.kcal * 0.2 + 25 && x.tags.includes("nonveg") === f.tags.includes("nonveg") && !BASE.has(x.id) && allowedFood(x, p))
+      .sort((a, b) => Math.abs(a.kcal - f.kcal) - Math.abs(b.kcal - f.kcal)).slice(0, 2).map((x) => (ur ? (x.urdu || x.name) : x.name));
+    const alt = alts.length ? (ur ? ` اس کی جگہ ${alts.join(" یا ")} آزما سکتے ہیں۔` : ` You could try ${alts.join(" or ")} instead.`) : "";
+    if (k.why === "sodium") return ur
+      ? `${nm} میں سوڈیم زیادہ ہوتا ہے، اور ہائی بلڈ پریشر میں نمک کم رکھنا بہتر ہے، اس لیے میں نے اسے شامل نہیں کیا۔${alt} آپ کے ڈاکٹر کی ہدایت مقدم ہے۔`
+      : `I didn't add ${nm}: it is high in sodium, and with high blood pressure it is best to keep salt low.${alt} Your clinician's advice always comes first.`;
+    if (k.why === "diet") return ur
+      ? `${nm} آپ کی سبزی خور خوراک کے مطابق نہیں، اس لیے شامل نہیں کیا۔${alt}`
+      : `I didn't add ${nm}: it doesn't fit your vegetarian diet.${alt}`;
+    return ur
+      ? `${nm} آپ کی الرجی یا پرہیز کی فہرست سے ٹکراتا ہے، اس لیے شامل نہیں کیا۔${alt}`
+      : `I didn't add ${nm}: it conflicts with an allergy or food you avoid.${alt}`;
+  }).filter(Boolean);
+  return parts.join(" ");
+}
+
 const NEG = /\b(don'?t|do not|dont|no|not|without|avoid|skip|nahi|nahin|na|hate|allergic|bored of|tired of)\b/;
 const SWAP = /\b(?:swap|replace|change|switch|exchange)\s+(.+?)\s+(?:for|with|to|by)\s+(.+)$/; // "swap biryani for daal": remove the first, add the second
 const SPLIT = /\b(?:instead of|rather than|in place of|ke bajaye|ki jagah)\b/;

@@ -236,7 +236,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
             </>
           )}
           {res.skipped.map((k) => (
-            <div key={k.id} className="warn" style={{ marginTop: 8 }}>{t("Not added: {food} (it conflicts with your allergy, diet or sodium settings).", { food: name(k.id) })}</div>
+            <div key={k.id} className="warn" style={{ marginTop: 8 }}>{t(k.why === "sodium" ? "Not added: {food}. It is high in sodium, and your profile includes high blood pressure." : k.why === "diet" ? "Not added: {food}. It doesn't fit your vegetarian diet." : "Not added: {food}. It conflicts with an allergy or food you avoid.", { food: name(k.id) })}</div>
           ))}
           {!changed && <p className="muted">{t("No change to your plan.")}</p>}
           <div className="row" style={{ gap: 8, marginTop: 10 }}>

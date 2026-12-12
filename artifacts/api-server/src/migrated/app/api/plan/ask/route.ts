@@ -5,7 +5,7 @@ import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
 import { sanitizeAI, userText } from "@/lib/safety";
 import { allergenSet } from "@/lib/rules";
-import { applyChange, fallbackAsk, type AskChange, type AskDay, type AskResult } from "@/lib/ask";
+import { applyChange, fallbackAsk, skipNote, type AskChange, type AskDay, type AskResult } from "@/lib/ask";
 import type { MealItem, Profile } from "@/lib/types";
 
 const cleanItems = (v: unknown): MealItem[] =>
@@ -81,8 +81,12 @@ export async function POST(req: Request) {
     const applied = applyChange(days, change, profile);
     const names = change.add.map((a) => foodById(a.foodId)?.name).filter(Boolean).join(", ");
     const where = named ? "" : (ur ? " میں نے اسے افطار میں رکھا ہے؛ سحری کے لیے لکھیں “سحری میں”۔" : " I put it in Iftar; say “at Sehri” if you meant Sehri.");
+    const okNames = change.add.filter((a) => !applied.skipped.some((k) => k.id === a.foodId)).map((a) => foodById(a.foodId)?.name).filter(Boolean).join(", ");
+    const why = skipNote(applied.skipped, profile, ur);
     return NextResponse.json({
-      reply: ur ? `ٹھیک ہے، ${names} شامل کر دیا ہے۔ دیکھ لیں اور ٹھیک لگے تو لاگو کریں۔${where}` : `Done: I added ${names} to your plan. Check it and apply if it looks right.${where}`,
+      reply: why
+        ? (okNames ? (ur ? `${okNames} شامل کر دیا ہے۔ ` : `I added ${okNames}. `) : "") + why
+        : ur ? `ٹھیک ہے، ${names} شامل کر دیا ہے۔ دیکھ لیں اور ٹھیک لگے تو لاگو کریں۔${where}` : `Done: I added ${names} to your plan. Check it and apply if it looks right.${where}`,
       change, skipped: applied.skipped, days: applied.days, source: "fallback",
     } satisfies AskResult);
   }
@@ -147,5 +151,10 @@ Direction matters: "swap/replace/change X for Y" means remove X and add Y; "X in
     reply = fb.reply;
   }
   const applied = change.remove.length || change.add.length || change.replace?.length ? applyChange(days, change, profile) : { days: [], skipped: [] };
+  // If a safety rule blocked something, say exactly why (rules write this; the AI's cheerful "enjoy!" must not contradict it).
+  if (applied.skipped.length) {
+    const ok = change.add.filter((a) => !applied.skipped.some((k) => k.id === a.foodId)).map((a) => foodById(a.foodId)?.name).filter(Boolean).join(", ");
+    reply = (ok ? (ur ? `${ok} شامل کر دیا ہے۔ ` : `I added ${ok}. `) : "") + skipNote(applied.skipped, profile, ur);
+  }
   return NextResponse.json({ reply, change, skipped: applied.skipped, days: applied.days, source } satisfies AskResult);
 }
