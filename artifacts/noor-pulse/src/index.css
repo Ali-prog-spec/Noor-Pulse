@@ -2609,3 +2609,39 @@ button.meal-chip.recipe-chip { font-family: inherit; font-size: 0.84rem; font-we
 button.meal-chip.recipe-chip:hover:not(:disabled) { border-color: var(--amber); background: rgba(255,158,27,0.12); transform: none; box-shadow: none; }
 [data-theme="dark"] button.meal-chip.recipe-chip { background: rgba(255, 224, 178, 0.08); border-color: rgba(255, 224, 178, 0.14); color: #faf5ec; }
 .meal-chip.recipe-chip [aria-hidden="true"] { font-size: .8em; opacity: .75; }
+
+/* Landing: how AI is used */
+.ai-panel { margin-top: 34px; padding: 22px; border-radius: 26px; border: 1px solid rgba(255,158,27,0.3); background: linear-gradient(135deg, rgba(255,250,242,0.9), rgba(255,236,204,0.7)); box-shadow: 0 14px 34px rgba(120,70,10,0.1); }
+[data-theme="dark"] .ai-panel { background: linear-gradient(135deg, #261d30, #1b1422); border-color: rgba(255,224,178,0.16); }
+.ai-flow { list-style: none; margin: 16px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: ai; position: relative; }
+.ai-flow li { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px; border-radius: 18px; background: rgba(255,255,255,0.6); border: 1px solid var(--line); }
+[data-theme="dark"] .ai-flow li { background: rgba(255,255,255,0.05); }
+.ai-flow li:not(:last-child)::after { content: "→"; position: absolute; top: 50%; inset-inline-end: -13px; translate: 0 -50%; color: var(--amber); font-weight: 700; z-index: 1; animation: ai-nudge 2s ease-in-out infinite; animation-delay: calc(var(--i) * .25s); }
+.rtl .ai-flow li:not(:last-child)::after { content: "←"; }
+@keyframes ai-nudge { 0%, 100% { transform: translateX(0); opacity: .6; } 50% { transform: translateX(3px); opacity: 1; } }
+.ai-em { font-size: 1.6rem; }
+.ai-flow b { font-size: .95rem; } .ai-flow p { margin: 0; font-size: .82rem; line-height: 1.35; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .ai-flow { grid-template-columns: 1fr; } .ai-flow li { flex-direction: row; align-items: center; gap: 12px; } .ai-flow li:not(:last-child)::after { content: "↓"; top: auto; bottom: -13px; inset-inline-end: auto; inset-inline-start: 28px; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ai-flow li::after { animation: none !important; } }
+
+/* Grocery: household stepper */
+.gp-household { margin-top: 12px; }
+.gp-stepper { display: inline-flex; align-items: center; gap: 10px; }
+.gp-stepper button { width: 32px; height: 32px; padding: 0; min-height: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,224,178,0.3); box-shadow: none; }
+.gp-stepper button:disabled { opacity: .35; }
+.gp-stepper b { min-width: 22px; text-align: center; font-size: 1.15rem; color: #ffb84d; }
+.gp-people { font-size: .82rem; opacity: .8; }
+
+/* Text size (accessibility): scales everything that uses rem */
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="xlarge"] { font-size: 125%; }
+.ts-toggle { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; min-height: 0; border-radius: 12px; background: rgba(255,158,27,0.14); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 800; line-height: 1; }
+.ts-toggle span { font-size: 1.05rem; } .ts-toggle small { font-size: .7em; vertical-align: baseline; }
+.ts-large span { font-size: 1.2rem; } .ts-xlarge span { font-size: 1.35rem; }
+.ts-large, .ts-xlarge { background: rgba(255,158,27,0.32); border-color: var(--amber); }
+/* Last ten nights card */
+.last10 { display: flex; gap: 14px; align-items: flex-start; margin: 16px 0; padding: 16px 18px; border-radius: 22px; border: 1px solid rgba(140,120,230,0.35); background: linear-gradient(120deg, rgba(120,110,220,0.16), rgba(255,184,77,0.12)); }
+.last10.odd { border-color: #ffb84d; box-shadow: 0 0 0 3px rgba(255,184,77,0.18), 0 12px 28px rgba(120,80,200,0.15); }
+.last10-moon { font-size: 2rem; animation: spl-float 3s ease-in-out infinite; }
+[data-theme="dark"] .last10 { background: linear-gradient(120deg, rgba(110,100,220,0.22), rgba(60,40,80,0.6)); }

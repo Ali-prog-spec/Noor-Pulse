@@ -37,6 +37,22 @@ function ShootingStars() {
   );
 }
 
+/** Days 20-29 lead into the nights of the last ten; the odd nights (21, 23, 25, 27, 29) get a gentle reminder and a lighter-plan note. */
+function LastTenCard({ day, t }: { day: number; t: (k: string, v?: Record<string, string | number>) => string }) {
+  if (day < 20 || day > 29) return null;
+  const night = day + 1, odd = night % 2 === 1;
+  return (
+    <div className={`last10 ${odd ? "odd" : ""}`}>
+      <span className="last10-moon" aria-hidden="true">🌙</span>
+      <div>
+        <span className="micro-label">{t("THE LAST TEN NIGHTS")}</span>
+        <h3 style={{ margin: "2px 0 4px" }}>{odd ? t("Tonight is night {n}, an odd night", { n: night }) : t("Night {n} of Ramadan", { n: night })}</h3>
+        <p className="muted" style={{ margin: 0 }}>{odd ? t("Many people look for Laylat al-Qadr on the odd nights of the last ten (21, 23, 25, 27, 29). Keep Iftar light and Sehri small so you have energy for night prayers, sip water between Iftar and Sehri, and rest when you can.") : t("The last ten nights are a time for extra worship. A light Iftar, steady water and a short rest help you keep your energy.")}</p>
+      </div>
+    </div>
+  );
+}
+
 const PHASES = [
   { id: 0, label: "Learning your pattern", range: "D1–3", maxDay: 3, tip: "Observing your baseline Sehri, Iftar & energy." },
   { id: 1, label: "Fine-tuning portions", range: "D4–7", maxDay: 7, tip: "Gently balancing calories & protein to match your hunger." },
@@ -302,6 +318,8 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
       {(() => { const rd = ramadanDay(s.startDate); return rd.before > 0 ? <div className="warn">{t("Ramadan starts in {n} days. Today you can look around and prepare; your plan begins on Day 1.", { n: rd.before })}</div> : null; })()}
 
       <TimesCard ctx={ctx} />
+
+      {!past && <LastTenCard day={s.day} t={t} />}
 
       <ExpandTool
         eyebrow={t("TODAY'S FUEL BALANCE")}

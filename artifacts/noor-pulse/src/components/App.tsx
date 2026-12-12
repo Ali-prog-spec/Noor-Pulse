@@ -15,7 +15,7 @@ import { myPeriodDays } from "@/lib/period";
 import { demoState } from "@/lib/demo";
 import GroceryList from "./GroceryList";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
-import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
+import { ICONS, LocaleToggle, Logo, TextSizeToggle, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
 
 const NAV = ["home", "ask", "log", "grocery", "checkin", "health", "progress", "settings"] as const;
@@ -50,6 +50,14 @@ const SCREEN_INDEX: Record<string, string> = {
 export default function App() {
   const { s, update, reset, replace, ready } = useStore();
   const [screen, setScreen] = useState("welcome");
+  // Live share of requests answered without AI on this server (shown only once there is enough traffic to mean something).
+  const [aiStat, setAiStat] = useState<number | null>(null);
+  useEffect(() => {
+    fetch("/api/usage").then((r) => (r.ok ? r.json() : null)).then((u) => {
+      if (!u) return; const all = (u.local ?? 0) + (u.cached ?? 0) + (u.aiCalls ?? 0);
+      if (all >= 8) setAiStat(Math.round((((u.local ?? 0) + (u.cached ?? 0)) / all) * 100));
+    }).catch(() => {});
+  }, []);
   // A short branded intro the first time the app opens in a tab (skipped on refresh within the same tab).
   const [introDone, setIntroDone] = useState(() => { try { return sessionStorage.getItem("noor-intro") === "1"; } catch { return true; } });
   useEffect(() => {
@@ -356,6 +364,7 @@ export default function App() {
                     <button type="button" className="gold small" onClick={() => openAuth("signup")}>{t("Sign up")}</button>
                   </>
                 )}
+                <TextSizeToggle size={s.textSize ?? "normal"} onChange={(v) => update({ textSize: v })} />
                 <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
                 <LocaleToggle locale={s.locale} onChange={switchLocale} />
               </div>
@@ -473,6 +482,34 @@ export default function App() {
             </ScrollFlow>
 
             <ScrollFlow>
+              <section className="ai-panel" aria-labelledby="ai-h">
+                <span className="micro-label">{t("TRANSPARENT BY DESIGN")}</span>
+                <h2 id="ai-h" className="land-h" style={{ marginTop: 4 }}>{t("How Noor Pulse uses AI")}</h2>
+                <p className="muted" style={{ marginTop: 0 }}>{t("AI is used sparingly and never decides anything about your health. Here is exactly what happens to a request.")}</p>
+                <ol className="ai-flow">
+                  {([
+                    ["🗣️", "You ask", "Type, speak or snap a photo."],
+                    ["🧭", "Rules answer first", "Simple requests are handled by our own rules and a 30-minute memory, with no AI call at all."],
+                    ["✨", "AI only reads & rewords", "When needed, only that one sentence goes out, never your name or email."],
+                    ["🛡️", "Checked before you see it", "Foods must exist in our verified list, quantities are capped, unsafe or off-topic text is dropped."],
+                    ["✅", "You confirm", "Nothing changes your plan until you review and apply it."],
+                  ] as const).map(([em, h, d], i) => (
+                    <li key={h} style={{ ["--i" as string]: i } as React.CSSProperties}>
+                      <span className="ai-em">{em}</span>
+                      <div><b>{t(h)}</b><p className="muted">{t(d)}</p></div>
+                    </li>
+                  ))}
+                </ol>
+                <div className="ai-chips">
+                  {aiStat && <span className="pill amber">{t("{n}% of requests handled without AI", { n: aiStat })}</span>}
+                  <span className="pill">{t("Prompt-injection guarded")}</span>
+                  <span className="pill">{t("No medical claims")}</span>
+                  <span className="pill">{t("Verified food catalogue")}</span>
+                </div>
+              </section>
+            </ScrollFlow>
+
+            <ScrollFlow>
               <div className="land-trust">
                 <div><span className="micro-label">{t("RULES DECIDE")}</span><p>{t("Portions, safety limits and plan changes come from transparent rules you can inspect.")}</p></div>
                 <div><span className="micro-label">{t("AI EXPLAINS")}</span><p>{t("The AI only understands your words, voice and photos, and rewords advice. It never prescribes.")}</p></div>
@@ -531,6 +568,7 @@ export default function App() {
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}
+                  <TextSizeToggle size={s.textSize ?? "normal"} onChange={(v) => update({ textSize: v })} />
                   <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
                   <LocaleToggle locale={s.locale} onChange={switchLocale} />
                   <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>

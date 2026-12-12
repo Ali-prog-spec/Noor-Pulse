@@ -108,9 +108,10 @@ export const fmtAmount = (unit: GroceryLine["unit"], q: number): string | null =
   unit === "g" ? (q >= 1000 ? `${+(q / 1000).toFixed(2)} kg` : `${q} g`) : unit === "ml" ? (q >= 1000 ? `${+(q / 1000).toFixed(2)} L` : `${q} ml`) : unit === "pc" ? `${q}` : unit === "pack" ? `${q}` : null;
 
 /** Everything the plan needs from `fromDay` to `toDay` (option 1 of each meal; period days use their regular meals), broken down into ingredients. */
-export function groceryList(plan: PlanDay[], fromDay: number, toDay: number, profile: Profile, period: number[], periodMeals: Record<number, PeriodMeals> | undefined): GroceryLine[] {
+export function groceryList(plan: PlanDay[], fromDay: number, toDay: number, profile: Profile, period: number[], periodMeals: Record<number, PeriodMeals> | undefined, household = 1): GroceryLine[] {
+  const people = Math.min(12, Math.max(1, Math.round(household) || 1));
   const tally = new Map<string, number>();
-  const add = (items: MealItem[] | undefined, scale = 1) => { for (const i of items ?? []) tally.set(i.foodId, (tally.get(i.foodId) ?? 0) + i.qty * scale); };
+  const add = (items: MealItem[] | undefined, scale = 1) => { for (const i of items ?? []) tally.set(i.foodId, (tally.get(i.foodId) ?? 0) + i.qty * scale * people); };
   for (const d of plan) {
     if (d.day < fromDay || d.day > toDay) continue;
     if (periodEnabled(profile) && period.includes(d.day)) {

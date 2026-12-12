@@ -56,11 +56,11 @@ export default function PlanExport({ ctx }: { ctx: Ctx }) {
         <div className="pp-ai">🤖 <b>{t("Everything here is estimated by AI.")}</b> {t("Quantities, calories and prices are approximate. This is not medical advice.")}</div>
 
         {weeks.map(([a, b]) => {
-          const g = groceryList(s.plan, a, b, p, [...perDay], s.periodMeals);
+          const g = groceryList(s.plan, a, b, p, [...perDay], s.periodMeals, s.household ?? 1);
           const cost = g.reduce((x, l) => x + l.cost, 0);
           return (
             <section key={a} className="pp-week">
-              <h2>{t("Days {a}–{b}", { a, b })} <small>≈ {t("groceries Rs {n}", { n: cost.toLocaleString("en-PK") })}</small></h2>
+              <h2>{t("Days {a}–{b}", { a, b })} <small>≈ {t("groceries Rs {n}", { n: cost.toLocaleString("en-PK") }) + ((s.household ?? 1) > 1 ? ` · ${s.household} ${t("people")}` : "")}</small></h2>
               {s.plan.filter((d) => d.day >= a && d.day <= b).map((d) => {
                 const per = perDay.has(d.day);
                 const pm = per ? (s.periodMeals?.[d.day] ?? periodPlan(p)) : null;

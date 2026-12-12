@@ -398,3 +398,16 @@ export function SkyClock({ city, ur = false }: { city?: string; ur?: boolean }) 
     </div>
   );
 }
+
+
+/** Cycles the text size: normal → large → extra large. */
+export function TextSizeToggle({ size, onChange }: { size: "normal" | "large" | "xlarge"; onChange: (s: "normal" | "large" | "xlarge") => void }) {
+  const t = useT();
+  const next = size === "normal" ? "large" : size === "large" ? "xlarge" : "normal";
+  const lbl = t("Text size: {s}. Tap to change.", { s: t(size === "normal" ? "normal" : size === "large" ? "large" : "extra large") });
+  return (
+    <button type="button" className={`ts-toggle ts-${size}`} onClick={() => onChange(next)} aria-label={lbl} title={lbl}>
+      <span aria-hidden="true">A<small>A</small></span>
+    </button>
+  );
+}

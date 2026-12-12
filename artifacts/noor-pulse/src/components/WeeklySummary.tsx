@@ -1,4 +1,5 @@
 "use client";
+import ShareCard from "./ShareCard";
 import { useState } from "react";
 import { myPeriodDays } from "@/lib/period";
 import { fillTpl, weeklyStats } from "@/lib/weekly";
@@ -52,6 +53,7 @@ export default function WeeklySummary({ ctx }: { ctx: Ctx }) {
           <div className="row" style={{ marginTop: 10, gap: 8 }}>
             <button className="gold small" disabled={busy} onClick={write}>{busy ? t("Writing…") : t("✨ Write my summary")}</button>
           </div>
+          <ShareCard st={st} day={s.day} />
           {text && <div className="why" style={{ marginTop: 10 }}><b>Noor:</b> {text}</div>}
           {err && <p className="err">{err}</p>}
           <p className="muted" style={{ fontSize: "0.8rem", marginBottom: 0 }}>{t("Based only on what you logged. Self-reported trends, not medical advice.")}</p>
