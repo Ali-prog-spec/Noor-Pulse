@@ -2382,3 +2382,11 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .bubble.me { justify-self: end; background: linear-gradient(135deg, #ffb84d, #f5820d); color: #fffaf2; border-end-end-radius: 4px; }
 .bubble.noor { justify-self: start; background: rgba(255,158,27,0.10); border: 1px solid rgba(255,158,27,0.22); border-end-start-radius: 4px; }
 .ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Browsing past days */
+button.day-chip:disabled { cursor: not-allowed; opacity: .45; }
+button.day-chip:not(:disabled) { cursor: pointer; }
+.day-chip.is-past:not(:disabled) { opacity: .85; }
+.day-chip.is-cur.is-past { background: rgba(255,158,27,0.25); border-color: #ffb84d; color: #fff; }
+.past-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.past-nav { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0; }

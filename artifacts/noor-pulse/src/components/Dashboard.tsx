@@ -44,29 +44,33 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   });
   const dayRibbonRef = useRef<HTMLDivElement | null>(null);
   const p = s.profile!, est = s.estimate!;
-  const plan = s.plan[s.day - 1];
-  const today = s.meals.filter((m) => m.day === s.day && m.confirmed);
+  // Browse past days (read-only): the viewed day `d` is never ahead of today.
+  const [vd, setVd] = useState<number | null>(null);
+  const d = vd !== null && vd < s.day ? vd : s.day;
+  const past = d < s.day;
+  const plan = s.plan[d - 1];
+  const today = s.meals.filter((m) => m.day === d && m.confirmed);
   const tot = nutrition(today.flatMap((m) => m.items));
-  const hyd = s.hydration[s.day] ?? SLOTS.map(() => false);
+  const hyd = s.hydration[d] ?? SLOTS.map(() => false);
   const hydDone = hyd.filter(Boolean).length;
-  const hasCheckin = s.checkins.some((c) => c.day === s.day);
+  const hasCheckin = s.checkins.some((c) => c.day === d);
   const pct = Math.round((tot.kcal / est.target) * 100);
   const remaining = Math.max(0, est.target - tot.kcal);
-  const ashra = s.day <= 10 ? "1st Ashra · Mercy" : s.day <= 20 ? "2nd Ashra · Forgiveness" : "3rd Ashra · Refuge";
+  const ashra = d <= 10 ? "1st Ashra · Mercy" : d <= 20 ? "2nd Ashra · Forgiveness" : "3rd Ashra · Refuge";
   const loggedDays = new Set([
     ...s.meals.filter((m) => m.confirmed).map((m) => m.day),
     ...s.checkins.map((c) => c.day),
   ]);
 
   useEffect(() => {
-    const el = dayRibbonRef.current?.querySelector<HTMLButtonElement>(`[data-day="${s.day}"]`);
+    const el = dayRibbonRef.current?.querySelector<HTMLButtonElement>(`[data-day="${d}"]`);
     el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [s.day]);
+  }, [d]);
   const activePhaseIdx =
-    s.day <= 3 ? 0 :
-    s.day <= 7 ? 1 :
-    s.day <= 14 ? 2 :
-    s.day <= 21 ? 3 : 4;
+    d <= 3 ? 0 :
+    d <= 7 ? 1 :
+    d <= 14 ? 2 :
+    d <= 21 ? 3 : 4;
   const shownPhase = PHASES[previewPhase ?? activePhaseIdx];
 
   return (
@@ -86,33 +90,37 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
                 <span className="ashra-badge">{t(ashra)}</span>
               </div>
               <h2 className="hero-day-title">
-                {t("day")} <span>{s.day}</span>
+                {t("day")} <span>{d}</span>
                 <small>{t("of 30")}</small>
               </h2>
             </div>
 
             <div className="day-nav-pill">
-              <span className="day-nav-pct">{Math.round((s.day / 30) * 100)}%</span>
+              <span className="day-nav-pct">{Math.round((d / 30) * 100)}%</span>
             </div>
           </div>
 
           {/* Interactive 30-day Ramadan ribbon */}
           <div ref={dayRibbonRef} className="day-ribbon" aria-label="Ramadan days">
             {Array.from({ length: 30 }, (_, idx) => {
-              const d = idx + 1;
-              const isCur = d === s.day;
-              const hasLog = loggedDays.has(d) || (s.hydration[d]?.some(Boolean) ?? false);
+              const n = idx + 1;
+              const isCur = n === d;
+              const hasLog = loggedDays.has(n) || (s.hydration[n]?.some(Boolean) ?? false);
+              const canOpen = n <= s.day;
               return (
-                <div
-                  key={d}
-                  data-day={d}
+                <button
+                  type="button"
+                  key={n}
+                  data-day={n}
+                  disabled={!canOpen}
                   aria-current={isCur ? "date" : undefined}
-                  title={d < s.day ? t("Past days are locked") : undefined}
-                  className={`day-chip ${isCur ? "is-cur" : ""} ${hasLog ? "has-log" : ""} ${d < s.day ? "is-past" : d > s.day ? "is-future" : ""}`}
+                  title={n < s.day ? t("View Day {n} (read-only)", { n }) : n > s.day ? t("Upcoming day") : t("Today")}
+                  onClick={() => setVd(n < s.day ? n : null)}
+                  className={`day-chip ${isCur ? "is-cur" : ""} ${n === s.day ? "is-today" : ""} ${hasLog ? "has-log" : ""} ${n < s.day ? "is-past" : n > s.day ? "is-future" : ""}`}
                 >
-                  <span className="dc-num">{d}</span>
+                  <span className="dc-num">{n}</span>
                   <span className="dc-dot" />
-                </div>
+                </button>
               );
             })}
           </div>
@@ -187,7 +195,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
             </div>
 
             <div className="hero-stats">
-              <button type="button" className="hero-stat" onClick={() => go("log")}>
+              <button type="button" className="hero-stat" onClick={() => !past && go("log")}>
                 <span className="hs-val">{today.length}</span>
                 <span className="hs-lbl">{t("Meals logged")}</span>
               </button>
@@ -199,7 +207,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
                 <span className="hs-val">{hydDone}/{SLOTS.length}</span>
                 <span className="hs-lbl">{t("Hydration")}</span>
               </div>
-              <button type="button" className="hero-stat" onClick={() => go("checkin")}>
+              <button type="button" className="hero-stat" onClick={() => !past && go("checkin")}>
                 <span className="hs-val">{hasCheckin ? "✓" : "–"}</span>
                 <span className="hs-lbl">{t("Check-in")}</span>
               </button>
@@ -215,6 +223,61 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </Card3D>
       </ScrollFlow>
 
+      {past && (() => {
+        const dayMeals = s.meals.filter((m) => m.day === d && m.confirmed);
+        const ci = s.checkins.find((c) => c.day === d);
+        const reads = s.readings.filter((r) => r.day === d);
+        const isPer = periodEnabled(p) && s.period.includes(d);
+        const itemTxt = (items: { foodId: string; qty: number }[]) => items.map((it) => { const f = foodById(it.foodId); return `${it.qty} ${f ? unitLabel(f.unit, locale) : ""} ${foodLabel(f, it.foodId, locale)}`.replace(/\s+/g, " "); }).join(", ");
+        return (
+          <>
+            <div className="why past-banner">
+              <span>🔒 <b>{t("Day {n}", { n: d })}</b> · {t("Past days are read-only. You can look back, but not change them.")}</span>
+              <button type="button" className="gold small" onClick={() => setVd(null)}>{t("Back to today")}</button>
+            </div>
+            <div className="past-nav">
+              <button type="button" className="ghost small" disabled={d <= 1} onClick={() => setVd(d - 1)}>← {t("Day {n}", { n: d - 1 })}</button>
+              <button type="button" className="ghost small" onClick={() => setVd(d + 1 < s.day ? d + 1 : null)}>{d + 1 < s.day ? `${t("Day {n}", { n: d + 1 })} →` : `${t("Today")} →`}</button>
+            </div>
+            <ExpandTool eyebrow={t("WHAT YOU LOGGED")} title={t("Meals")} badge={<span className="pill">{t("{n} kcal", { n: tot.kcal })}</span>} defaultOpen>
+              {dayMeals.length === 0 ? <p className="muted" style={{ margin: 0 }}>{t("Nothing was logged on this day.")}</p> : dayMeals.map((m) => (
+                <div key={m.id} className="mealcard">
+                  <div className="mealcard-top">
+                    <span className="pill amber" style={{ margin: 0 }}>{t(m.mealType)}</span>
+                    <span className="muted" style={{ fontWeight: 600 }}>≈ {nutrition(m.items).kcal} kcal</span>
+                  </div>
+                  <div className="meal-chips">{m.items.map((it, i) => { const f = foodById(it.foodId); return <span key={i} className="meal-chip">{it.qty} {f ? unitLabel(f.unit, locale) : ""} {foodLabel(f, it.foodId, locale)}</span>; })}</div>
+                </div>
+              ))}
+            </ExpandTool>
+            {!isPer && plan && (
+              <ExpandTool eyebrow={t("THE PLAN THAT DAY")} title={t("Planned meals")} defaultOpen={false}>
+                {(["sehri", "iftar"] as const).map((k) => (
+                  <p key={k} style={{ margin: "0 0 8px" }}><b>{t(k)}:</b> <span className="muted">{plan[k][0] ? itemTxt(plan[k][0].map((x) => ({ ...x, qty: Math.round(x.qty * plan.scale[k] * 10) / 10 }))) : "–"}</span></p>
+                ))}
+              </ExpandTool>
+            )}
+            <ExpandTool eyebrow={t("EVENING TO SEHRI")} title={<>💧 {t("hydration")}</>} badge={<span className="pill amber">{t("{done}/{total} done", { done: hydDone, total: SLOTS.length })}</span>} defaultOpen={false}>
+              <div className="drops">
+                {SLOTS.map((sl, i) => <button key={sl} type="button" disabled className={`drop ${hyd[i] ? "on" : ""}`}><span className="e">💧</span>{t(sl)}</button>)}
+              </div>
+            </ExpandTool>
+            <ExpandTool eyebrow={t("HOW YOU FELT")} title={t("Check-in")} defaultOpen={false}>
+              {ci ? (
+                <p style={{ margin: 0 }}>{t("Energy")} {ci.energy}/5 · {t("Appetite")} {ci.appetite}/5 · {t("Sleep")} {ci.sleep} h · 💧 {ci.glasses}{ci.missedSehri ? ` · ${t("Missed Sehri")}` : ""}{ci.symptoms ? <><br /><span className="muted">{ci.symptoms}</span></> : null}</p>
+              ) : <p className="muted" style={{ margin: 0 }}>{t("No check-in on this day.")}</p>}
+              {reads.length > 0 && <p className="muted" style={{ margin: "8px 0 0" }}>{reads.map((r) => `${r.type === "bp" ? `${r.value}/${r.value2}` : r.value} ${r.unit}${r.context ? ` (${r.context})` : ""}`).join(" · ")}</p>}
+            </ExpandTool>
+            {plan && plan.adjustments.length > 0 && (
+              <ExpandTool eyebrow={t("WHY THE PLAN CHANGED")} title={t("Adjustments")} defaultOpen={false}>
+                {plan.adjustments.map((a, i) => { const x = adjText(a, t, locale); return <div key={i} className="why"><b>{x.change}</b><br />{x.reason}</div>; })}
+              </ExpandTool>
+            )}
+          </>
+        );
+      })()}
+
+      {!past && (<>
       {(() => { const rd = ramadanDay(s.startDate); return rd.before > 0 ? <div className="warn">{t("Ramadan starts in {n} days. Today you can look around and prepare; your plan begins on Day 1.", { n: rd.before })}</div> : null; })()}
 
       <TimesCard ctx={ctx} />
@@ -349,6 +412,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
           </div>
         </ScrollFlow>
       )}
+      </>)}
     </div>
   );
 }
