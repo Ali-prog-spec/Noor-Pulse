@@ -67,7 +67,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: query, locale,
-          profile: { allergies: p.allergies, customAllergies: p.customAllergies, conditions: p.conditions, diet: p.diet },
+          profile: { allergies: p.allergies, customAllergies: p.customAllergies, conditions: p.conditions, customConditions: (p.customConditions ?? []).map((c) => ({ name: c.name, group: c.group, summary: c.summary })), diabetesType: p.diabetesType, diet: p.diet },
           days: sent,
           periodToday: !!mark,
           history: (() => { const i = replyTo ? hist.findIndex((e) => e.id === replyTo) : hist.length - 1; return hist.slice(Math.max(0, i - 2), i + 1).map((e) => ({ q: e.q, a: e.a })); })(),
@@ -237,6 +237,9 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           )}
           {res.skipped.map((k) => (
             <div key={k.id} className="warn" style={{ marginTop: 8 }}>{t(k.why === "sodium" ? "Not added: {food}. It is high in sodium, and your profile includes high blood pressure." : k.why === "diet" ? "Not added: {food}. It doesn't fit your vegetarian diet." : "Not added: {food}. It conflicts with an allergy or food you avoid.", { food: name(k.id) })}</div>
+          ))}
+          {(res.headsUp ?? []).map((h, i) => (
+            <div key={i} className="heads-up"><b>💡 {t("Heads-up")}</b> {h}</div>
           ))}
           {!changed && <p className="muted">{t("No change to your plan.")}</p>}
           <div className="row" style={{ gap: 8, marginTop: 10 }}>

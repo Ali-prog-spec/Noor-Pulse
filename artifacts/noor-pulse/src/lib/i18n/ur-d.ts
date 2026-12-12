@@ -625,6 +625,7 @@ const ur: Record<string, string> = {
   "Not added: {food}. It is high in sodium, and your profile includes high blood pressure.": "شامل نہیں کیا: {food}۔ اس میں سوڈیم زیادہ ہے اور آپ کی پروفائل میں ہائی بلڈ پریشر ہے۔",
   "Not added: {food}. It doesn't fit your vegetarian diet.": "شامل نہیں کیا: {food}۔ یہ آپ کی سبزی خور خوراک کے مطابق نہیں۔",
   "Not added: {food}. It conflicts with an allergy or food you avoid.": "شامل نہیں کیا: {food}۔ یہ آپ کی الرجی یا پرہیز کی فہرست سے ٹکراتا ہے۔",
+  "Heads-up": "یاد دہانی",
   "Text size": "متن کا سائز",
   "Normal": "عام",
   "Large": "بڑا",

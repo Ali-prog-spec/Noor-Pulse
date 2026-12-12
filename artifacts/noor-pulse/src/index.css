@@ -2646,3 +2646,6 @@ html[data-text="xlarge"] { font-size: 125%; }
 .last10.odd { border-color: #ffb84d; box-shadow: 0 0 0 3px rgba(255,184,77,0.18), 0 12px 28px rgba(120,80,200,0.15); }
 .last10-moon { font-size: 2rem; animation: spl-float 3s ease-in-out infinite; }
 [data-theme="dark"] .last10 { background: linear-gradient(120deg, rgba(110,100,220,0.22), rgba(60,40,80,0.6)); }
+
+.heads-up { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(245, 166, 35, 0.14); border: 1px solid rgba(245, 166, 35, 0.4); font-size: 0.9rem; line-height: 1.5; }
+.heads-up b { display: inline-block; margin-inline-end: 6px; }

@@ -14,6 +14,7 @@ export type AskResult = {
   change: AskChange;
   skipped: { id: string; why: "allergy" | "diet" | "sodium" }[];
   days: AskDay[]; // proposed replacement days (only the ones that change)
+  headsUp?: string[]; // rule-written notes for foods that were added but deserve a thought
   source: "groq" | "fallback";
 };
 

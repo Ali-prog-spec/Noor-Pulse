@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { FOODS, foodById } from "./foods";
 import { fallbackParse } from "./parse";
-import { allowedFood, nutrition } from "./rules";
+import { allowedFood, nutrition, oddNightIftar } from "./rules";
+import { seasonalFruits } from "./parse";
 import type { PeriodMeals } from "./period";
 import type { MealItem, Profile } from "./types";
 
@@ -15,6 +16,7 @@ export type AskResult = {
   change: AskChange;
   skipped: { id: string; why: "allergy" | "diet" | "sodium" }[];
   days: AskDay[]; // proposed replacement days (only the ones that change)
+  headsUp?: string[]; // gentle, rule-written notes for foods that were added but deserve a thought (sugar, heaviness on odd nights, other conditions)
   source: "groq" | "fallback";
 };
 
@@ -126,6 +128,72 @@ export function skipNote(skipped: AskResult["skipped"], p: Profile, ur = false):
       : `I didn't add ${nm}: it conflicts with an allergy or food you avoid.${alt}`;
   }).filter(Boolean);
   return parts.join(" ");
+}
+
+const SWEETS = new Set(["jalebi", "kheer", "halwa", "gulab_jamun", "kulfi", "zarda", "cake", "milkshake", "sugarcane", "sharbat", "cola"]);
+const isHeavy = (f: { fat: number; kcal: number; note?: string }) => f.fat >= 12 || f.kcal >= 300 || /fried/i.test(f.note || "");
+
+/**
+ * Foods that WERE added but deserve a thought. Not blocks: the user decides. Rules write these (never the AI), in plain non-prescriptive words.
+ * Covers sugar with diabetes, heaviness on the odd nights of the last ten, and a few general notes for kidney, heart and pregnancy.
+ */
+export function headsUp(added: MealItem[], p: Profile, meal: AskMeal, day: number, isPeriod: boolean, ur = false): string[] {
+  const foods = Array.from(new Set(added.map((a) => a.foodId))).map(foodById).filter(Boolean) as any[];
+  if (!foods.length) return [];
+  const nm = (f: any) => (ur ? f.urdu || f.name : f.name);
+  const list = (fs: any[]) => fs.map(nm).join(ur ? "، " : ", ");
+  const has = (c: string) => p.conditions.includes(c);
+  const out: string[] = [];
+  const pick = (ok: (x: any) => boolean, ref: any) =>
+    FOODS.filter((x) => x.id !== ref.id && !BASE.has(x.id) && ok(x) && x.tags.includes("nonveg") === ref.tags.includes("nonveg") && allowedFood(x, p))
+      .sort((a, b) => Math.abs(a.kcal - ref.kcal) - Math.abs(b.kcal - ref.kcal)).slice(0, 2).map(nm);
+
+  // 1. Odd night: a heavy Iftar can leave you sluggish for night prayers.
+  if (!isPeriod && oddNightIftar(day) && (meal === "iftar" || meal === "both")) {
+    const heavy = foods.filter(isHeavy);
+    if (heavy.length) {
+      const alts = pick((x) => x.kcal >= 90 && x.kcal <= 260 && x.fat <= 8 && x.sodium !== "high" && x.protein >= 5, heavy[0]);
+      const alt = alts.length ? (ur ? ` ہلکے متبادل: ${alts.join(" یا ")}۔` : ` Lighter options: ${alts.join(" or ")}.`) : "";
+      out.push(ur
+        ? `آج رات آخری عشرے کی طاق رات ہے۔ ${list(heavy)} بھاری ہے اور عبادت کے لیے آپ کو سست کر سکتا ہے۔ آدھی مقدار لیں یا اسے سحری میں رکھیں۔${alt}`
+        : `Tonight is one of the odd nights of the last ten. ${list(heavy)} is heavy and may leave you sluggish for night prayers. Try half a portion, or move it to Sehri.${alt}`);
+    }
+  }
+  // 2. Diabetes and quick sugar.
+  if (has("diabetes")) {
+    const sweet = foods.filter((f) => SWEETS.has(f.id));
+    if (sweet.length) {
+      const fruit = seasonalFruits().map(foodById).find((f) => f && allowedFood(f, p));
+      const alts = [foodById("dahi"), fruit].filter(Boolean).map(nm).concat(ur ? ["چند کھجوریں"] : ["a few dates"]);
+      out.push(ur
+        ? `${list(sweet)} میں تیز چینی ہوتی ہے جو بلڈ شوگر بڑھا سکتی ہے۔ چھوٹی مقدار لیں، یا پروٹین والے کھانے کے بعد۔ متبادل: ${alts.join("، ")}۔ اپنے ڈاکٹر کی ہدایت پر عمل کریں۔`
+        : `${list(sweet)} has quick sugar that can raise blood sugar. A smaller portion, or after a protein-rich meal, is gentler. Alternatives: ${alts.join(", ")}. Follow your clinician's advice.`);
+    }
+  }
+  // 3. Other conditions: short, general notes only.
+  if (has("kidney")) {
+    const k = foods.filter((f) => f.sodium === "high" || f.protein >= 20);
+    if (k.length) out.push(ur
+      ? `${list(k)} میں نمک یا پروٹین زیادہ ہے۔ گردوں کے مسائل میں اکثر ڈاکٹر ان کی مقدار طے کرتے ہیں، اس لیے مقدار کے بارے میں ان سے پوچھ لیں۔`
+      : `${list(k)} is high in salt or protein. With kidney conditions a clinician often sets limits on both, so please check the amount with them.`);
+  }
+  if (has("cardiac")) {
+    const h = foods.filter((f) => isHeavy(f) || f.sodium === "high");
+    if (h.length) out.push(ur
+      ? `${list(h)} تلا ہوا، چکنائی والا یا نمکین ہے۔ دل کے مسائل میں اسے کم مقدار میں رکھنا بہتر ہے؛ اپنے ڈاکٹر کی ہدایت مقدم ہے۔`
+      : `${list(h)} is fried, rich or salty. With heart conditions it is best kept to a small portion; your clinician's advice comes first.`);
+  }
+  if (has("pregnancy")) {
+    const street = foods.filter((f) => ["golgappa", "papdi_chaat", "dahi_bhalla", "shawarma", "samosa", "pakora", "fish_fry"].includes(f.id));
+    const caf = foods.filter((f) => ["chai", "green_tea", "cola"].includes(f.id));
+    if (street.length) out.push(ur
+      ? `${list(street)} اکثر باہر کا کھانا ہوتا ہے۔ حمل میں تازہ اور اچھی طرح پکا ہوا گھر کا بنا کھانا زیادہ محفوظ ہے۔`
+      : `${list(street)} is often street or outside food. In pregnancy, freshly made, well-cooked home food is the safer choice.`);
+    if (caf.length) out.push(ur
+      ? `${list(caf)} میں کیفین ہوتی ہے۔ حمل میں اسے کم رکھنے کا مشورہ دیا جاتا ہے؛ اپنے ڈاکٹر سے مقدار پوچھ لیں۔`
+      : `${list(caf)} contains caffeine. In pregnancy it is usually advised to keep caffeine low; ask your clinician how much is right for you.`);
+  }
+  return out;
 }
 
 const NEG = /\b(don'?t|do not|dont|no|not|without|avoid|skip|nahi|nahin|na|hate|allergic|bored of|tired of)\b/;
