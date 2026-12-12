@@ -132,7 +132,9 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const weekCost = (pl: typeof s.plan) => groceryList(pl, s.day, weekTo, p, s.period, s.periodMeals).filter((l) => !haveSet.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
   const costNow = res && afterPlan ? weekCost(s.plan) : 0, costAfter = res && afterPlan ? weekCost(afterPlan) : 0;
   const delta = costAfter - costNow;
-  const changed = !!res && (res.days.length > 0 || !!willMark);
+  // Only a real difference counts: the server returns today even when every proposed food was blocked (e.g. samosa with hypertension).
+  const sentNow = res ? sendDays(willMark) : [];
+  const changed = !!res && (!!willMark || res.days.some((d) => { const o = sentNow.find((x) => x.day === d.day); return !o || JSON.stringify([d.sehri, d.iftar, d.period]) !== JSON.stringify([o.sehri, o.iftar, o.period]); }));
   const after = res?.days[0];
   const meals: string[] = res && after ? targetSlots(res.change.meal, !!after.isPeriod) : [];
 
@@ -234,7 +236,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
                   </div>
                 )}
                 {res.change.remove.length > 0 && <div><span className="pill">{t("Removed")}</span> {res.change.remove.map(name).join(", ")}</div>}
-                {res.change.add.length > 0 && <div><span className="pill amber">{t("Added")}</span> {res.change.add.map((a) => name(a.foodId)).join(", ")}</div>}
+                {res.change.add.some((a) => !res.skipped.some((k) => k.id === a.foodId)) && <div><span className="pill amber">{t("Added")}</span> {res.change.add.filter((a) => !res.skipped.some((k) => k.id === a.foodId)).map((a) => name(a.foodId)).join(", ")}</div>}
                 <div className="muted">{res.change.scope === "rest" ? t("Applies to today and the rest of Ramadan.") : t("Applies to today only.")}</div>
                 {moves.map((m) => (
                   <div key={`${m.toDay}-${m.slot}`} className="why rotate-why">↻ <b>{name(m.foodId)}</b> {t("moves to Day {n}", { n: m.toDay })} ({t(m.slot)}), {t("in place of")} {name(m.outId)}. {t("You still get it, just later, so your plan stays varied.")}</div>
