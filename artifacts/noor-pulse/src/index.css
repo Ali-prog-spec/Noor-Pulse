@@ -2390,3 +2390,14 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 .day-chip.is-cur.is-past { background: rgba(255,158,27,0.25); border-color: #ffb84d; color: #fff; }
 .past-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .past-nav { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0; }
+
+/* Grocery teaser on Today: roomier, with a badge and lift */
+.gro-teaser { margin: 22px 0; padding: 18px 20px; gap: 16px; border-radius: 24px; background: linear-gradient(120deg, rgba(255,184,77,0.30), rgba(245,130,13,0.10) 60%, rgba(255,255,255,0.55)); backdrop-filter: blur(6px); box-shadow: 0 10px 28px rgba(150,80,10,0.12); transition: transform .2s ease, box-shadow .2s ease; cursor: pointer; }
+.gro-teaser:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(150,80,10,0.2); }
+.gro-teaser-ic { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 16px; font-size: 1.6rem; background: #fffaf2; border: 1px solid rgba(245,130,13,0.35); box-shadow: 0 6px 14px rgba(245,130,13,0.25); }
+.gro-teaser b { font-size: 1.08rem; }
+.gro-teaser small { margin-top: 2px; }
+.gro-teaser-go { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,158,27,0.18); font-weight: 700; transition: transform .2s ease; }
+.gro-teaser:hover .gro-teaser-go { transform: translateX(4px); }
+.rtl .gro-teaser:hover .gro-teaser-go { transform: scaleX(-1) translateX(4px); }
+[data-theme="dark"] .gro-teaser { background: linear-gradient(120deg, rgba(245,130,13,0.28), rgba(40,30,50,0.7)); }
