@@ -37,7 +37,7 @@ export function LineChart({
 
   return (
     <div>
-      <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={shown}>
+      <svg viewBox={`0 0 ${w} ${height}`} width="100%" style={{ maxHeight: 230, display: "block" }} role="img" aria-label={shown}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#f5820d" stopOpacity="0.28" />
