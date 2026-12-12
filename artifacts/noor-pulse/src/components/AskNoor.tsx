@@ -124,7 +124,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     : [];
   const afterPlan = res ? applyMoves(s.plan.map((d) => { const nd = res.days.find((x) => x.day === d.day); return nd && !nd.isPeriod ? { ...d, sehri: nd.sehri, iftar: nd.iftar } : d; }), moves, name) : null;
   const weekTo = Math.min(30, s.day + 6), haveSet = new Set(s.pantry ?? []);
-  const weekCost = (pl: typeof s.plan) => groceryList(pl, s.day, weekTo, p, s.period, s.periodMeals, s.household ?? 1).filter((l) => !haveSet.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
+  const weekCost = (pl: typeof s.plan) => groceryList(pl, s.day, weekTo, p, s.period, s.periodMeals).filter((l) => !haveSet.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
   const costNow = res && afterPlan ? weekCost(s.plan) : 0, costAfter = res && afterPlan ? weekCost(afterPlan) : 0;
   const delta = costAfter - costNow;
   const changed = !!res && (res.days.length > 0 || !!willMark);

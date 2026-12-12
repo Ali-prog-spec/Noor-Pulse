@@ -20,7 +20,7 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
   const [copied, setCopied] = useState(false);
   const days = RANGES.find((r) => r.id === range)!.days;
   const to = Math.min(30, s.day + days - 1);
-  const lines = useMemo(() => groceryList(s.plan, s.day, to, s.profile!, myPeriodDays(s), s.periodMeals, s.household ?? 1), [s.plan, s.day, to, s.profile, s.period, s.periodMeals, s.household]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = useMemo(() => groceryList(s.plan, s.day, to, s.profile!, myPeriodDays(s), s.periodMeals), [s.plan, s.day, to, s.profile, s.period, s.periodMeals]); // eslint-disable-line react-hooks/exhaustive-deps
   const [recipe, setRecipe] = useState<string | null>(null);
   const done = new Set(s.grocery ?? []);
   const have = new Set(s.pantry ?? []);
@@ -40,7 +40,7 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
   ));
   const toggleHave = (id: string) => update({ pantry: have.has(id) ? (s.pantry ?? []).filter((x) => x !== id) : [...(s.pantry ?? []), id], grocery: (s.grocery ?? []).filter((x) => x !== id) });
   const toggle = (id: string) => update({ grocery: done.has(id) ? (s.grocery ?? []).filter((x) => x !== id) : [...(s.grocery ?? []), id] });
-  const text = () => `🛒 Noor Pulse · ${(s.household ?? 1) > 1 ? `👨‍👩‍👧 ${s.household} · ` : ""}${t(RANGES.find((r) => r.id === range)!.label)} (${t("Day {n}", { n: s.day })}–${to})\n` +
+  const text = () => `🛒 Noor Pulse · ${t(RANGES.find((r) => r.id === range)!.label)} (${t("Day {n}", { n: s.day })}–${to})\n` +
     GROCERY_CATS.flatMap((c) => { const ls = need.filter((l) => l.cat === c); return ls.length ? [`\n${t(c)}`, ...ls.map((l) => `• ${label(l)} × ${qtyText(l)}`)] : []; }).join("\n") +
     `\n\n≈ Rs ${total.toLocaleString("en-PK")}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {} };
@@ -114,21 +114,11 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
             <div className="gp-seg" role="tablist">
               {RANGES.map((r) => <button key={r.id} type="button" role="tab" aria-selected={range === r.id} className={range === r.id ? "on" : ""} onClick={() => setRange(r.id)}>{t(r.label)}</button>)}
             </div>
-            <div className="gp-budget gp-household">
-              <label>👨‍👩‍👧 {t("Cooking for")}
-                <span className="gp-stepper">
-                  <button type="button" aria-label={t("Decrease")} disabled={(s.household ?? 1) <= 1} onClick={() => update({ household: Math.max(1, (s.household ?? 1) - 1) })}>−</button>
-                  <b>{s.household ?? 1}</b>
-                  <button type="button" aria-label={t("Increase")} disabled={(s.household ?? 1) >= 12} onClick={() => update({ household: Math.min(12, (s.household ?? 1) + 1) })}>+</button>
-                  <span className="gp-people">{(s.household ?? 1) === 1 ? t("person") : t("people")}</span>
-                </span>
-              </label>
-            </div>
             <div className="gp-budget">
               <label>{t("Weekly budget (optional)")}
                 <span className="gp-budget-in">Rs <input type="number" inputMode="numeric" min={0} max={1000000} step={100} value={s.budget ?? ""} placeholder="e.g. 5000" onChange={(e) => { const n = Math.round(Number(e.target.value)); update({ budget: Number.isFinite(n) && n > 0 ? Math.min(1000000, n) : null }); }} /></span>
               </label>
-              {s.budget ? (() => { const wk = groceryList(s.plan, s.day, Math.min(30, s.day + 6), s.profile!, myPeriodDays(s), s.periodMeals, s.household ?? 1).filter((l) => !have.has(l.foodId)).reduce((a, l) => a + l.cost, 0); const r = Math.min(100, Math.round((wk / s.budget) * 100)); return (
+              {s.budget ? (() => { const wk = groceryList(s.plan, s.day, Math.min(30, s.day + 6), s.profile!, myPeriodDays(s), s.periodMeals).filter((l) => !have.has(l.foodId)).reduce((a, l) => a + l.cost, 0); const r = Math.min(100, Math.round((wk / s.budget) * 100)); return (
                 <div className="gp-budget-bar"><div className={`gp-budget-fill ${wk > s.budget ? "over" : ""}`} style={{ width: `${r}%` }} /><small>{t("Next 7 days: Rs {a} of Rs {b}", { a: wk.toLocaleString("en-PK"), b: s.budget.toLocaleString("en-PK") })}{wk > s.budget ? ` · ${t("over by Rs {n}", { n: (wk - s.budget).toLocaleString("en-PK") })}` : ""}</small></div>
               ); })() : null}
             </div>

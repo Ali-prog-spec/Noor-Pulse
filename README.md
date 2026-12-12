@@ -13,7 +13,7 @@ An AI-assisted Ramadan energy, nutrition and health companion for Pakistani user
 3. **Today** – Sehri/Iftar options, the live sky clock (device clock vs. the city's sunrise/sunset), and prayer/water times.
 4. **Past days** – click a previous day on the ribbon: read-only, so history can't be edited.
 5. **Ask Noor** – type `swap chana chaat for khichdi at iftar`. Rules answer first, then you see a grocery cost preview and the swapped dish is rotated to a later day. Open **History** to continue an earlier chat.
-6. **Grocery** – switch 3 / 7 / 30 days, set household size and a weekly budget, tick items off. Everything is labelled as an AI estimate.
+6. **Grocery** – switch 3 / 7 / 30 days, set a weekly budget, tick items off. Everything is labelled as an AI estimate.
 7. **Settings → Export 30-day plan** – prints a PDF you can use offline.
 8. **Progress → Share my week** – generates a WhatsApp-ready image (no name or email on it).
 9. Try the **text-size toggle (Aa)**, the **theme** toggle and **اردو**.
@@ -53,4 +53,4 @@ Secrets live only in `.env` (git-ignored) and the Vercel environment settings.
 
 ## Features
 
-Personalised 30-day plan · evening check-in adaptation with "Why am I seeing this?" · Ask Noor (text, voice, photo) with history · meal logging · grocery list with recipes, pantry, household size and budget · 30-day PDF export · prayer, Sehri and Iftar times · weekly summary and WhatsApp share card · clinician PDF · period tracker · Last ten nights · English/Urdu · light/dark theme · adjustable text size · guest mode.
+Personalised 30-day plan · evening check-in adaptation with "Why am I seeing this?" · Ask Noor (text, voice, photo) with history · meal logging · grocery list with recipes, pantry and budget · 30-day PDF export · prayer, Sehri and Iftar times · weekly summary and WhatsApp share card · clinician PDF · period tracker · Last ten nights · English/Urdu · light/dark theme · adjustable text size · guest mode.
