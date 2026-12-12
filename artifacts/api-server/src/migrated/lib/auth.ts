@@ -31,6 +31,7 @@ function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
+let memorySecret: string | undefined;
 function getSecret(): string {
   const configuredSecret = process.env.AUTH_SECRET ?? process.env.SESSION_SECRET;
   if (configuredSecret && configuredSecret.length >= 16) {
@@ -41,13 +42,18 @@ function getSecret(): string {
   if (process.env.DATABASE_URL) {
     return crypto.createHmac("sha256", "noor-pulse-session-secret").update(process.env.DATABASE_URL).digest("hex");
   }
-  ensureDir();
-  if (fs.existsSync(SECRET_FILE)) {
-    return fs.readFileSync(SECRET_FILE, "utf8").trim();
+  try {
+    ensureDir();
+    if (fs.existsSync(SECRET_FILE)) {
+      return fs.readFileSync(SECRET_FILE, "utf8").trim();
+    }
+    const generated = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(SECRET_FILE, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    // Read-only filesystem (serverless) and no SESSION_SECRET: use a per-process key. Set SESSION_SECRET for stable sessions.
+    return (memorySecret ??= crypto.randomBytes(32).toString("hex"));
   }
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(SECRET_FILE, generated, { mode: 0o600 });
-  return generated;
 }
 
 export function hashPassword(password: string): string {

@@ -10,9 +10,17 @@ if (!process.env.DATABASE_URL) {
   console.warn("[db] DATABASE_URL is not set: accounts and sync are unavailable (guest mode and AI features still work).");
 }
 
+// Hosted Postgres (Neon, Supabase, ...) needs TLS; local Postgres usually doesn't. The URL's own ?sslmode wins.
+const url = process.env.DATABASE_URL ?? "";
+const isLocal = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(url);
+const needsTls = !!url && !isLocal && !/sslmode=/.test(url);
+// Serverless: every warm instance holds its own pool, so keep it tiny (use the provider's pooled connection string).
+const serverless = !!process.env.VERCEL;
+
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 10,
+  ...(needsTls ? { ssl: { rejectUnauthorized: false } } : {}),
+  max: serverless ? 2 : 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 8_000,
 });
