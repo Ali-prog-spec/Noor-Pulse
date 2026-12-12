@@ -2496,19 +2496,25 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 @media (max-width: 480px) { .brand-sky { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bs-sun-glow, .bs-moon-glow, .bs-rays { animation: none; } }
 
-/* 3D falling stars inside the Today hero */
+/* Shooting stars inside the Today hero */
 .hero-fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; perspective: 520px; z-index: 0; border-radius: inherit; }
-.fall-star { position: absolute; top: -12%; transform-style: preserve-3d; opacity: 0; animation: fall-down linear infinite; will-change: transform; }
-.fall-star svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-linejoin: round; stroke-width: 2.6; }
-.fs-front { fill: #ffe49a; stroke: #ffe49a; transform: translateZ(2.5px); filter: drop-shadow(0 0 5px rgba(255,200,90,0.85)); }
+.shoot { position: absolute; height: 20px; display: flex; align-items: center; opacity: 0; transform-origin: 0 50%; animation: shoot-go ease-out infinite; }
+.shoot-head { position: relative; flex: none; width: 20px; height: 20px; order: -1; transform-style: preserve-3d; animation: shoot-spin 1.4s linear infinite; }
+.shoot-head svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-linejoin: round; stroke-width: 2.6; }
+.shoot-tail { flex: 1; height: 3px; margin-left: -6px; border-radius: 3px; background: linear-gradient(90deg, rgba(255,226,150,0.95), rgba(255,190,80,0.45) 40%, transparent); filter: blur(.4px); }
+.fs-front { fill: #ffe49a; stroke: #ffe49a; transform: translateZ(2.5px); filter: drop-shadow(0 0 6px rgba(255,200,90,0.95)); }
 .fs-back { fill: #f0a53a; stroke: #f0a53a; transform: translateZ(-2.5px); }
-.fall-star.h1 .fs-front { fill: #ffd0e0; stroke: #ffd0e0; filter: drop-shadow(0 0 5px rgba(255,160,200,0.8)); } .fall-star.h1 .fs-back { fill: #f08fb4; stroke: #f08fb4; }
-.fall-star.h2 .fs-front { fill: #d4e6ff; stroke: #d4e6ff; filter: drop-shadow(0 0 5px rgba(150,190,255,0.8)); } .fall-star.h2 .fs-back { fill: #8fb4f0; stroke: #8fb4f0; }
-@keyframes fall-down {
-  0% { transform: translate3d(0, -10%, 0) rotateX(0deg) rotateY(0deg) rotateZ(-10deg); opacity: 0; }
-  8% { opacity: .95; }
-  85% { opacity: .85; }
-  100% { transform: translate3d(var(--dx), 560px, 60px) rotateX(300deg) rotateY(var(--sp)) rotateZ(25deg); opacity: 0; }
+.shoot.h1 .fs-front { fill: #ffd0e0; stroke: #ffd0e0; filter: drop-shadow(0 0 6px rgba(255,160,200,0.9)); } .shoot.h1 .fs-back { fill: #f08fb4; stroke: #f08fb4; }
+.shoot.h1 .shoot-tail { background: linear-gradient(90deg, rgba(255,208,224,0.95), rgba(240,143,180,0.45) 40%, transparent); }
+.shoot.h2 .fs-front { fill: #d4e6ff; stroke: #d4e6ff; filter: drop-shadow(0 0 6px rgba(150,190,255,0.9)); } .shoot.h2 .fs-back { fill: #8fb4f0; stroke: #8fb4f0; }
+.shoot.h2 .shoot-tail { background: linear-gradient(90deg, rgba(212,230,255,0.95), rgba(143,180,240,0.45) 40%, transparent); }
+/* Streak down-left over ~1.6s, then rest until the next cycle. */
+@keyframes shoot-go {
+  0% { opacity: 0; transform: rotate(-32deg) translateX(0); }
+  3% { opacity: 1; }
+  20% { opacity: 1; transform: rotate(-32deg) translateX(-420px); }
+  24%, 100% { opacity: 0; transform: rotate(-32deg) translateX(-470px); }
 }
+@keyframes shoot-spin { to { transform: rotateY(360deg); } }
 .hero > *:not(.hero-fall):not(.stars):not(.hero-orb) { position: relative; z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .fall-star { animation: none; opacity: .5; top: 20%; } }
+@media (prefers-reduced-motion: reduce) { .shoot, .shoot-head { animation: none; } .shoot { opacity: 0; } }

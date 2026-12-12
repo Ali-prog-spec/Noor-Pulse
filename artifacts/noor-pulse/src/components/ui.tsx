@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "./LocaleContext";
-import { cityById, fmtClock, nowMinutesPKT, timesFor } from "@/lib/prayer";
+import { cityById, fmtClock, timesFor } from "@/lib/prayer";
 
 export function Logo({ size = 22 }: { size?: number }) {
   return (
@@ -358,7 +358,8 @@ export function BrandSky({ city }: { city?: string }) {
   let cid = city;
   if (!cid) { try { cid = JSON.parse(localStorage.getItem("ramadan-sync-v1") ?? "{}").city; } catch { /* default city */ } }
   const tm = timesFor(now, cityById(cid ?? "karachi"));
-  const t = nowMinutesPKT(now);
+  // The device's own clock (so it matches what the user sees), against the city's sunrise and sunset clock times.
+  const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   const sr = tm.sunrise, ss = tm.maghrib;
   const dayP = (t - sr) / (ss - sr);                       // 0 at sunrise, 1 at sunset
   const nightP = ((t - ss + 1440) % 1440) / (sr + 1440 - ss); // 0 at sunset, 1 at next sunrise
