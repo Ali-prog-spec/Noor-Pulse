@@ -23,7 +23,7 @@ export async function enableReminders(): Promise<"granted" | "denied" | "unsuppo
   return perm === "granted" ? "granted" : "denied";
 }
 
-const SLOT_MSG = [
+export const SLOT_MSG = [
   "Iftar was a little while ago: sip some water now.",
   "After Taraweeh: have a glass of water.",
   "Before you sleep: drink some water, then rest well.",

@@ -3,6 +3,8 @@ import { foodById } from "@/lib/foods";
 import { myPeriodDays } from "@/lib/period";
 import { nutrition } from "@/lib/rules";
 import { CONDITION_LABELS, DISCLAIMER } from "@/lib/safety";
+import { makePdf, type PdfBlock } from "@/lib/pdfdoc";
+import PdfDownload from "./PdfDownload";
 import { useT } from "./LocaleContext";
 import { ExpandTool } from "./Motion";
 import type { Ctx } from "./store";
@@ -27,49 +29,41 @@ export default function ClinicianReport({ ctx }: { ctx: Ctx }) {
   const pdays = myPeriodDays(s);
   const usual = (p.usualFoods ?? []).map((i) => foodById(i.foodId)?.name).filter(Boolean).join(", ");
 
+  async function buildPdf(): Promise<Blob> {
+    const B: PdfBlock[] = [
+      { k: "title", text: "Noor Pulse — Ramadan summary for clinician" },
+      { k: "sub", text: `Generated ${today} · Ramadan day ${s.day} of 30 · Self-reported data and app estimates` },
+      { k: "h2", text: "Profile" },
+      { k: "para", text: `${p.age} y · ${p.sex} · ${p.heightCm} cm · ${p.weightKg} kg · diet: ${p.diet === "vegetarian" ? "vegetarian" : "no restriction"} · activity: ${p.activity} · usual sleep ${p.sleepHours} h` },
+      { k: "para", text: `Conditions listed: ${conditions.length ? conditions.join("; ") : "none"}${p.diabetesType && p.conditions.includes("diabetes") ? ` (diabetes: ${p.diabetesType})` : ""}` },
+      { k: "para", text: `Allergies: ${allergies.length ? allergies.join("; ") : "none listed"}` },
+      { k: "para", text: `Discussed with clinician before Ramadan: ${p.clinicianStatus === "discussed" ? "yes" : "not yet"}${p.clinicianNotes ? ` · Notes: ${p.clinicianNotes}` : ""}` },
+    ];
+    if (usual) B.push({ k: "para", text: `Usual foods: ${usual}` });
+    if (pdays.length) B.push({ k: "para", text: `Period days marked during Ramadan: ${pdays.join(", ")} (these days are not fasting days in the app)` });
+    B.push({ k: "h2", text: "Energy estimate (app, not prescriptive)" },
+      { k: "para", text: `Estimated daily need ≈ ${est.tdee} kcal; Ramadan target ≈ ${est.target} kcal (range ${est.low}–${est.high}); protein ${est.proteinLow}–${est.proteinHigh} g.` },
+      { k: "h2", text: "What was logged" },
+      { k: "para", text: `Meals logged on ${mealDays.length} day(s), average ≈ ${avg(perDay.map((n) => n.kcal), 0)} kcal · protein ≈ ${avg(perDay.map((n) => n.protein), 0)} g on those days.` },
+      { k: "para", text: `Check-ins: ${ci.length} · average energy ${avg(ci.map((c) => c.energy))}/5 · appetite ${avg(ci.map((c) => c.appetite))}/5 · sleep ${avg(ci.map((c) => c.sleep))} h · Sehri missed on ${ci.filter((c) => c.missedSehri && !pdays.includes(c.day)).length} day(s) · water reminders completed on average ${avg(hyd)} of 4 per day.` });
+    if (symptoms.length) B.push({ k: "para", text: `Symptoms noted: ${symptoms.map((c) => `day ${c.day}: ${c.symptoms.trim()}`).join("; ")}` });
+    if (glu.length || bp.length) {
+      B.push({ k: "h2", text: "Readings entered by the user" });
+      if (glu.length) B.push({ k: "para", text: `Glucose: ${glu.map((r) => `day ${r.day}: ${r.value} ${r.unit}${r.context ? ` (${r.context})` : ""}`).join("; ")}` });
+      if (bp.length) B.push({ k: "para", text: `Blood pressure: ${bp.map((r) => `day ${r.day}: ${r.value}/${r.value2 ?? "?"} ${r.unit}${r.context ? ` (${r.context})` : ""}`).join("; ")}` });
+    }
+    if (adjustments.length) { B.push({ k: "h2", text: "Recent plan adjustments" }); adjustments.forEach((a) => B.push({ k: "para", text: `• Day ${a.day}: ${a.change}` })); }
+    B.push({ k: "foot", text: `${DISCLAIMER} This summary contains self-reported entries and rough estimates; it is not a diagnosis or a medical record.` });
+    return makePdf(B, { footer: "Noor Pulse · clinician summary" });
+  }
+
   return (
     <>
       <ExpandTool eyebrow={t("FOR YOUR DOCTOR")} title={t("Clinician summary (PDF)")} defaultOpen={false}>
-        <p className="muted" style={{ marginTop: 0 }}>{t("A one-page summary of your profile, meal log, check-ins and readings to bring to a doctor. It opens your browser's print dialog: choose “Save as PDF”. Nothing is uploaded.")}</p>
-        <button className="gold" onClick={() => window.print()}>{t("📄 Download summary (PDF)")}</button>
+        <p className="muted" style={{ marginTop: 0 }}>{t("A one-page summary of your profile, meal log, check-ins and readings to bring to a doctor. It is made on your device and works on iPhone, Android and computers. Nothing is uploaded.")}</p>
+        <PdfDownload label={t("📄 Download summary (PDF)")} filename="Noor-Pulse-clinician-summary.pdf" build={buildPdf} />
       </ExpandTool>
 
-      <div className="print-report" aria-hidden="true">
-        <h1>Noor Pulse — Ramadan summary for clinician</h1>
-        <p className="pr-sub">Generated {today} · Ramadan day {s.day} of 30 · Self-reported data and app estimates</p>
-
-        <h2>Profile</h2>
-        <p>{p.age} y · {p.sex} · {p.heightCm} cm · {p.weightKg} kg · diet: {p.diet === "vegetarian" ? "vegetarian" : "no restriction"} · activity: {p.activity} · usual sleep {p.sleepHours} h</p>
-        <p><b>Conditions listed:</b> {conditions.length ? conditions.join("; ") : "none"}{p.diabetesType && p.conditions.includes("diabetes") ? ` (diabetes: ${p.diabetesType})` : ""}</p>
-        <p><b>Allergies:</b> {allergies.length ? allergies.join("; ") : "none listed"}</p>
-        <p><b>Discussed with clinician before Ramadan:</b> {p.clinicianStatus === "discussed" ? "yes" : "not yet"}{p.clinicianNotes ? ` · Notes: ${p.clinicianNotes}` : ""}</p>
-        {usual && <p><b>Usual foods:</b> {usual}</p>}
-        {pdays.length > 0 && <p><b>Period days marked during Ramadan:</b> {pdays.join(", ")} (these days are not fasting days in the app)</p>}
-
-        <h2>Energy estimate (app, not prescriptive)</h2>
-        <p>Estimated daily need ≈ {est.tdee} kcal; Ramadan target ≈ {est.target} kcal (range {est.low}–{est.high}); protein {est.proteinLow}–{est.proteinHigh} g.</p>
-
-        <h2>What was logged</h2>
-        <p>Meals logged on {mealDays.length} day(s), average ≈ {avg(perDay.map((n) => n.kcal), 0)} kcal · protein ≈ {avg(perDay.map((n) => n.protein), 0)} g on those days.</p>
-        <p>Check-ins: {ci.length} · average energy {avg(ci.map((c) => c.energy))}/5 · appetite {avg(ci.map((c) => c.appetite))}/5 · sleep {avg(ci.map((c) => c.sleep))} h · Sehri missed on {ci.filter((c) => c.missedSehri && !pdays.includes(c.day)).length} day(s) · water reminders completed on average {avg(hyd)} of 4 per day.</p>
-        {symptoms.length > 0 && <p><b>Symptoms noted:</b> {symptoms.map((c) => `day ${c.day}: ${c.symptoms.trim()}`).join("; ")}</p>}
-
-        {(glu.length > 0 || bp.length > 0) && (
-          <>
-            <h2>Readings entered by the user</h2>
-            {glu.length > 0 && <p><b>Glucose:</b> {glu.map((r) => `day ${r.day}: ${r.value} ${r.unit}${r.context ? ` (${r.context})` : ""}`).join("; ")}</p>}
-            {bp.length > 0 && <p><b>Blood pressure:</b> {bp.map((r) => `day ${r.day}: ${r.value}/${r.value2 ?? "?"} ${r.unit}${r.context ? ` (${r.context})` : ""}`).join("; ")}</p>}
-          </>
-        )}
-
-        {adjustments.length > 0 && (
-          <>
-            <h2>Recent plan adjustments</h2>
-            <ul>{adjustments.map((a, i) => <li key={i}>Day {a.day}: {a.change}</li>)}</ul>
-          </>
-        )}
-        <p className="pr-foot">{DISCLAIMER} This summary contains self-reported entries and rough estimates; it is not a diagnosis or a medical record.</p>
-      </div>
     </>
   );
 }

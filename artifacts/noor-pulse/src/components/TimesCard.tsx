@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { CITIES, cityById, fmtClock, hydrationTimes, nextEvent, timesFor } from "@/lib/prayer";
 import { useLocale, useT } from "./LocaleContext";
 import { ScrollFlow } from "./Motion";
-import { enableReminders, showNotice } from "./useReminders";
+import { enableReminders, showNotice, SLOT_MSG } from "./useReminders";
+import { buildReminderIcs, openIcs } from "@/lib/ics";
+import { myPeriodDays } from "@/lib/period";
 import { SkyClock } from "./ui";
 import type { Ctx } from "./store";
 
@@ -33,7 +35,13 @@ export default function TimesCard({ ctx }: { ctx: Ctx }) {
     if (r === "granted") {
       update({ notify: true });
       showNotice(t("💧 Reminders are on"), t("We'll remind you to drink water at the right times, tied to Iftar and Sehri."), "hydration-test");
-    } else setMsg(r === "unsupported" ? t("This browser doesn't support notifications.") : t("Notifications are blocked. Allow them in your browser's site settings, then try again."));
+    } else setMsg(r === "unsupported" ? t("This browser can't send notifications (iPhone Safari can't unless the site is added to your Home Screen). Tap “Add to calendar” instead: it works on every phone.") : t("Notifications are blocked. Allow them in your browser's site settings, then try again."));
+  }
+
+  function addToCalendar() {
+    setMsg("");
+    try { openIcs(buildReminderIcs({ cityId: s.city, day: s.day, start: s.startDate, period: myPeriodDays(s), t, slotMsg: SLOT_MSG, slotNames })); setMsg(t("Reminders file ready. Choose “Add All” to put them in your calendar.")); }
+    catch { setMsg(t("Couldn't create the calendar file on this device.")); }
   }
 
   return (
@@ -61,9 +69,12 @@ export default function TimesCard({ ctx }: { ctx: Ctx }) {
           <span className="muted" style={{ fontSize: "0.82rem" }}>
             {t("Water reminders")}: {hyd.map((h) => `${t(slotNames[h.slot])} ${fmtClock(((h.at % 1440) + 1440) % 1440, ur)}`).join(" · ")}
           </span>
-          <button type="button" className={s.notify ? "ghost small" : "gold small"} onClick={toggle}>
-            {s.notify ? t("🔔 Reminders on · turn off") : t("🔔 Remind me to drink water")}
-          </button>
+          <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className={s.notify ? "ghost small" : "gold small"} onClick={toggle}>
+              {s.notify ? t("🔔 Reminders on · turn off") : t("🔔 Remind me to drink water")}
+            </button>
+            <button type="button" className="ghost small" onClick={addToCalendar}>{t("📅 Add to calendar")}</button>
+          </span>
         </div>
         {msg && <p className="err" style={{ margin: "8px 0 0" }}>{msg}</p>}
         <p className="muted" style={{ fontSize: "0.78rem", margin: "8px 0 0" }}>
