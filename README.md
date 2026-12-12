@@ -16,7 +16,7 @@ An AI-assisted Ramadan energy, nutrition and health companion for Pakistani user
 6. **Grocery** – switch 3 / 7 / 30 days, set a weekly budget, tick items off. Everything is labelled as an AI estimate.
 7. **Settings → Export 30-day plan** – prints a PDF you can use offline.
 8. **Progress → Share my week** – generates a WhatsApp-ready image (no name or email on it).
-9. Try the **text-size toggle (Aa)**, the **theme** toggle and **اردو**.
+9. Try **Settings → Text size**, the **theme** toggle and **اردو**.
 10. From Day 20 a **Last ten nights** card appears on the odd nights.
 
 ## How the AI is used (and kept safe)

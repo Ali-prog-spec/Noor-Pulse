@@ -15,7 +15,7 @@ import { myPeriodDays } from "@/lib/period";
 import { demoState } from "@/lib/demo";
 import GroceryList from "./GroceryList";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
-import { ICONS, LocaleToggle, Logo, TextSizeToggle, ThemeToggle, UserMenu } from "./ui";
+import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
 import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
 
 const NAV = ["home", "ask", "log", "grocery", "checkin", "health", "progress", "settings"] as const;
@@ -364,7 +364,6 @@ export default function App() {
                     <button type="button" className="gold small" onClick={() => openAuth("signup")}>{t("Sign up")}</button>
                   </>
                 )}
-                <TextSizeToggle size={s.textSize ?? "normal"} onChange={(v) => update({ textSize: v })} />
                 <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
                 <LocaleToggle locale={s.locale} onChange={switchLocale} />
               </div>
@@ -568,7 +567,6 @@ export default function App() {
                   ) : (
                     <button type="button" className="ghost small" onClick={() => openAuth("login")}>{t("Sign in")}</button>
                   )}
-                  <TextSizeToggle size={s.textSize ?? "normal"} onChange={(v) => update({ textSize: v })} />
                   <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
                   <LocaleToggle locale={s.locale} onChange={switchLocale} />
                   <span className="pill amber" style={{ margin: 0 }}>{t("Day {n} / 30", { n: s.day })}</span>

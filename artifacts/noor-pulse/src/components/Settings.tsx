@@ -82,6 +82,7 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
           <div className="grid">
             <div><label>{t("Theme")}</label><select value={s.theme} onChange={(e) => update({ theme: e.target.value as "light" | "dark" })}><option value="light">{t("Light")}</option><option value="dark">{t("Dark")}</option></select></div>
             <div><label>{t("Language")}</label><select value={s.locale} onChange={(e) => update({ locale: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">اردو</option></select></div>
+            <div><label>{t("Text size")}</label><select value={s.textSize ?? "normal"} onChange={(e) => update({ textSize: e.target.value as "normal" | "large" | "xlarge" })}><option value="normal">{t("Normal")}</option><option value="large">{t("Large")}</option><option value="xlarge">{t("Extra large")}</option></select></div>
           </div>
         </div>
       </ScrollFlow>
