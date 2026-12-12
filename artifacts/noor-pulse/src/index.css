@@ -2603,3 +2603,9 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 .gp-budget-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #ffb84d, #f5820d); transition: width .5s ease; } .gp-budget-fill.over { background: linear-gradient(90deg, #f0788a, #d9304f); }
 .gp-budget:has(.gp-budget-bar) { padding-bottom: 28px; }
 .rotate-why { margin-top: 8px; }
+
+/* Meal chips: tappable recipe chips look exactly like plain chips (same size, no raised button shadow) */
+button.meal-chip.recipe-chip { font-family: inherit; font-size: 0.84rem; font-weight: 500; line-height: 1.4; padding: 5px 11px; min-height: 0; border-radius: 10px; box-shadow: none; text-transform: none; letter-spacing: normal; background: rgba(255, 253, 249, 0.95); border: 1px solid var(--line); color: var(--ink); cursor: pointer; transform: none; }
+button.meal-chip.recipe-chip:hover:not(:disabled) { border-color: var(--amber); background: rgba(255,158,27,0.12); transform: none; box-shadow: none; }
+[data-theme="dark"] button.meal-chip.recipe-chip { background: rgba(255, 224, 178, 0.08); border-color: rgba(255, 224, 178, 0.14); color: #faf5ec; }
+.meal-chip.recipe-chip [aria-hidden="true"] { font-size: .8em; opacity: .75; }

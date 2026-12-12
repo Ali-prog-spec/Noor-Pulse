@@ -186,13 +186,17 @@ function routineFor(day: number, p: Profile): string[] {
   return r;
 }
 
+// The same plain "daal" every day gets boring: rotate through named lentils and kala chana (all similar in protein and calories).
+const DAAL_ROTATION = ["daal", "daal_moong", "daal_chana", "daal_mash", "kala_chana"];
+const varyDaal = (opts: MealItem[][], d: number, k: number): MealItem[][] => opts.map((o, oi) => o.map((x) => (x.foodId === "daal" ? { ...x, foodId: DAAL_ROTATION[(d + k + oi) % DAAL_ROTATION.length] } : x)));
+
 export function generatePlan(p: Profile): PlanDay[] {
   const days: PlanDay[] = [];
   for (let d = 1; d <= 30; d++) {
     days.push({
       day: d,
-      sehri: pickOptions(SEHRI, d - 1, p, 2),
-      iftar: pickOptions(IFTAR, d - 1, p, 2),
+      sehri: varyDaal(pickOptions(SEHRI, d - 1, p, 2), d, 0),
+      iftar: varyDaal(pickOptions(IFTAR, d - 1, p, 2), d, 2),
       routine: routineFor(d, p),
       scale: { sehri: 1, iftar: 1 },
       adjustments: [],
