@@ -20,8 +20,8 @@ export function demoState(base: Pick<State, "locale" | "theme" | "city">): Parti
 
   const meals: MealLog[] = [];
   let n = 0;
-  const log = (day: number, mealType: MealLog["mealType"], items: MealLog["items"]) =>
-    meals.push({ id: `demo-${++n}`, day, mealType, items, text: "Sample entry", confidence: "high", confirmed: true });
+  const log = (day: number, mealType: MealLog["mealType"], items: MealLog["items"], text = "Sample entry") =>
+    meals.push({ id: `demo-${++n}`, day, mealType, items, text, confidence: "high", confirmed: true });
   for (let d = 1; d <= DONE; d++) {
     const pd = plan[d - 1];
     if (period.includes(d)) {
@@ -31,6 +31,11 @@ export function demoState(base: Pick<State, "locale" | "theme" | "city">): Parti
     if (d !== 4) log(d, "sehri", pd.sehri[0]); // one missed Sehri for the check-in rules to notice
     log(d, "iftar", pd.iftar[d % 2 === 0 ? 1 : 0] ?? pd.iftar[0]);
   }
+
+  // Today (day 10): a few entries as if typed, spoken or photographed, so the Log meal page isn't empty.
+  log(DONE + 1, "sehri", [{ foodId: "roti", qty: 2 }, { foodId: "daal", qty: 1 }, { foodId: "dahi", qty: 1 }], "2 rotis, daal and dahi");
+  log(DONE + 1, "iftar", [{ foodId: "dates", qty: 3 }, { foodId: "banana", qty: 1 }], "3 khajoor and a banana");
+  log(DONE + 1, "snack", [{ foodId: "chai", qty: 1 }], "chai");
 
   const energy = [3, 4, 3, 2, 2, 3, 4, 2, 2], appetite = [3, 3, 4, 3, 2, 3, 3, 3, 2], sleep = [6, 7, 7, 5.5, 6, 7, 8, 5, 5], glasses = [6, 8, 7, 5, 6, 8, 9, 5, 4];
   const checkins: CheckIn[] = Array.from({ length: DONE }, (_, i) => ({
