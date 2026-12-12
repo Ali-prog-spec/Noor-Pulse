@@ -152,6 +152,25 @@ function routineFor(day: number, p: Profile): string[] {
 const DAAL_ROTATION = ["daal", "daal_moong", "daal_chana", "daal_mash", "kala_chana"];
 const varyDaal = (opts: MealItem[][], d: number, k: number): MealItem[][] => opts.map((o, oi) => o.map((x) => (x.foodId === "daal" ? { ...x, foodId: DAAL_ROTATION[(d + k + oi) % DAAL_ROTATION.length] } : x)));
 
+
+// Last ten nights: the night of day N+1 begins at Iftar of day N. On odd nights (21, 23, 25, 27, 29) the Iftar is a little lighter and Sehri is kept unhurried, so there is energy for night prayers. General wellness only.
+export const oddNightIftar = (d: number) => d >= 20 && d <= 28 && d % 2 === 0;
+export const oddNightSehri = (d: number) => d >= 21 && d <= 29 && d % 2 === 1;
+export function oddNightAdjustments(day: number, lowEnergy = false): Adjustment[] {
+  const out: Adjustment[] = [];
+  if (oddNightIftar(day)) out.push({
+    day, ruleId: "odd_night_iftar",
+    change: "Lighter Iftar (about 85%) so you have energy for night prayers.",
+    reason: `Tonight is night ${day + 1}, one of the odd nights of the last ten. Many people stay up for extra prayer, so Iftar is a little lighter and easier to digest. Add more if you are still hungry${lowEnergy ? "; your energy was low today, so do not skip it" : ""}.`,
+  });
+  if (oddNightSehri(day)) out.push({
+    day, ruleId: "odd_night_sehri",
+    change: "Unhurried Sehri with slow-release foods and water.",
+    reason: `After the night of prayer, Sehri matters more. Take your time, include daal, yoghurt or oats for steady energy, and drink water${lowEnergy ? ". Your energy was low yesterday, so do not skip Sehri" : ""}. A short rest afterwards helps.`,
+  });
+  return out;
+}
+
 export function generatePlan(p: Profile): PlanDay[] {
   const days: PlanDay[] = [];
   for (let d = 1; d <= 30; d++) {
@@ -160,8 +179,8 @@ export function generatePlan(p: Profile): PlanDay[] {
       sehri: varyDaal(pickOptions(SEHRI, d - 1, p, 2), d, 0),
       iftar: varyDaal(pickOptions(IFTAR, d - 1, p, 2), d, 2),
       routine: routineFor(d, p),
-      scale: { sehri: 1, iftar: 1 },
-      adjustments: [],
+      scale: { sehri: 1, iftar: oddNightIftar(d) ? 0.85 : 1 },
+      adjustments: oddNightAdjustments(d),
     });
   }
   return days;
@@ -173,10 +192,11 @@ export type AdaptResult = { scale: { sehri: number; iftar: number }; adjustments
 export function adaptRules(day: number, checkins: CheckIn[]): AdaptResult {
   const today = checkins.find((c) => c.day === day);
   const adjustments: Adjustment[] = [];
-  const scale = { sehri: 1, iftar: 1 };
   const next = day + 1;
+  const scale = { sehri: 1, iftar: oddNightIftar(next) ? 0.85 : 1 };
   const sparse = checkins.length < 3;
   const caveat = sparse ? " (based on limited data so far)" : "";
+  adjustments.push(...oddNightAdjustments(next, !!today && today.energy <= 2));
   if (!today) return { scale, adjustments, persistentLowAppetite: false };
 
   const lowDays = checkins.filter((c) => c.day <= day && c.day > day - 3 && c.appetite <= 2).length;

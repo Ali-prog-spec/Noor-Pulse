@@ -53,4 +53,4 @@ Secrets live only in `.env` (git-ignored) and the Vercel environment settings.
 
 ## Features
 
-Personalised 30-day plan · evening check-in adaptation with "Why am I seeing this?" · Ask Noor (text, voice, photo) with history · meal logging · grocery list with recipes, pantry and budget · 30-day PDF export · prayer, Sehri and Iftar times · weekly summary and WhatsApp share card · clinician PDF · period tracker · Last ten nights · English/Urdu · light/dark theme · adjustable text size · guest mode.
+Personalised 30-day plan · evening check-in adaptation with "Why am I seeing this?" · Ask Noor (text, voice, photo) with history · meal logging · grocery list with recipes, pantry and budget · 30-day PDF export · prayer, Sehri and Iftar times · weekly summary and WhatsApp share card · clinician PDF · period tracker · Last ten nights (lighter Iftar and unhurried Sehri on odd nights) · English/Urdu · light/dark theme · adjustable text size · guest mode.
