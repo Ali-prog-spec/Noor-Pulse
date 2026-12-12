@@ -26,7 +26,8 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const [done, setDone] = useState(false);
   const p = s.profile!;
   const hist = s.askHistory ?? [];
-  const [showAll, setShowAll] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
+  const [viewId, setViewId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const curId = useRef<string | null>(null);
   const box = useRef<HTMLTextAreaElement | null>(null);
@@ -126,8 +127,44 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           <span className="micro-label">{t("ASK NOOR")}</span>
           <h2 style={{ margin: "2px 0 0" }}>✨ {t("Change my plan")}</h2>
         </div>
-        <span className="pill amber">AI</span>
+        <div className="row" style={{ gap: 8 }}>
+          <button type="button" className={`hist-btn ${histOpen ? "on" : ""}`} aria-expanded={histOpen} onClick={() => setHistOpen((v) => !v)}>🕘 {t("History")}{hist.length > 0 && <span className="hist-count">{hist.length}</span>}</button>
+          <span className="pill amber">AI</span>
+        </div>
       </div>
+      {histOpen && (
+        <div className="hist-panel">
+          {hist.length === 0 ? <p className="muted" style={{ margin: 0 }}>{t("No chats yet. Ask Noor something and it will appear here.")}</p> : (
+            <>
+              <ul className="hist-list">
+                {[...hist].reverse().map((e) => (
+                  <li key={e.id}>
+                    <button type="button" className={`hist-row ${viewId === e.id ? "on" : ""}`} onClick={() => { setViewId(e.id); setHistOpen(false); setRes(null); setDone(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      <span className="hist-q">{e.q}</span>
+                      <span className="hist-when muted">{t("Day {n}", { n: e.day })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="row" style={{ justifyContent: "flex-end", marginTop: 6 }}>
+                <button type="button" className="ghost small" onClick={() => { if (confirm(t("Clear your Ask Noor history?"))) { update({ askHistory: [] }); setReplyTo(null); setViewId(null); } }}>{t("Clear")}</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {(() => { const e = viewId ? hist.find((x) => x.id === viewId) : null; return e ? (
+        <div className="hist-open">
+          <div className="row between"><span className="ask-meta muted">{t("Day {n}", { n: e.day })} · {new Date(e.ts).toLocaleTimeString(locale === "ur" ? "ur-PK" : "en-GB", { hour: "2-digit", minute: "2-digit" })}</span><button type="button" className="ghost small" aria-label={t("Close")} onClick={() => setViewId(null)}>✕</button></div>
+          <div className="bubble me">{e.q}</div>
+          <div className="bubble noor"><b>Noor:</b> {e.a}</div>
+          <div className="ask-foot">
+            <span className={`pill ${e.status === "applied" ? "amber" : ""}`}>{e.status === "applied" ? t("Applied ✓") : e.status === "pending" ? t("Not applied") : e.status === "dismissed" ? t("Dismissed") : t("Answer only")}</span>
+            <button type="button" className="gold small" onClick={() => { setReplyTo(e.id); setViewId(null); box.current?.focus(); }}>{t("Continue this chat")}</button>
+            <button type="button" className="ghost small" disabled={busy} onClick={() => { setText(e.q); setReplyTo(null); setViewId(null); box.current?.focus(); }}>{t("Ask again")}</button>
+          </div>
+        </div>
+      ) : null; })()}
       <p className="muted">{t("Tell Noor what you want instead: skip a food, swap a dish, or ask for something lighter. You review it before anything changes.")}</p>
       {female && s.period.length > 0 && <p className="muted" style={{ fontSize: "0.8rem", marginTop: -6 }}>{t("If you've marked period days, Noor uses them (and nothing else about your cycle) to suggest suitable meals.")}</p>}
       {replyTo && (() => { const e = hist.find((x) => x.id === replyTo); return e ? <div className="ask-replying"><span>↩ {t("Continuing from")}: “{e.q.slice(0, 60)}{e.q.length > 60 ? "…" : ""}”</span><button type="button" className="ghost small" onClick={() => setReplyTo(null)}>✕</button></div> : null; })()}
@@ -192,36 +229,6 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
       )}
     </Card3D>
     </ScrollFlow>
-    {hist.length > 0 && (
-      <ScrollFlow>
-        <Card3D intensity={3}>
-          <div className="row between">
-            <div>
-              <span className="micro-label">{t("HISTORY")}</span>
-              <h3 style={{ margin: "2px 0 0" }}>💬 {t("Your chat with Noor")}</h3>
-            </div>
-            <div className="row" style={{ gap: 6 }}>
-              {hist.length > 4 && <button type="button" className="ghost small" onClick={() => setShowAll((v) => !v)}>{showAll ? t("Show less") : t("View all ({n})", { n: hist.length })}</button>}
-              <button type="button" className="ghost small" onClick={() => { if (confirm(t("Clear your Ask Noor history?"))) { update({ askHistory: [] }); setReplyTo(null); } }}>{t("Clear")}</button>
-            </div>
-          </div>
-          <div className="ask-thread">
-            {(showAll ? hist : hist.slice(-4)).map((e) => (
-              <div key={e.id} className={`ask-turn ${replyTo === e.id ? "on" : ""}`}>
-                <div className="ask-meta muted">{t("Day {n}", { n: e.day })} · {new Date(e.ts).toLocaleTimeString(locale === "ur" ? "ur-PK" : "en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
-                <div className="bubble me">{e.q}</div>
-                <div className="bubble noor"><b>Noor:</b> {e.a}</div>
-                <div className="ask-foot">
-                  <span className={`pill ${e.status === "applied" ? "amber" : ""}`}>{e.status === "applied" ? t("Applied ✓") : e.status === "pending" ? t("Not applied") : e.status === "dismissed" ? t("Dismissed") : t("Answer only")}</span>
-                  <button type="button" className="ghost small" onClick={() => { setReplyTo(e.id); setRes(null); setDone(false); box.current?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("Continue this chat")}</button>
-                  <button type="button" className="ghost small" disabled={busy} onClick={() => { setText(e.q); setReplyTo(null); box.current?.focus(); }}>{t("Ask again")}</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card3D>
-      </ScrollFlow>
-    )}
     </div>
   );
 }

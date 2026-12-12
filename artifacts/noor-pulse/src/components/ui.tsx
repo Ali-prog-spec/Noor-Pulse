@@ -351,36 +351,50 @@ export function NumField({ value, onChange, min = -Infinity, max = Infinity, ste
 }
 
 
-/** A tiny live sky next to the brand. The sun travels from the real sunrise to Iftar (sunset) for the user's city, then the moon takes over until the next sunrise: the same times the reminders use. */
-export function BrandSky({ city }: { city?: string }) {
+/** A live sky clock: the sun travels from the real sunrise to Iftar (sunset) for the user's city, then a crescent moon takes over until the next sunrise. It follows the device's own clock. */
+export function SkyClock({ city, ur = false }: { city?: string; ur?: boolean }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(id); }, []);
-  let cid = city;
-  if (!cid) { try { cid = JSON.parse(localStorage.getItem("ramadan-sync-v1") ?? "{}").city; } catch { /* default city */ } }
-  const tm = timesFor(now, cityById(cid ?? "karachi"));
-  // The device's own clock (so it matches what the user sees), against the city's sunrise and sunset clock times.
+  const tm = timesFor(now, cityById(city ?? "karachi"));
   const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   const sr = tm.sunrise, ss = tm.maghrib;
-  const dayP = (t - sr) / (ss - sr);                       // 0 at sunrise, 1 at sunset
-  const nightP = ((t - ss + 1440) % 1440) / (sr + 1440 - ss); // 0 at sunset, 1 at next sunrise
-  const pt = (p: number) => { const a = Math.PI * (1 - Math.min(1, Math.max(0, p))); return { x: 30 + 24 * Math.cos(a), y: 30 - 24 * Math.sin(a) }; };
+  const dayP = (t - sr) / (ss - sr);
+  const nightP = ((t - ss + 1440) % 1440) / (sr + 1440 - ss);
   const isDay = dayP >= 0 && dayP <= 1;
-  const sun = pt(dayP), moon = pt(nightP);
-  const edge = (p: number) => Math.min(1, Math.min(p, 1 - p) * 9 + 0.15); // fades in/out at the horizon
-  const hm = (m: number) => fmtClock(m);
+  const p = isDay ? dayP : nightP;
+  const ang = Math.PI * (1 - Math.min(1, Math.max(0, p)));
+  const x = 120 + 92 * Math.cos(ang), y = 100 - 82 * Math.sin(ang);
+  const hm = (m: number) => fmtClock(m, ur);
   return (
-    <svg className={`brand-sky ${isDay ? "is-day" : "is-night"}`} viewBox="0 0 60 36" role="img" aria-label={`${hm(sr)} · ${hm(ss)}`}>
-      <title>{`${hm(sr)} sunrise · ${hm(ss)} sunset`}</title>
-      <path className="bs-arc" d="M6 30 A24 24 0 0 1 54 30" />
-      <line className="bs-horizon" x1="2" y1="30" x2="58" y2="30" />
-      <g className="bs-sun" style={{ opacity: isDay ? edge(dayP) : 0, transform: `translate(${sun.x}px, ${sun.y}px)` }}>
-        <circle r="7" className="bs-sun-glow" /><circle r="4.2" className="bs-sun-core" />
-        <g className="bs-rays">{Array.from({ length: 8 }, (_, i) => <line key={i} x1="0" y1="-6.4" x2="0" y2="-8.4" transform={`rotate(${i * 45})`} />)}</g>
-      </g>
-      <g className="bs-moon" style={{ opacity: isDay ? 0 : edge(nightP), transform: `translate(${moon.x}px, ${moon.y}px)` }}>
-        <circle r="6.4" className="bs-moon-glow" />
-        <path className="bs-moon-core" d="M2 -5 A5.5 5.5 0 1 0 5 2 A4.4 4.4 0 0 1 2 -5 Z" />
-      </g>
-    </svg>
+    <div className={`sky-clock ${isDay ? "is-day" : "is-night"}`} role="img" aria-label={isDay ? "Sun" : "Moon"}>
+      <svg viewBox="0 0 240 112">
+        <defs>
+          <linearGradient id="sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fd0ff" /><stop offset="1" stopColor="#ffe3b0" /></linearGradient>
+          <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0f0b24" /><stop offset="1" stopColor="#3a2a5c" /></linearGradient>
+        </defs>
+        <rect width="240" height="112" rx="16" fill={isDay ? "url(#sky-day)" : "url(#sky-night)"} />
+        {!isDay && [[24, 20], [60, 40], [96, 14], [150, 30], [188, 18], [214, 48], [40, 70], [200, 74]].map(([sx, sy], i) => <circle key={i} className="sk-star" cx={sx} cy={sy} r="1.4" style={{ animationDelay: `${i * 0.5}s` }} />)}
+        {isDay && <><ellipse className="sk-cloud" cx="60" cy="34" rx="18" ry="6" /><ellipse className="sk-cloud c2" cx="190" cy="52" rx="22" ry="7" /></>}
+        <path d="M28 100 A92 82 0 0 1 212 100" fill="none" stroke={isDay ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.25)"} strokeWidth="1.4" strokeDasharray="3 5" />
+        <rect y="100" width="240" height="12" fill={isDay ? "#c98a3a" : "#1a1230"} opacity=".55" />
+        <g className="sk-body" style={{ transform: `translate(${x}px, ${y}px)` }}>
+          {isDay ? (
+            <>
+              <circle r="19" className="sk-sun-glow" /><circle r="11" fill="#ffb21e" />
+              <g className="sk-rays">{Array.from({ length: 12 }, (_, i) => <line key={i} x1="0" y1="-15" x2="0" y2="-20" transform={`rotate(${i * 30})`} />)}</g>
+            </>
+          ) : (
+            <>
+              <circle r="20" className="sk-moon-glow" />
+              <path d="M5 -13 A13 13 0 1 0 12 5 A10.5 10.5 0 0 1 5 -13 Z" fill="#fff3c8" />
+            </>
+          )}
+        </g>
+      </svg>
+      <div className="sky-meta">
+        <b>{isDay ? "☀️" : "🌙"} {isDay ? (ur ? "دن" : "Daytime") : ur ? "رات" : "Night"}</b>
+        <span>{ur ? "طلوع" : "Sunrise"} {hm(sr)} · {ur ? "غروب" : "Sunset"} {hm(ss)}</span>
+      </div>
+    </div>
   );
 }

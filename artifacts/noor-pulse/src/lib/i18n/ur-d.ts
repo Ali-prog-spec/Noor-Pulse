@@ -550,5 +550,7 @@ const ur: Record<string, string> = {
   "Sleep": "نیند",
   "Sehri to Iftar, step by step": "سحری سے افطار تک، قدم بہ قدم",
   "Your calm Ramadan companion": "آپ کا پرسکون رمضان ساتھی",
+  "History": "تاریخ",
+  "No chats yet. Ask Noor something and it will appear here.": "ابھی کوئی گفتگو نہیں۔ نور سے کچھ پوچھیں، یہاں نظر آئے گا۔",
 };
 export default ur;

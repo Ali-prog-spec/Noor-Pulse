@@ -2479,23 +2479,6 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 @keyframes spl-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .splash-star, .splash-logo, .splash-crescent, .splash-brand, .splash-pulse path, .splash-stars, .splash-emblem .splash-ring { animation: none !important; } .splash-pulse path { stroke-dashoffset: 0; } }
 
-/* Live sky beside the brand */
-.brand-sky { width: 52px; height: 31px; flex: none; margin-inline-start: 4px; overflow: visible; }
-.bs-arc { fill: none; stroke: rgba(245,130,13,0.4); stroke-width: 1; stroke-dasharray: 2 3; }
-.bs-horizon { stroke: rgba(120,100,90,0.35); stroke-width: .8; }
-.bs-sun-core { fill: #ffb21e; } .bs-sun-glow { fill: rgba(255,178,30,0.28); animation: bs-pulse 2.6s ease-in-out infinite; }
-.bs-rays line { stroke: #ffb21e; stroke-width: 1.2; stroke-linecap: round; }
-.bs-rays { animation: bs-spin 12s linear infinite; }
-.bs-moon-core { fill: #f2c95f; stroke: #d9a63a; stroke-width: .6; filter: drop-shadow(0 0 2px rgba(244,213,138,0.9)); } .bs-moon-glow { fill: rgba(244,213,138,0.18); animation: bs-pulse 3.4s ease-in-out 1s infinite; }
-.bs-sun, .bs-moon { transition: opacity 1.5s ease, transform 4s linear; }
-.bs-sun-glow, .bs-moon-glow { transform-box: fill-box; transform-origin: center; }
-.bs-rays { transform-box: fill-box; transform-origin: center; }
-@keyframes bs-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.35); opacity: .45; } }
-@keyframes bs-spin { to { rotate: 360deg; } }
-[data-theme="dark"] .bs-horizon { stroke: rgba(255,240,220,0.3); }
-@media (max-width: 480px) { .brand-sky { display: none; } }
-@media (prefers-reduced-motion: reduce) { .bs-sun-glow, .bs-moon-glow, .bs-rays { animation: none; } }
-
 /* Comets and twinkles inside the Today hero */
 .hero-fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; border-radius: inherit; }
 .tw { position: absolute; width: 9px; height: 9px; opacity: .15; background: #ffe9b8; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: tw-blink ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(255,220,150,.9)); }
@@ -2512,3 +2495,33 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 }
 .hero > *:not(.hero-fall):not(.stars):not(.hero-orb) { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .comet, .tw, .comet-spark { animation: none; } .comet { opacity: 0; } .tw { opacity: .5; } }
+
+/* Ask Noor: collapsible one-line history */
+.hist-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: .85rem; background: transparent; color: inherit; border: 1px solid var(--line); box-shadow: none; }
+.hist-btn.on { background: rgba(255,158,27,0.16); border-color: var(--amber); }
+.hist-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--amber); color: #fff; font-size: .72rem; line-height: 20px; text-align: center; }
+.hist-panel { margin: 10px 0 4px; padding: 6px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,158,27,0.05); animation: fx-pop .25s ease both; }
+.hist-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.hist-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: start; padding: 9px 12px; border-radius: 12px; background: transparent; color: inherit; border: 0; box-shadow: none; font-weight: 500; }
+.hist-row:hover:not(:disabled) { background: rgba(255,158,27,0.14); transform: none; }
+.hist-row.on { background: rgba(255,158,27,0.2); }
+.hist-q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-when { flex: none; font-size: .76rem; }
+.hist-open { display: grid; gap: 8px; margin: 12px 0 4px; padding: 12px; border-radius: 18px; border: 1px solid var(--amber); box-shadow: 0 0 0 3px rgba(255,158,27,0.12); animation: fx-pop .3s ease both; }
+
+/* Sky clock (Sehri & Iftar card) */
+.sky-clock { position: relative; max-width: 440px; margin: 0 auto; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 22px rgba(40,20,80,0.18); }
+.sky-clock svg { display: block; width: 100%; height: auto; }
+.sk-body { transition: transform 4s linear; }
+.sk-sun-glow { fill: rgba(255,178,30,0.35); animation: bs-pulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sk-moon-glow { fill: rgba(255,243,200,0.22); animation: bs-pulse 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sk-rays { animation: bs-spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
+.sk-rays line { stroke: #ffb21e; stroke-width: 2.2; stroke-linecap: round; }
+.sk-star { fill: #fff; animation: tw-blink 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sk-cloud { fill: rgba(255,255,255,0.85); animation: sk-drift 18s ease-in-out infinite alternate; } .sk-cloud.c2 { animation-duration: 24s; }
+@keyframes sk-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+@keyframes bs-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.3); opacity: .5; } }
+@keyframes bs-spin { to { rotate: 360deg; } }
+.sky-meta { position: absolute; left: 12px; bottom: 6px; right: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: .78rem; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+.sky-clock.is-day .sky-meta { color: #3a2208; text-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .sk-sun-glow, .sk-moon-glow, .sk-rays, .sk-star, .sk-cloud { animation: none; } }

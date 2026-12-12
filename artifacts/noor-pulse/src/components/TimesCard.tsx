@@ -4,6 +4,7 @@ import { CITIES, cityById, fmtClock, hydrationTimes, nextEvent, timesFor } from 
 import { useLocale, useT } from "./LocaleContext";
 import { ScrollFlow } from "./Motion";
 import { enableReminders, showNotice } from "./useReminders";
+import { SkyClock } from "./ui";
 import type { Ctx } from "./store";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -50,6 +51,7 @@ export default function TimesCard({ ctx }: { ctx: Ctx }) {
             {CITIES.map((c) => <option key={c.id} value={c.id}>{ur ? c.urdu : c.name}</option>)}
           </select>
         </div>
+        <div style={{ marginTop: 12 }}><SkyClock city={s.city} ur={ur} /></div>
         <div className="times-grid">
           <div><span className="muted">{t("Sehri ends (Fajr)")}</span><b>{fmtClock(tm.fajr, ur)}</b></div>
           <div><span className="muted">{t("Iftar (Maghrib)")}</span><b>{fmtClock(tm.maghrib, ur)}</b></div>
