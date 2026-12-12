@@ -171,17 +171,25 @@ export function EditorialBackdrop(_props: { indexLabel?: string }) {
   );
 }
 
-export function PageSplash({ active, label }: { active: boolean; label?: string }) {
+const STAR8 = "M50 4 L58 28 L80 14 L72 40 L96 50 L72 60 L80 86 L58 72 L50 96 L42 72 L20 86 L28 60 L4 50 L28 40 L20 14 L42 28 Z";
+
+export function PageSplash({ active, label, intro = false }: { active: boolean; label?: string; intro?: boolean }) {
   const t = useT();
   return (
-    <div className={`page-splash ${active ? "is-active" : ""}`} aria-hidden={!active}>
+    <div className={`page-splash ${active ? "is-active" : ""} ${intro ? "is-intro" : ""}`} aria-hidden={!active}>
+      <div className="splash-stars" />
       <div className="splash-core">
-        <div className="splash-ring" />
-        <div className="splash-logo">
-          <Logo size={28} />
+        <div className="splash-emblem">
+          <svg className="splash-star s-a" viewBox="0 0 100 100"><path d={STAR8} /></svg>
+          <svg className="splash-star s-b" viewBox="0 0 100 100"><path d={STAR8} /></svg>
+          <div className="splash-ring" />
+          <div className="splash-logo"><Logo size={30} /></div>
+          <span className="splash-crescent" />
         </div>
         <span className="splash-brand">{t("Noor Pulse")}</span>
+        <svg className="splash-pulse" viewBox="0 0 220 30" aria-hidden="true"><path d="M0 15 H70 L80 15 L88 4 L100 26 L108 15 H125 L131 9 L137 15 H220" pathLength="1" /></svg>
         {label && <span className="splash-sub">{label}</span>}
+        {intro && <><span className="splash-tag">{t("Your calm Ramadan companion")}</span><span className="splash-bar"><i /></span></>}
       </div>
     </div>
   );

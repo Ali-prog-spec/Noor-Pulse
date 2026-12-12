@@ -50,6 +50,13 @@ const SCREEN_INDEX: Record<string, string> = {
 export default function App() {
   const { s, update, reset, replace, ready } = useStore();
   const [screen, setScreen] = useState("welcome");
+  // A short branded intro the first time the app opens in a tab (skipped on refresh within the same tab).
+  const [introDone, setIntroDone] = useState(() => { try { return sessionStorage.getItem("noor-intro") === "1"; } catch { return true; } });
+  useEffect(() => {
+    if (introDone) return;
+    const id = window.setTimeout(() => { try { sessionStorage.setItem("noor-intro", "1"); } catch {} setIntroDone(true); }, 2000);
+    return () => clearTimeout(id);
+  }, [introDone]);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
   // Guest mode: no account, data stays on this device and is wiped when the guest exits.
@@ -305,11 +312,10 @@ export default function App() {
 
   useReminders(s.notify, s.city, t, { start: s.startDate, period: myPeriodDays(s) });
 
-  if (!ready) {
+  if (!ready || !introDone) {
     return (
       <LocaleContext.Provider value={{ locale: s.locale, t }}>
-        <EditorialBackdrop />
-        <main><div className="loading"><div className="spin" /><p className="muted">{t("Awakening Noor Pulse…")}</p></div></main>
+        <PageSplash active intro label={t("Awakening Noor Pulse…")} />
       </LocaleContext.Provider>
     );
   }

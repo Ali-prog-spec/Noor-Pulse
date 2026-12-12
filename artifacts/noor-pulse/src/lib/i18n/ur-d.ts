@@ -549,5 +549,6 @@ const ur: Record<string, string> = {
   "Missed Sehri": "سحری چھوٹ گئی",
   "Sleep": "نیند",
   "Sehri to Iftar, step by step": "سحری سے افطار تک، قدم بہ قدم",
+  "Your calm Ramadan companion": "آپ کا پرسکون رمضان ساتھی",
 };
 export default ur;

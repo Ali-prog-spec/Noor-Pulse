@@ -2448,3 +2448,33 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 .rtl .routine-steps li::before { left: auto; right: -19px; }
 @media (prefers-reduced-motion: reduce) { .fx-tile::after, .fx-cart, .fx-sun, .fx-moon, .fx-orbit, .routine-steps li, .routine-panel { animation: none !important; opacity: 1; } .fx-cart { translate: -50% 0; } }
 .fx-rhythm .fx-scene { overflow: hidden; border-radius: 12px; }
+
+/* Splash 2.0: starfield, rotating 8-point stars, crescent, pulse line */
+.page-splash { background: radial-gradient(circle at 50% 42%, rgba(245,130,13,0.30) 0%, rgba(34,22,44,0.97) 52%, #0e0914 100%); overflow: hidden; }
+.page-splash.is-intro { opacity: 1; clip-path: none; pointer-events: all; z-index: 200; transition: none; }
+.page-splash.is-intro .splash-core { transform: none; opacity: 1; animation: spl-in .7s cubic-bezier(.22,1,.36,1) both; }
+@keyframes spl-in { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+.splash-stars { position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(1.5px 1.5px at 12% 22%, #ffe6b8, transparent), radial-gradient(1.5px 1.5px at 78% 14%, #fff, transparent), radial-gradient(2px 2px at 88% 62%, #ffcf85, transparent), radial-gradient(1.5px 1.5px at 24% 78%, #fff, transparent), radial-gradient(2px 2px at 60% 88%, #ffe6b8, transparent), radial-gradient(1.5px 1.5px at 40% 10%, #ffcf85, transparent), radial-gradient(1.5px 1.5px at 6% 52%, #fff, transparent), radial-gradient(2px 2px at 94% 32%, #fff, transparent);
+  animation: spl-twinkle 3.2s ease-in-out infinite alternate; }
+@keyframes spl-twinkle { from { opacity: .35; } to { opacity: 1; } }
+.splash-emblem { position: relative; width: 132px; height: 132px; display: grid; place-items: center; margin-bottom: 6px; }
+.splash-emblem .splash-ring { position: absolute; inset: 14px; top: auto; width: auto; height: auto; border-width: 1.5px; animation: splashPulse 1.8s ease-out infinite; }
+.splash-star { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(255,184,77,0.55); stroke-width: .9; }
+.splash-star.s-a { animation: spl-spin 14s linear infinite; }
+.splash-star.s-b { transform: rotate(22.5deg); stroke: rgba(255,224,178,0.28); animation: spl-spin 20s linear infinite reverse; }
+@keyframes spl-spin { to { rotate: 360deg; } }
+.splash-emblem .splash-logo { position: relative; z-index: 1; width: 66px; height: 66px; border-radius: 22px; animation: spl-breathe 2.2s ease-in-out infinite; }
+@keyframes spl-breathe { 0%, 100% { transform: scale(1); box-shadow: 0 12px 32px rgba(245,130,13,0.32); } 50% { transform: scale(1.07); box-shadow: 0 14px 44px rgba(245,130,13,0.6); } }
+.splash-crescent { position: absolute; top: -6px; inset-inline-end: -4px; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset -9px 3px 0 0 #ffd27a; transform: rotate(-20deg); filter: drop-shadow(0 0 8px rgba(255,200,100,0.8)); animation: spl-float 3s ease-in-out infinite; }
+@keyframes spl-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.splash-brand { font-size: 1.7rem; background: linear-gradient(90deg, #fffaf2, #ffd27a, #fffaf2); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: spl-shine 3s linear infinite; }
+@keyframes spl-shine { to { background-position: -200% 0; } }
+.splash-pulse { width: 180px; height: 26px; overflow: visible; }
+.splash-pulse path { fill: none; stroke: #ff9e1b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 5px rgba(255,158,27,0.9)); animation: spl-draw 1.8s ease-in-out infinite; }
+@keyframes spl-draw { 0% { stroke-dashoffset: 1; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+.splash-tag { margin-top: 4px; font-size: .86rem; color: rgba(255,240,220,0.75); letter-spacing: .02em; }
+.splash-bar { width: 170px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 6px; }
+.splash-bar i { display: block; height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffb84d, #f5820d); transform-origin: left; animation: spl-load 2s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes spl-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .splash-star, .splash-logo, .splash-crescent, .splash-brand, .splash-pulse path, .splash-stars, .splash-emblem .splash-ring { animation: none !important; } .splash-pulse path { stroke-dashoffset: 0; } }
