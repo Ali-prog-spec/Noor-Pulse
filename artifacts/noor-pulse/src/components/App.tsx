@@ -342,7 +342,7 @@ export default function App() {
               <div className="brand">
                 <span className="logo"><Logo /></span>
                 <span>{t("Noor Pulse")}</span>
-                <BrandSky />
+                <BrandSky city={s.city} />
               </div>
               <div className="row" style={{ gap: 8 }}>
                 {user ? (
@@ -509,7 +509,7 @@ export default function App() {
                 <div className="brand">
                   <span className="logo"><Logo /></span>
                   <span className="brand-name">{t("Noor Pulse")}</span>
-                  <BrandSky />
+                  <BrandSky city={s.city} />
                 </div>
 
                 <nav className="top-nav" aria-label={t("Primary")}>

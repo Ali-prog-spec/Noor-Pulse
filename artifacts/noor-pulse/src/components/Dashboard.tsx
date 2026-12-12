@@ -18,6 +18,24 @@ import { VERSES } from "@/lib/verses";
 import { ramadanDay } from "@/lib/ramadan";
 import type { Ctx } from "./store";
 
+const FALL = Array.from({ length: 16 }, (_, i) => ({
+  left: (i * 37 + 8) % 96, size: 14 + ((i * 7) % 5) * 5, dur: 7 + ((i * 3) % 6), delay: -((i * 1.7) % 9), drift: ((i % 5) - 2) * 18, spin: i % 2 ? 1 : -1, hue: i % 3,
+}));
+const STAR5 = "M12 2.5l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.4 6.3 19.7l1.4-6.3L2.9 9.1l6.4-.7z";
+/** Cute 3D stars that tumble down the hero card: two stacked layers give thickness, perspective gives depth. */
+function FallingStars() {
+  return (
+    <div className="hero-fall" aria-hidden="true">
+      {FALL.map((f, i) => (
+        <span key={i} className={`fall-star h${f.hue}`} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--dx" as string]: `${f.drift}px`, ["--sp" as string]: `${f.spin * 540}deg` } as React.CSSProperties}>
+          <svg viewBox="0 0 24 24" className="fs-back"><path d={STAR5} /></svg>
+          <svg viewBox="0 0 24 24" className="fs-front"><path d={STAR5} /></svg>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 const PHASES = [
   { id: 0, label: "Learning your pattern", range: "D1–3", maxDay: 3, tip: "Observing your baseline Sehri, Iftar & energy." },
   { id: 1, label: "Fine-tuning portions", range: "D4–7", maxDay: 7, tip: "Gently balancing calories & protein to match your hunger." },
@@ -80,6 +98,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         <Card3D dark intensity={7} className="hero pattern-hero">
           <div className="stars" />
           <div className="hero-orb" aria-hidden="true" />
+          <FallingStars />
 
           <div className="row between" style={{ position: "relative", alignItems: "flex-start" }}>
             <div>

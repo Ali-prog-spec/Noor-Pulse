@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "./LocaleContext";
+import { cityById, fmtClock, nowMinutesPKT, timesFor } from "@/lib/prayer";
 
 export function Logo({ size = 22 }: { size?: number }) {
   return (
@@ -350,25 +351,32 @@ export function NumField({ value, onChange, min = -Infinity, max = Infinity, ste
 }
 
 
-/** A tiny live sky next to the brand: the sun and moon travel along an arc following the real local time (sun by day, moon by night). */
-export function BrandSky() {
+/** A tiny live sky next to the brand. The sun travels from the real sunrise to Iftar (sunset) for the user's city, then the moon takes over until the next sunrise: the same times the reminders use. */
+export function BrandSky({ city }: { city?: string }) {
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(id); }, []);
-  const h = now.getHours() + now.getMinutes() / 60;
-  // Sun rises on the left at 6am, peaks at noon, sets on the right at 6pm; the moon is half a day behind it.
-  const pos = (hour: number) => { const a = Math.PI - ((hour - 6) / 12) * Math.PI; return { x: 30 + 24 * Math.cos(a), y: 30 - 24 * Math.sin(a) }; };
-  const sunP = pos(h), moonP = pos(h + 12);
-  const up = (y: number) => Math.max(0, Math.min(1, (30 - y) / 10 + 0.3)); // fades as it sinks below the horizon
-  const day = h >= 6 && h < 18;
+  useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(id); }, []);
+  let cid = city;
+  if (!cid) { try { cid = JSON.parse(localStorage.getItem("ramadan-sync-v1") ?? "{}").city; } catch { /* default city */ } }
+  const tm = timesFor(now, cityById(cid ?? "karachi"));
+  const t = nowMinutesPKT(now);
+  const sr = tm.sunrise, ss = tm.maghrib;
+  const dayP = (t - sr) / (ss - sr);                       // 0 at sunrise, 1 at sunset
+  const nightP = ((t - ss + 1440) % 1440) / (sr + 1440 - ss); // 0 at sunset, 1 at next sunrise
+  const pt = (p: number) => { const a = Math.PI * (1 - Math.min(1, Math.max(0, p))); return { x: 30 + 24 * Math.cos(a), y: 30 - 24 * Math.sin(a) }; };
+  const isDay = dayP >= 0 && dayP <= 1;
+  const sun = pt(dayP), moon = pt(nightP);
+  const edge = (p: number) => Math.min(1, Math.min(p, 1 - p) * 9 + 0.15); // fades in/out at the horizon
+  const hm = (m: number) => fmtClock(m);
   return (
-    <svg className={`brand-sky ${day ? "is-day" : "is-night"}`} viewBox="0 0 60 36" aria-hidden="true">
+    <svg className={`brand-sky ${isDay ? "is-day" : "is-night"}`} viewBox="0 0 60 36" role="img" aria-label={`${hm(sr)} · ${hm(ss)}`}>
+      <title>{`${hm(sr)} sunrise · ${hm(ss)} sunset`}</title>
       <path className="bs-arc" d="M6 30 A24 24 0 0 1 54 30" />
       <line className="bs-horizon" x1="2" y1="30" x2="58" y2="30" />
-      <g className="bs-sun" style={{ opacity: up(sunP.y) }} transform={`translate(${sunP.x} ${sunP.y})`}>
+      <g className="bs-sun" style={{ opacity: isDay ? edge(dayP) : 0, transform: `translate(${sun.x}px, ${sun.y}px)` }}>
         <circle r="7" className="bs-sun-glow" /><circle r="4.2" className="bs-sun-core" />
         <g className="bs-rays">{Array.from({ length: 8 }, (_, i) => <line key={i} x1="0" y1="-6.4" x2="0" y2="-8.4" transform={`rotate(${i * 45})`} />)}</g>
       </g>
-      <g className="bs-moon" style={{ opacity: up(moonP.y) }} transform={`translate(${moonP.x} ${moonP.y})`}>
+      <g className="bs-moon" style={{ opacity: isDay ? 0 : edge(nightP), transform: `translate(${moon.x}px, ${moon.y}px)` }}>
         <circle r="6.4" className="bs-moon-glow" />
         <path className="bs-moon-core" d="M2 -5 A5.5 5.5 0 1 0 5 2 A4.4 4.4 0 0 1 2 -5 Z" />
       </g>
