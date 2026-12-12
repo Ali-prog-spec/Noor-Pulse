@@ -41,7 +41,7 @@ export const FOODS: Food[] = [
   { id: "dates", name: "Dates (khajoor)", urdu: "کھجور", unit: "piece", kcal: 23, protein: 0.2, carbs: 6, fat: 0, sodium: "low", tags: [], aliases: ["date", "dates", "khajoor", "khajur"], note: "" },
   { id: "banana", name: "Banana", urdu: "کیلا", unit: "piece", kcal: 105, protein: 1.3, carbs: 27, fat: 0.4, sodium: "low", tags: [], aliases: ["banana", "kela"], note: "" },
   { id: "apple", name: "Apple", urdu: "سیب", unit: "piece", kcal: 95, protein: 0.5, carbs: 25, fat: 0.3, sodium: "low", tags: [], aliases: ["apple", "saib"], note: "" },
-  { id: "fruit_chaat", name: "Fruit chaat", urdu: "فروٹ چاٹ", unit: "bowl", kcal: 150, protein: 1.5, carbs: 36, fat: 0.5, sodium: "low", tags: [], aliases: ["fruit chaat", "fruit salad", "fruits"], note: "" },
+  { id: "fruit_chaat", name: "Fruit chaat", urdu: "فروٹ چاٹ", unit: "bowl", kcal: 150, protein: 1.5, carbs: 36, fat: 0.5, sodium: "low", tags: [], aliases: ["fruit chaat", "fruit salad"], note: "" },
   { id: "sharbat", name: "Rooh Afza / sharbat", urdu: "شربت", unit: "glass", kcal: 120, protein: 0, carbs: 30, fat: 0, sodium: "low", tags: [], aliases: ["rooh afza", "sharbat", "roohafza", "sherbet"], note: "sweetened" },
   { id: "lemon_water", name: "Lemon water (lightly sweet)", urdu: "لیموں پانی", unit: "glass", kcal: 40, protein: 0, carbs: 10, fat: 0, sodium: "low", tags: [], aliases: ["lemon water", "nimbu pani", "shikanji", "lemonade"], note: "" },
   { id: "water", name: "Water", urdu: "پانی", unit: "glass", kcal: 0, protein: 0, carbs: 0, fat: 0, sodium: "low", tags: [], aliases: ["water", "pani"], note: "" },

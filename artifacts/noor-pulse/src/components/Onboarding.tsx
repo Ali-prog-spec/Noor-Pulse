@@ -30,6 +30,8 @@ const STEP_LABELS: Record<(typeof STEPS)[number], string> = {
   health: "Health",
   review: "Review",
 };
+// The fruit that is in season in Pakistan this month (a plain "fruit" is this, separate from fruit chaat).
+const SEASON_FRUIT = (() => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? "orange" : m <= 5 ? "melon" : m <= 8 ? "mango" : "apple"; })();
 const FOOD_CHIPS: { label: string; items: MealItem[] }[] = [
   { label: "2 rotis", items: [{ foodId: "roti", qty: 2 }] },
   { label: "daal", items: [{ foodId: "daal", qty: 1 }] },
@@ -38,6 +40,7 @@ const FOOD_CHIPS: { label: string; items: MealItem[] }[] = [
   { label: "rice & chicken curry", items: [{ foodId: "rice", qty: 1 }, { foodId: "chicken_karahi", qty: 1 }] },
   { label: "dahi", items: [{ foodId: "dahi", qty: 1 }] },
   { label: "sabzi", items: [{ foodId: "sabzi", qty: 1 }] },
+  { label: "seasonal fruit", items: [{ foodId: SEASON_FRUIT, qty: 1 }] },
   { label: "dates & fruit chaat", items: [{ foodId: "dates", qty: 3 }, { foodId: "fruit_chaat", qty: 1 }] },
 ];
 

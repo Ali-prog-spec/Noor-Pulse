@@ -53,3 +53,28 @@ export function confidentParse(text: string): { items: MealItem[]; unknown: stri
   const left = rest.split(/[^\p{L}']+/u).filter((w) => w && !FILLER.has(w));
   return left.length ? null : fb;
 }
+
+
+/** Fruits that are in season in Pakistan this month (a plain "fruit" means one of these, not fruit chaat). */
+export function seasonalFruits(d = new Date()): string[] {
+  const m = d.getMonth() + 1;
+  if (m === 12 || m <= 2) return ["orange", "guava", "apple", "banana"];
+  if (m <= 5) return ["melon", "watermelon", "banana", "apple"];
+  if (m <= 8) return ["mango", "watermelon", "melon", "banana"];
+  return ["apple", "guava", "banana", "orange"];
+}
+
+/** "fruit", "fruits", "fresh fruit", "seasonal fruit", "phal": add the in-season fruit as its own item (fruit chaat only when asked for). */
+export function fixGenericFruit(text: string, items: MealItem[], unknown: string[] = []): { items: MealItem[]; unknown: string[] } {
+  const t = String(text).toLowerCase().replace(/dry\s*fruits?|fruit\s*(chaat|salad|juice|cake|cream|custard|roll|trifle)/g, " ");
+  if (!/\bfruits?\b|\bphal\b|\bphall\b|پھل|فروٹ/.test(t)) return { items, unknown };
+  const out = items.map((x) => ({ ...x }));
+  const season = seasonalFruits();
+  if (!out.some((x) => season.includes(x.foodId)) && !/\b(orange|kinnow|malta|mango|aam|apple|saib|guava|amrood|melon|kharbooza|watermelon|tarbooz|banana|kela)\b/.test(t)) {
+    const asked = /fruit\s*(chaat|salad)/i.test(text);
+    const chaat = out.find((x) => x.foodId === "fruit_chaat");
+    if (!asked && chaat) { chaat.foodId = season[0]; chaat.qty = Math.max(1, Math.round(chaat.qty)); }
+    else if (!out.some((x) => x.foodId === season[0])) out.push({ foodId: season[0], qty: 1 });
+  }
+  return { items: out, unknown: unknown.filter((u) => !/fruit|phal/i.test(u)) };
+}

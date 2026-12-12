@@ -553,5 +553,6 @@ const ur: Record<string, string> = {
   "History": "تاریخ",
   "No chats yet. Ask Noor something and it will appear here.": "ابھی کوئی گفتگو نہیں۔ نور سے کچھ پوچھیں، یہاں نظر آئے گا۔",
   "bought": "خریدا",
+  "seasonal fruit": "موسمی پھل",
 };
 export default ur;

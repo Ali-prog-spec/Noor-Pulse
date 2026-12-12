@@ -4,7 +4,7 @@ import { userText } from "@/lib/safety";
 import { aiLimit } from "@/lib/ratelimit";
 import { FOODS, foodById } from "@/lib/foods";
 import { groqJSON, NOT_A_DOCTOR, noteLocal } from "@/lib/groq";
-import { confidentParse, fallbackParse } from "@/lib/parse";
+import { confidentParse, fallbackParse, fixGenericFruit, seasonalFruits } from "@/lib/parse";
 import { allergyHits, nutrition } from "@/lib/rules";
 import type { MealItem } from "@/lib/types";
 
@@ -22,7 +22,8 @@ export async function POST(req: Request) {
   if (!text) return NextResponse.json({ error: "Please describe your meal." }, { status: 400 });
 
   // Simple, fully-understood meals ("2 roti and daal") are answered locally: no AI call, no tokens.
-  const quick = confidentParse(text);
+  let quick = confidentParse(text);
+  if (quick) quick = { ...quick, ...fixGenericFruit(text, quick.items, quick.unknown) };
   if (quick) {
     noteLocal();
     return NextResponse.json({
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
   const system = `${NOT_A_DOCTOR}
 Use ONLY these food_id values (unit in brackets):
 ${catalogue}
+A plain "fruit" or "fruits" means ONE in-season fruit as its own item (right now: ${seasonalFruits().join(", ")}), NOT fruit_chaat; use fruit_chaat only when the user says fruit chaat or fruit salad.
 Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":number}],"unknown":[string],"assumptions":string,"confidence":"low"|"medium"|"high","clarification_question":string|null}.
 "portion" is the number of serving units. Map common variants and spellings to the CLOSEST catalogue item (e.g. "chest piece" -> chicken_breast, "zinger" -> burger_chicken, "cheese burger" -> burger_beef, "kinnow" -> orange). Only put a food in "unknown" if nothing in the catalogue is a reasonable match. Do not include calories.`;
 
@@ -85,6 +87,8 @@ Return strict JSON: {"meal_name":string,"items":[{"food_id":string,"portion":num
     }
     unknown = still;
   }
+
+  ({ items, unknown } = fixGenericFruit(text, items, unknown));
 
   const clarification =
     !items.length
