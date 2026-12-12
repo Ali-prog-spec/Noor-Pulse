@@ -7,6 +7,8 @@ import { periodEnabled, periodPlan, periodSwitch } from "@/lib/period";
 import type { MealItem } from "@/lib/types";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition } from "@/lib/rules";
+import { applyMoves, planRotation, type Move } from "@/lib/rotate";
+import { groceryList } from "@/lib/grocery";
 import { Card3D, ScrollFlow } from "./Motion";
 import type { AskEntry, Ctx } from "./store";
 
@@ -95,10 +97,11 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
       if (mark) periodMeals[st.day] = mark.meals;
       for (const nd of res.days) if (nd.isPeriod && nd.period) periodMeals[nd.day] = nd.period;
       const addsAsk = res.days.length > 0;
+      const rotated = moves; // planned against this same plan
       return {
         periodMeals,
         ...(mark && !st.period.includes(st.day) ? { period: [...st.period, st.day].sort((a, b) => a - b) } : {}),
-        plan: st.plan.map((d) => {
+        plan: applyMoves(st.plan.map((d) => {
           const nd = byDay.get(d.day);
           const today = d.day === st.day;
           let adj = d.adjustments;
@@ -106,7 +109,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           if (addsAsk && today) adj = [...adj, { day: d.day, ruleId: "ask_noor", change, reason: res.reply, asked, meal: res.change.meal }];
           if (!nd) return adj === d.adjustments ? d : { ...d, adjustments: adj };
           return nd.isPeriod ? { ...d, adjustments: adj } : { ...d, sehri: nd.sehri, iftar: nd.iftar, adjustments: adj };
-        }),
+        }), rotated, name),
       };
     });
     setStatus("applied");
@@ -114,6 +117,16 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
     setDone(true); setRes(null); setText("");
   }
 
+  const slotsFor = (m: string): ("sehri" | "iftar")[] => (m === "both" ? ["sehri", "iftar"] : m === "sehri" || m === "iftar" ? [m] : []);
+  // A swap for today ("karahi instead of biryani") moves the skipped dish to a later day instead of losing it.
+  const moves: Move[] = res && res.change.scope !== "rest" && res.change.add.length && res.change.remove.length && !res.change.replace?.length && !willMark && !todayMarked
+    ? planRotation(s.plan, s.day, res.change.remove, res.change.add.map((a) => a.foodId).filter((id) => !res.skipped.some((k) => k.id === id)), slotsFor(res.change.meal), female ? s.period : [])
+    : [];
+  const afterPlan = res ? applyMoves(s.plan.map((d) => { const nd = res.days.find((x) => x.day === d.day); return nd && !nd.isPeriod ? { ...d, sehri: nd.sehri, iftar: nd.iftar } : d; }), moves, name) : null;
+  const weekTo = Math.min(30, s.day + 6), haveSet = new Set(s.pantry ?? []);
+  const weekCost = (pl: typeof s.plan) => groceryList(pl, s.day, weekTo, p, s.period, s.periodMeals).filter((l) => !haveSet.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
+  const costNow = res && afterPlan ? weekCost(s.plan) : 0, costAfter = res && afterPlan ? weekCost(afterPlan) : 0;
+  const delta = costAfter - costNow;
   const changed = !!res && (res.days.length > 0 || !!willMark);
   const after = res?.days[0];
   const meals: string[] = res && after ? targetSlots(res.change.meal, !!after.isPeriod) : [];
@@ -209,6 +222,11 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
                 {res.change.remove.length > 0 && <div><span className="pill">{t("Removed")}</span> {res.change.remove.map(name).join(", ")}</div>}
                 {res.change.add.length > 0 && <div><span className="pill amber">{t("Added")}</span> {res.change.add.map((a) => name(a.foodId)).join(", ")}</div>}
                 <div className="muted">{res.change.scope === "rest" ? t("Applies to today and the rest of Ramadan.") : t("Applies to today only.")}</div>
+                {moves.map((m) => (
+                  <div key={`${m.toDay}-${m.slot}`} className="why rotate-why">↻ <b>{name(m.foodId)}</b> {t("moves to Day {n}", { n: m.toDay })} ({t(m.slot)}), {t("in place of")} {name(m.outId)}. {t("You still get it, just later, so your plan stays varied.")}</div>
+                ))}
+                <div className="muted">🛒 {t("Grocery estimate, next 7 days")}: <b>{delta === 0 ? t("no change") : `${delta > 0 ? "+" : "−"}Rs ${Math.abs(delta).toLocaleString("en-PK")}`}</b> (≈ Rs {costAfter.toLocaleString("en-PK")})</div>
+                {s.budget ? (costAfter > s.budget ? <div className="warn" style={{ marginTop: 6 }}>{t("This would put your week about Rs {n} over your budget of Rs {b}. Cheaper options: daal, chana, khichdi.", { n: (costAfter - s.budget).toLocaleString("en-PK"), b: s.budget.toLocaleString("en-PK") })}</div> : <div className="muted">✓ {t("Within your weekly budget of Rs {b}.", { b: s.budget.toLocaleString("en-PK") })}</div>) : null}
               </div>
               {after && before && meals.map((m) => (
                 <div key={m} className="muted" style={{ fontSize: "0.85rem" }}>

@@ -97,6 +97,7 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
     const R = 46, C = 2 * Math.PI * R;
     return (
       <div className="fade grocery-page">
+        <div className="ai-banner" role="note"><span aria-hidden="true">🤖</span><span><b>{t("Everything here is estimated by AI.")}</b> {t("Quantities and prices are approximate and may vary from place to place, shop to shop and season to season.")}</span></div>
         <ScrollFlow>
           <Card3D dark intensity={5} className="gp-hero">
             <div className="gp-hero-top">
@@ -112,6 +113,14 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
             </div>
             <div className="gp-seg" role="tablist">
               {RANGES.map((r) => <button key={r.id} type="button" role="tab" aria-selected={range === r.id} className={range === r.id ? "on" : ""} onClick={() => setRange(r.id)}>{t(r.label)}</button>)}
+            </div>
+            <div className="gp-budget">
+              <label>{t("Weekly budget (optional)")}
+                <span className="gp-budget-in">Rs <input type="number" inputMode="numeric" min={0} max={1000000} step={100} value={s.budget ?? ""} placeholder="e.g. 5000" onChange={(e) => { const n = Math.round(Number(e.target.value)); update({ budget: Number.isFinite(n) && n > 0 ? Math.min(1000000, n) : null }); }} /></span>
+              </label>
+              {s.budget ? (() => { const wk = groceryList(s.plan, s.day, Math.min(30, s.day + 6), s.profile!, myPeriodDays(s), s.periodMeals).filter((l) => !have.has(l.foodId)).reduce((a, l) => a + l.cost, 0); const r = Math.min(100, Math.round((wk / s.budget) * 100)); return (
+                <div className="gp-budget-bar"><div className={`gp-budget-fill ${wk > s.budget ? "over" : ""}`} style={{ width: `${r}%` }} /><small>{t("Next 7 days: Rs {a} of Rs {b}", { a: wk.toLocaleString("en-PK"), b: s.budget.toLocaleString("en-PK") })}{wk > s.budget ? ` · ${t("over by Rs {n}", { n: (wk - s.budget).toLocaleString("en-PK") })}` : ""}</small></div>
+              ); })() : null}
             </div>
             <div className="gro-stats gp-stats">
               <div><b>{ticked}/{need.length}</b><span>{t("items")}</span></div>

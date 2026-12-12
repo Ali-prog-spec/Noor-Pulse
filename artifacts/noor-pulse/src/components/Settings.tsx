@@ -7,6 +7,7 @@ import { useT } from "./LocaleContext";
 import { ScrollFlow } from "./Motion";
 import { PeriodToggle } from "./PeriodCard";
 import { periodEnabled } from "@/lib/period";
+import PlanExport from "./PlanExport";
 
 export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWipe, openAuth, syncing }: {
   ctx: Ctx; user: AuthUser | null; onUser: (u: AuthUser) => void; onLogout: () => void; onDeleted: () => void; onWipe: () => void;
@@ -52,6 +53,8 @@ export default function Settings({ ctx, user, onUser, onLogout, onDeleted, onWip
     <div className="fade">
       <ScrollFlow>
         <div className="card hero"><div className="stars" /><h2 style={{ position: "relative" }}>⚙️ {t("Settings")}</h2><p className="muted" style={{ position: "relative", margin: 0 }}>{t("Account, appearance, your data and privacy.")}</p></div>
+
+        <PlanExport ctx={ctx} />
 
         <div className="card"><h3>👤 {t("Account")}</h3>
           {user ? <>

@@ -2570,3 +2570,36 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .gp-cart { animation: none; } }
 .gp-bar .ghost { background: transparent; }
 @media (max-width: 560px) { .gp-seg { display: flex; } .gp-seg button { flex: 1; padding: 7px 6px; font-size: .78rem; } }
+
+/* Plan PDF (Settings → Export): hidden on screen; printed only when chosen */
+.print-plan { display: none; }
+@media print {
+  body[data-print="plan"] .print-report { display: none !important; }
+  body:not([data-print="plan"]) .print-plan { display: none !important; }
+  html:has(body[data-print="plan"]), body[data-print="plan"] { background: #fff !important; }
+  body[data-print="plan"] * { visibility: hidden !important; }
+  body[data-print="plan"] .print-plan, body[data-print="plan"] .print-plan * { visibility: visible !important; }
+  body[data-print="plan"] .print-plan { display: block; position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; font: 9.5pt/1.35 system-ui, sans-serif; }
+  .print-plan h1 { font-size: 16pt; margin: 0 0 2pt; }
+  .print-plan h2 { font-size: 11.5pt; margin: 12pt 0 4pt; padding-bottom: 2pt; border-bottom: 1.5px solid #f5820d; break-after: avoid; }
+  .print-plan h2 small { font-weight: 400; color: #555; font-size: 9pt; }
+  .print-plan .pr-sub { color: #444; margin: 0 0 6pt; }
+  .print-plan .pp-ai { padding: 6pt 8pt; border: 1px solid #f5820d; border-radius: 6pt; background: #fff4e2; margin: 6pt 0; }
+  .print-plan .pp-week { break-inside: auto; }
+  .print-plan .pp-day { break-inside: avoid; padding: 4pt 0; border-bottom: 1px dashed #ccc; }
+  .print-plan .pp-dayhead { margin-bottom: 2pt; }
+  .print-plan .pp-meal { display: grid; grid-template-columns: 62pt 1fr 56pt; gap: 6pt; padding: 1pt 0; }
+  .print-plan .pp-k { font-weight: 600; text-transform: capitalize; }
+  .print-plan .pp-kcal { text-align: end; color: #555; }
+  .print-plan .pr-foot { margin-top: 12pt; font-size: 8pt; color: #444; }
+}
+/* AI estimate banner + budget (Grocery) */
+.ai-banner { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; padding: 12px 16px; border-radius: 18px; border: 1px dashed var(--amber); background: rgba(255,158,27,0.12); font-size: .92rem; }
+.ai-banner > span:first-child { font-size: 1.3rem; }
+.gp-budget { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,224,178,0.18); }
+.gp-budget label { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; font-size: .86rem; color: rgba(255,240,220,0.85); }
+.gp-budget-in { display: inline-flex; align-items: center; gap: 6px; } .gp-budget-in input { width: 120px; padding: 6px 10px; border-radius: 10px; }
+.gp-budget-bar { position: relative; margin-top: 8px; height: 8px; border-radius: 8px; background: rgba(255,255,255,0.14); } .gp-budget-bar small { position: absolute; top: 12px; left: 0; color: rgba(255,240,220,0.75); font-size: .74rem; white-space: nowrap; }
+.gp-budget-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #ffb84d, #f5820d); transition: width .5s ease; } .gp-budget-fill.over { background: linear-gradient(90deg, #f0788a, #d9304f); }
+.gp-budget:has(.gp-budget-bar) { padding-bottom: 28px; }
+.rotate-why { margin-top: 8px; }
