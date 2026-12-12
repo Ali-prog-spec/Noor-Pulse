@@ -548,5 +548,6 @@ const ur: Record<string, string> = {
   "Appetite": "بھوک",
   "Missed Sehri": "سحری چھوٹ گئی",
   "Sleep": "نیند",
+  "Sehri to Iftar, step by step": "سحری سے افطار تک، قدم بہ قدم",
 };
 export default ur;

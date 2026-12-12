@@ -46,6 +46,7 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
   const p = s.profile!, est = s.estimate!;
   // Browse past days (read-only): the viewed day `d` is never ahead of today.
   const [vd, setVd] = useState<number | null>(null);
+  const [routineOpen, setRoutineOpen] = useState(false);
   const d = vd !== null && vd < s.day ? vd : s.day;
   const past = d < s.day;
   const plan = s.plan[d - 1];
@@ -384,20 +385,33 @@ export default function Dashboard({ ctx }: { ctx: Ctx }) {
         </div>
       </ExpandTool>
 
-      <button type="button" className="gro-teaser" onClick={() => ctx.go("grocery")}>
-        <span className="gro-teaser-ic">🛒</span>
-        <span><b>{t("Grocery list")}</b><small className="muted">{t("Your plan as ingredients, with rough costs")}</small></span>
-        <span className="gro-teaser-go">→</span>
-      </button>
+      <div className="fx-tiles">
+        <button type="button" className="fx-tile fx-shop" onClick={() => ctx.go("grocery")}>
+          <span className="fx-scene" aria-hidden="true">
+            <span className="fx-item i1">🍅</span><span className="fx-item i2">🧅</span><span className="fx-item i3">🍗</span>
+            <span className="fx-cart">🛒</span>
+          </span>
+          <span className="fx-text"><span className="micro-label">{t("SHOPPING")}</span><b>{t("Grocery list")}</b><small className="muted">{t("Your plan as ingredients, with rough costs")}</small></span>
+          <span className="fx-go">→</span>
+        </button>
+        <button type="button" className={`fx-tile fx-rhythm ${routineOpen ? "open" : ""}`} aria-expanded={routineOpen} onClick={() => setRoutineOpen((v) => !v)}>
+          <span className="fx-scene" aria-hidden="true">
+            <span className="fx-arc" />
+            <span className="fx-sun">🌅</span><span className="fx-moon">🌙</span>
+            <span className="fx-orbit"><i /></span>
+          </span>
+          <span className="fx-text"><span className="micro-label">{t("DAILY RHYTHM")}</span><b>{t("🧭 Routine")}</b><small className="muted">{t("Sehri to Iftar, step by step")}</small></span>
+          <span className="fx-go">{routineOpen ? "−" : "+"}</span>
+        </button>
+      </div>
+      {routineOpen && (
+        <div className="card routine-panel">
+          <ol className="routine-steps">
+            {plan.routine.map((r, i) => <li key={i} style={{ ["--i" as string]: i } as React.CSSProperties}>{t(r)}</li>)}
+          </ol>
+        </div>
+      )}
       {recipe && <RecipeModal foodId={recipe.id} servings={recipe.n} onClose={() => setRecipe(null)} />}
-
-      <ExpandTool eyebrow={t("DAILY RHYTHM")} title={t("🧭 Routine")} defaultOpen={false}>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {plan.routine.map((r, i) => (
-            <li key={i} style={{ marginBottom: 6 }}>{t(r)}</li>
-          ))}
-        </ul>
-      </ExpandTool>
 
       {needsClinicianReview(p) && (
         <ScrollFlow>
