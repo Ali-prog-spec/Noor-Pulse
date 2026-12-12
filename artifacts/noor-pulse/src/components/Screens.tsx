@@ -311,7 +311,9 @@ export function HealthScreen({ ctx }: { ctx: Ctx }) {
   const p = s.profile!;
   const has = (c: string) => p.conditions.includes(c);
   const [gv, setGv] = useState(""), [gu, setGu] = useState("mg/dL"), [gc, setGc] = useState("");
-  const [sys, setSys] = useState(""), [dia, setDia] = useState(""), [bc, setBc] = useState("");
+  // Demo account: sample values are pre-filled so judges can press "Add reading" straight away.
+  const demo = s.readings.some((r) => r.id.startsWith("demo-"));
+  const [sys, setSys] = useState(demo ? "126" : ""), [dia, setDia] = useState(demo ? "80" : ""), [bc, setBc] = useState(demo ? "before Iftar" : "");
   const add = (r: Omit<Reading, "id" | "day" | "ts">) => update({ readings: [...s.readings, { ...r, id: uid(), day: s.day, ts: Date.now() }] });
   const glu = s.readings.filter((r) => r.type === "glucose"), bp = s.readings.filter((r) => r.type === "bp");
   const review = needsClinicianReview(p);
