@@ -91,20 +91,83 @@ export default function GroceryList({ ctx, page = false }: { ctx: Ctx; page?: bo
     </>
   );
   if (page) {
+    const CAT_EMOJI: Record<string, string> = { "Meat & fish": "🍗", "Rice, flour & lentils": "🌾", "Vegetables & fruit": "🥬", "Dairy & eggs": "🥛", "Oil, spices & masala": "🌶️", "Tea, sugar & pantry": "🍵", "Ready-made & drinks": "🥤" };
+    const ticked = need.filter((l) => done.has(l.foodId)).length;
+    const pct = need.length ? Math.round((ticked / need.length) * 100) : 0;
+    const R = 46, C = 2 * Math.PI * R;
     return (
       <div className="fade grocery-page">
         <ScrollFlow>
-          <Card3D intensity={6}>
-            <span className="micro-label">{t("SHOPPING")}</span>
-            <h2 style={{ marginTop: 4 }}>🛒 {t("Grocery list")}</h2>
-            <div className="gro-stats">
-              <div><b>{lines.length}</b><span className="muted">{t("items")}</span></div>
-              <div><b>Rs {left.toLocaleString("en-PK")}</b><span className="muted">{t("Still to buy")}</span></div>
-              <div><b>Rs {saved.toLocaleString("en-PK")}</b><span className="muted">{t("Already at home")}</span></div>
+          <Card3D dark intensity={5} className="gp-hero">
+            <div className="gp-hero-top">
+              <div>
+                <span className="micro-label">{t("SHOPPING")}</span>
+                <h2 className="gp-title"><span className="gp-cart" aria-hidden="true">🛒</span> {t("Grocery list")}</h2>
+                <p className="gp-sub">{t("Your plan broken down into ingredients, added up for you. Costs are rough estimates for budgeting; prices vary by shop and city.")}</p>
+              </div>
+              <div className="gp-ring" role="img" aria-label={`${pct}%`}>
+                <svg viewBox="0 0 110 110"><circle cx="55" cy="55" r={R} className="gp-ring-bg" /><circle cx="55" cy="55" r={R} className="gp-ring-fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} /></svg>
+                <b>{pct}%</b><span>{t("bought")}</span>
+              </div>
+            </div>
+            <div className="gp-seg" role="tablist">
+              {RANGES.map((r) => <button key={r.id} type="button" role="tab" aria-selected={range === r.id} className={range === r.id ? "on" : ""} onClick={() => setRange(r.id)}>{t(r.label)}</button>)}
+            </div>
+            <div className="gro-stats gp-stats">
+              <div><b>{ticked}/{need.length}</b><span>{t("items")}</span></div>
+              <div><b>Rs {left.toLocaleString("en-PK")}</b><span>{t("Still to buy")}</span></div>
+              <div><b>Rs {saved.toLocaleString("en-PK")}</b><span>{t("Already at home")}</span></div>
             </div>
           </Card3D>
         </ScrollFlow>
-        <div className="card">{body}</div>
+
+        {lines.length === 0 ? <div className="card"><p className="muted" style={{ margin: 0 }}>{t("Nothing to buy for these days.")}</p></div> : GROCERY_CATS.map((c, ci) => {
+          const ls = lines.filter((l) => l.cat === c);
+          if (!ls.length) return null;
+          const sub = ls.filter((l) => !have.has(l.foodId)).reduce((a, l) => a + l.cost, 0);
+          return (
+            <ScrollFlow key={c}>
+              <section className="gp-cat" style={{ ["--ci" as string]: ci } as React.CSSProperties}>
+                <header className="gp-cat-head">
+                  <span className="gp-cat-ic" aria-hidden="true">{CAT_EMOJI[c] ?? "🛍️"}</span>
+                  <span className="gp-cat-name"><b>{t(c)}</b><small className="muted">{ls.length} {t("items")}</small></span>
+                  <span className="pill amber">Rs {sub.toLocaleString("en-PK")}</span>
+                </header>
+                {ls.map((l) => {
+                  const h = have.has(l.foodId), d = done.has(l.foodId) || h;
+                  return (
+                    <label key={l.foodId} className={`gp-item ${d ? "done" : ""} ${h ? "have" : ""}`}>
+                      <input type="checkbox" checked={d} disabled={h} onChange={() => toggle(l.foodId)} />
+                      <span className="gp-check" aria-hidden="true">✓</span>
+                      <span className="gp-main">
+                        <span className="gp-name">{label(l)}</span>
+                        {l.uses?.length ? <small className="muted gro-uses">{t("for")} {usesList(l)}{(l.uses?.length ?? 0) > 3 ? "…" : ""}</small> : null}
+                      </span>
+                      <span className="gp-qty">{qtyText(l)}</span>
+                      <span className="gp-cost">{h ? "—" : `Rs ${l.cost.toLocaleString("en-PK")}`}</span>
+                      <button type="button" className={`gro-have ${h ? "on" : ""}`} title={t("I already have this")} aria-pressed={h} onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleHave(l.foodId); }}>🏠 {h ? t("Have it") : t("I have this")}</button>
+                    </label>
+                  );
+                })}
+              </section>
+            </ScrollFlow>
+          );
+        })}
+
+        {lines.length > 0 && (
+          <>
+            <p className="muted" style={{ fontSize: 12.5, margin: "14px 4px 0" }}>ⓘ {t("All costs are estimates only. Prices may vary from place to place, shop to shop and season to season.")}</p>
+            <div className="gp-bar">
+              <div><span className="muted">{t("Still to buy")}</span><b>Rs {left.toLocaleString("en-PK")}</b><small className="muted">{t("Total")}: Rs {total.toLocaleString("en-PK")}</small></div>
+              <div className="gp-bar-btns">
+                <button className="small" onClick={copy}>{copied ? t("Copied ✓") : t("Copy list")}</button>
+                <a className="ghost-link" href={`https://wa.me/?text=${encodeURIComponent(text())}`} target="_blank" rel="noopener noreferrer">{t("Send on WhatsApp")}</a>
+                {done.size > 0 && <button className="ghost small" onClick={() => update({ grocery: [] })}>{t("Clear ticks")}</button>}
+              </div>
+            </div>
+          </>
+        )}
+        {recipe && <RecipeModal foodId={recipe} onClose={() => setRecipe(null)} />}
       </div>
     );
   }
