@@ -577,5 +577,17 @@ const ur: Record<string, string> = {
   "groceries Rs {n}": "گروسری Rs {n}",
   "period day": "ماہواری کا دن",
   "📄 Download plan (PDF)": "📄 منصوبہ ڈاؤن لوڈ کریں (PDF)",
+  "BUDGET": "بجٹ",
+  "Swaps that stay balanced": "متوازن رہنے والی تبدیلیاں",
+  "Swap a dish and the skipped one moves to a later day. See the grocery cost change first and set an optional weekly budget.": "کوئی ڈش بدلیں تو چھوڑی ہوئی ڈش بعد کے دن پر چلی جاتی ہے۔ گروسری کی قیمت میں تبدیلی پہلے دیکھیں اور اختیاری ہفتہ وار بجٹ رکھیں۔",
+  "Look back, never rewrite": "پیچھے دیکھیں، بدلیں نہیں",
+  "Browse any past day read-only: meals, check-ins, hydration. Past days stay locked so your record stays honest.": "کوئی بھی گزرا دن صرف پڑھنے کے لیے دیکھیں: کھانے، جائزے، پانی۔ گزرے دن بند رہتے ہیں تاکہ آپ کا ریکارڈ سچا رہے۔",
+  "TAKE IT OFFLINE": "آف لائن ساتھ رکھیں",
+  "Your plan as a PDF": "آپ کا منصوبہ PDF میں",
+  "Export the whole 30-day plan to keep on your phone or print, so you can follow it without the website.": "پورا 30 دن کا منصوبہ فون پر رکھنے یا پرنٹ کرنے کے لیے برآمد کریں تاکہ ویب سائٹ کے بغیر عمل کر سکیں۔",
+  "Shop & take it with you": "خریداری کریں اور ساتھ لے جائیں",
+  "Get your grocery list and budget, then export the plan as a PDF whenever you like.": "اپنی گروسری لسٹ اور بجٹ دیکھیں، پھر جب چاہیں منصوبہ PDF میں برآمد کریں۔",
+  "“Going out, eating nahari” — your plan changes, and you review it first. Your chats are saved so you can pick them up again.": "“باہر جا رہا ہوں، نہاری کھاؤں گا” — آپ کا منصوبہ بدلتا ہے اور پہلے آپ اسے دیکھتے ہیں۔ آپ کی گفتگو محفوظ رہتی ہے تاکہ دوبارہ جاری کر سکیں۔",
+  "Your plan broken into ingredients with rough costs, an “I already have this” tick and simple recipes. All estimated by AI.": "آپ کا منصوبہ اجزاء میں تقسیم، تخمینی قیمتوں، “میرے پاس پہلے سے ہے” کے نشان اور آسان ترکیبوں کے ساتھ۔ سب اے آئی کا تخمینہ ہے۔",
 };
 export default ur;

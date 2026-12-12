@@ -429,14 +429,17 @@ export default function App() {
                 ["🍛", "NATURAL", "Log in plain words", "“2 rotis, daal and dahi” — understood in English, اردو or Roman Urdu and checked against a verified food list."],
                 ["🎤", "VOICE", "Just say it", "Speak your meal, your allergies or your body details. It becomes cards you can check before anything is saved."],
                 ["📸", "PHOTO", "Snap your plate", "Take a photo of your meal and get the dish, portion and macros in seconds."],
-                ["💬", "ASK NOOR", "Replan in a sentence", "“Going out, eating nahari” — your plan changes, and you review it first."],
-                ["🛒", "SHOPPING", "Grocery list & recipes", "Your plan broken into ingredients with rough costs, a “I already have this” tick and simple recipes."],
+                ["💬", "ASK NOOR", "Replan in a sentence", "“Going out, eating nahari” — your plan changes, and you review it first. Your chats are saved so you can pick them up again."],
+                ["🛒", "SHOPPING", "Grocery list & recipes", "Your plan broken into ingredients with rough costs, an “I already have this” tick and simple recipes. All estimated by AI."],
+                ["💰", "BUDGET", "Swaps that stay balanced", "Swap a dish and the skipped one moves to a later day. See the grocery cost change first and set an optional weekly budget."],
                 ["🌸", "HER HEALTH", "Period-aware plans", "Iron-rich meals on period days. Private, optional, and open to anyone who wants it."],
                 ["🩺", "CLINICAL", "Safety first", "Diabetes & BP support that routes medical decisions to your clinician."],
                 ["📄", "PRESCRIPTION", "Keep your clinician's notes", "Snap a page and keep the written instructions handy. Noor never changes medication."],
                 ["🕌", "TIMES", "Sehri, Iftar & reminders", "City-based timings, a live countdown and water reminders between Iftar and Sehri."],
                 ["📊", "WEEKLY", "Summary & clinician report", "A kind weekly recap and a one-page report you can share with your doctor."],
                 ["🎉", "EID", "Eid-ready", "A gentle plan for Eid days so the celebration doesn't undo your rhythm."],
+                ["🕰️", "HISTORY", "Look back, never rewrite", "Browse any past day read-only: meals, check-ins, hydration. Past days stay locked so your record stays honest."],
+                ["📥", "TAKE IT OFFLINE", "Your plan as a PDF", "Export the whole 30-day plan to keep on your phone or print, so you can follow it without the website."],
               ] as const).map(([em, tag, title, body], i, all) => (
                 <article key={tag} className="stack-card" style={{ "--i": i, "--n": all.length } as React.CSSProperties}>
                   <span className="stack-num">{String(i + 1).padStart(2, "0")}<small>/{all.length}</small></span>
@@ -459,6 +462,7 @@ export default function App() {
                   ["Natural Meal Logging", "Type, speak or photograph what you ate; review and confirm portions."],
                   ["Evening Check-in", "Rate energy, appetite, sleep, and hydration in 20 seconds."],
                   ["Transparent Adaptation", "Tomorrow's portions gently adjust with a clear “Why am I seeing this?” note."],
+                  ["Shop & take it with you", "Get your grocery list and budget, then export the plan as a PDF whenever you like."],
                 ] as const).map(([h, d], i) => (
                   <li key={h}>
                     <span className="land-n">{i + 1}</span>
