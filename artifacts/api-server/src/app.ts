@@ -39,6 +39,8 @@ app.use((req, res, next) => {
   const allowed = new Set<string>([String(req.headers["x-forwarded-host"] ?? "").split(",")[0].trim(), String(req.headers.host ?? "")]);
   if (process.env["APP_URL"]) { try { allowed.add(new URL(process.env["APP_URL"]).host); } catch { /* ignore */ } }
   if (originHost && allowed.has(originHost)) return next();
+  // Local development only: the Vite dev server proxies from another localhost port.
+  if (process.env["NODE_ENV"] !== "production" && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(originHost)) return next();
   res.status(403).json({ error: "Cross-site requests are not allowed." });
 });
 app.use((_req, res, next) => {

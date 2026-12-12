@@ -2,7 +2,7 @@ import { adaptRules, estimate, generatePlan } from "./rules";
 import { isoDate } from "./ramadan";
 import { periodPlan } from "./period";
 import type { CheckIn, DocNote, MealLog, Profile, Reading } from "./types";
-import type { State } from "@/components/store";
+import type { AskEntry, State } from "@/components/store";
 
 /** Sample account for judges / first-time visitors: nine days of history so every chart and card has something to show. No AI calls. */
 export function demoState(base: Pick<State, "locale" | "theme" | "city">): Partial<State> {
@@ -56,9 +56,20 @@ export function demoState(base: Pick<State, "locale" | "theme" | "city">): Parti
     questions: ["How should I time this medicine during Ramadan if I am fasting?", "What signs should make me stop fasting and call you?"],
   }];
 
+  // A sample Ask Noor chat so judges can see history and "continue this chat" without spending any AI calls.
+  const H = 3600_000;
+  const E = (i: number, day: number, ago: number, q: string, a: string, status: AskEntry["status"]): AskEntry => ({ id: `demo-ask-${i}`, ts: Date.now() - ago, day, q, a, status });
+  const askHistory: AskEntry[] = [
+    E(3, 6, 90 * H, "I have period cramps and feel tired. What should I eat?", "I'm sorry you're not feeling great. Warm, iron-rich meals like daal, spinach and dates can be gentle on you. I switched today to regular daytime meals; please check with your clinician if the cramps are severe.", "applied"),
+    E(1, 7, 70 * H, "I don't want egg at Sehri today", "Done: I took egg out of today's Sehri and swapped in a similar-protein option (daal and yoghurt) instead. Check it and apply if it looks right.", "applied"),
+    E(2, 8, 50 * H, "I'm going out with friends for Sehri and will probably eat nahari", "Enjoy your time with friends! Nahari is rich, so I made two Sehri options: one built around nahari with a lighter side, and one that balances it with yoghurt and a fruit. Water between meals will help.", "applied"),
+    E(4, 9, 26 * H, "Something lighter for Iftar", "Here is a lighter Iftar: dates, a clear soup-style daal, salad and one roti, with less frying. You can review it before it changes anything.", "pending"),
+    E(5, DONE + 1, 2 * H, "What is a good way to break my fast with high blood pressure?", "Start with water and one or two dates, then a small meal and avoid extra salt and pickles. For medicine timing, please ask your clinician; I can't advise on that.", "info"),
+  ];
+
   return {
     locale: base.locale, theme: base.theme, city: base.city,
     profile, estimate: estimate(profile), plan, summary: "", day: DONE + 1, startDate: isoDate(start),
-    meals, checkins, readings, hydration, notify: false, period, periodMeals: {}, docs, grocery: [], pantry: [],
+    meals, checkins, readings, hydration, notify: false, period, periodMeals: {}, docs, grocery: [], pantry: ["ing:rice", "ing:atta", "ing:oil", "ing:spices"], askHistory,
   };
 }

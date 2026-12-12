@@ -2371,3 +2371,14 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   .stack-card h3 { font-size: 1.08rem; }
 }
 @media (prefers-reduced-motion: reduce) { .stack-card { animation: none; transform: none; } }
+
+/* Ask Noor history */
+.ask-replying { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,158,27,0.12); font-size: .88rem; }
+.ask-thread { display: grid; gap: 14px; margin-top: 12px; }
+.ask-turn { display: grid; gap: 6px; padding: 12px; border-radius: 18px; border: 1px solid var(--line); }
+.ask-turn.on { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(255,158,27,0.25); }
+.ask-meta { font-size: .76rem; }
+.bubble { max-width: 92%; padding: 9px 13px; border-radius: 16px; font-size: .94rem; line-height: 1.4; }
+.bubble.me { justify-self: end; background: linear-gradient(135deg, #ffb84d, #f5820d); color: #fffaf2; border-end-end-radius: 4px; }
+.bubble.noor { justify-self: start; background: rgba(255,158,27,0.10); border: 1px solid rgba(255,158,27,0.22); border-end-start-radius: 4px; }
+.ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

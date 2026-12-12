@@ -520,5 +520,17 @@ const ur: Record<string, string> = {
   "items": "اشیاء",
   "Already at home": "گھر میں پہلے سے موجود",
   "Your plan as ingredients, with rough costs": "آپ کا منصوبہ اجزاء اور تخمینی قیمتوں کے ساتھ",
+  "HISTORY": "تاریخ",
+  "Your chat with Noor": "نور کے ساتھ آپ کی گفتگو",
+  "Show less": "کم دکھائیں",
+  "View all ({n})": "سب دیکھیں ({n})",
+  "Clear your Ask Noor history?": "کیا آپ نور سے پوچھیں کی تاریخ صاف کرنا چاہتے ہیں؟",
+  "Continuing from": "اس سے آگے",
+  "Applied ✓": "لاگو ہو گیا ✓",
+  "Not applied": "لاگو نہیں ہوا",
+  "Dismissed": "مسترد",
+  "Answer only": "صرف جواب",
+  "Continue this chat": "گفتگو جاری رکھیں",
+  "Ask again": "دوبارہ پوچھیں",
 };
 export default ur;

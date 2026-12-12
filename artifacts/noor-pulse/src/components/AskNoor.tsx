@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { foodById } from "@/lib/foods";
 import { foodLabel } from "@/lib/i18n";
 import { targetSlots, type AskDay, type AskResult } from "@/lib/ask";
@@ -8,7 +8,7 @@ import type { MealItem } from "@/lib/types";
 import { useLocale, useT } from "./LocaleContext";
 import { nutrition } from "@/lib/rules";
 import { Card3D, ScrollFlow } from "./Motion";
-import type { Ctx } from "./store";
+import type { AskEntry, Ctx } from "./store";
 
 const PERIOD_EXAMPLE = "I have period cramps and feel tired. What should I eat?";
 const PERIOD_FOOD_EXAMPLE = "I have my period today and want to eat cake";
@@ -25,6 +25,16 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
   const [res, setRes] = useState<AskResult | null>(null);
   const [done, setDone] = useState(false);
   const p = s.profile!;
+  const hist = s.askHistory ?? [];
+  const [showAll, setShowAll] = useState(false);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const curId = useRef<string | null>(null);
+  const box = useRef<HTMLTextAreaElement | null>(null);
+  const addEntry = (q: string, a: string, status: AskEntry["status"]) => {
+    const id = `a${Date.now()}`; curId.current = id;
+    update((st) => ({ askHistory: [...(st.askHistory ?? []), { id, ts: Date.now(), day: st.day, q: q.slice(0, 300), a: a.slice(0, 400), status }].slice(-40) }));
+  };
+  const setStatus = (status: AskEntry["status"]) => { const id = curId.current; if (id) update((st) => ({ askHistory: (st.askHistory ?? []).map((e) => e.id === id ? { ...e, status } : e) })); };
   const female = periodEnabled(p);
   const [before, setBefore] = useState<AskDay | null>(null);
   // Plan days from today on; period days carry their regular meals (period data is sent only so Noor can suggest suitable meals).
@@ -57,11 +67,16 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           profile: { allergies: p.allergies, customAllergies: p.customAllergies, conditions: p.conditions, diet: p.diet },
           days: sent,
           periodToday: !!mark,
+          history: (() => { const i = replyTo ? hist.findIndex((e) => e.id === replyTo) : hist.length - 1; return hist.slice(Math.max(0, i - 2), i + 1).map((e) => ({ q: e.q, a: e.a })); })(),
         }),
       });
       const j = await r.json();
       if (!r.ok) setErr(t(j.error ?? "Noor couldn't answer right now. Please try again."));
-      else setRes(j);
+      else {
+        setRes(j);
+        addEntry(query, j.reply ?? "", (j.days?.length ?? 0) > 0 || mark ? "pending" : "info");
+      }
+      setReplyTo(null);
     } catch { setErr(t("Noor couldn't answer right now. Please try again.")); }
     setBusy(false);
   }
@@ -93,6 +108,7 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
         }),
       };
     });
+    setStatus("applied");
     setWillMark(null);
     setDone(true); setRes(null); setText("");
   }
@@ -114,8 +130,9 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
       </div>
       <p className="muted">{t("Tell Noor what you want instead: skip a food, swap a dish, or ask for something lighter. You review it before anything changes.")}</p>
       {female && s.period.length > 0 && <p className="muted" style={{ fontSize: "0.8rem", marginTop: -6 }}>{t("If you've marked period days, Noor uses them (and nothing else about your cycle) to suggest suitable meals.")}</p>}
+      {replyTo && (() => { const e = hist.find((x) => x.id === replyTo); return e ? <div className="ask-replying"><span>↩ {t("Continuing from")}: “{e.q.slice(0, 60)}{e.q.length > 60 ? "…" : ""}”</span><button type="button" className="ghost small" onClick={() => setReplyTo(null)}>✕</button></div> : null; })()}
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="ask-form">
-        <textarea rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("e.g. I don't want egg at Sehri today")} />
+        <textarea ref={box} rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("e.g. I don't want egg at Sehri today")} />
         <button type="submit" className="gold" disabled={busy || !text.trim()}>{busy ? t("Noor is thinking…") : t("Ask Noor →")}</button>
       </form>
       <div className="ask-chips">
@@ -169,12 +186,42 @@ export default function AskNoor({ ctx }: { ctx: Ctx }) {
           {!changed && <p className="muted">{t("No change to your plan.")}</p>}
           <div className="row" style={{ gap: 8, marginTop: 10 }}>
             {changed && <button className="gold" onClick={apply}>{t("Apply to my plan")}</button>}
-            <button className="ghost small" onClick={() => setRes(null)}>{t("Dismiss")}</button>
+            <button className="ghost small" onClick={() => { setStatus("dismissed"); setRes(null); }}>{t("Dismiss")}</button>
           </div>
         </div>
       )}
     </Card3D>
     </ScrollFlow>
+    {hist.length > 0 && (
+      <ScrollFlow>
+        <Card3D intensity={3}>
+          <div className="row between">
+            <div>
+              <span className="micro-label">{t("HISTORY")}</span>
+              <h3 style={{ margin: "2px 0 0" }}>💬 {t("Your chat with Noor")}</h3>
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              {hist.length > 4 && <button type="button" className="ghost small" onClick={() => setShowAll((v) => !v)}>{showAll ? t("Show less") : t("View all ({n})", { n: hist.length })}</button>}
+              <button type="button" className="ghost small" onClick={() => { if (confirm(t("Clear your Ask Noor history?"))) { update({ askHistory: [] }); setReplyTo(null); } }}>{t("Clear")}</button>
+            </div>
+          </div>
+          <div className="ask-thread">
+            {(showAll ? hist : hist.slice(-4)).map((e) => (
+              <div key={e.id} className={`ask-turn ${replyTo === e.id ? "on" : ""}`}>
+                <div className="ask-meta muted">{t("Day {n}", { n: e.day })} · {new Date(e.ts).toLocaleTimeString(locale === "ur" ? "ur-PK" : "en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
+                <div className="bubble me">{e.q}</div>
+                <div className="bubble noor"><b>Noor:</b> {e.a}</div>
+                <div className="ask-foot">
+                  <span className={`pill ${e.status === "applied" ? "amber" : ""}`}>{e.status === "applied" ? t("Applied ✓") : e.status === "pending" ? t("Not applied") : e.status === "dismissed" ? t("Dismissed") : t("Answer only")}</span>
+                  <button type="button" className="ghost small" onClick={() => { setReplyTo(e.id); setRes(null); setDone(false); box.current?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("Continue this chat")}</button>
+                  <button type="button" className="ghost small" disabled={busy} onClick={() => { setText(e.q); setReplyTo(null); box.current?.focus(); }}>{t("Ask again")}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card3D>
+      </ScrollFlow>
+    )}
     </div>
   );
 }
