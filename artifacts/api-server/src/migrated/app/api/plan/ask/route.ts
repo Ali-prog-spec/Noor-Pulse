@@ -66,6 +66,27 @@ export async function POST(req: Request) {
     }
   }
 
+  // "I want samosa" / "add samosa" / "samosa band" (a bun): the user clearly wants it ADDED. The words "band/bandh" must not be read as "stop".
+  // Decided by rules, never left to the AI's guess: it either skips the AI entirely or corrects the AI's answer below.
+  const NEGW = /\b(don'?t|do not|dont|no|not|without|avoid|skip|nahi|nahin|never|hate|allergic|bored of|tired of|remove|delete|hata|hatao|nikal|nikaal)\b|نہیں|بغیر|مت\s|نہ\s/i;
+  const SWAPISH = /\b(instead of|rather than|swap|replace|change|switch|exchange|ke bajaye|ki jagah)\b/i;
+  const fbAll = fallbackAsk(text);
+  const wantsAdd = !NEGW.test(text) && !SWAPISH.test(text) && fbAll.change.add.length > 0 && !fbAll.change.remove.length && !fbAll.change.replace;
+  const wantedIds = wantsAdd ? fbAll.change.add.map((a) => a.foodId) : [];
+  if (wantsAdd && !periodToday && !COMPLEX.test(text) && !BROAD.test(text)) {
+    noteLocal();
+    // No meal named: a wanted extra is added to Iftar (Sehri only if they say so).
+    const named = fbAll.change.meal !== "both";
+    const change: AskChange = { ...fbAll.change, meal: named ? fbAll.change.meal : "iftar" };
+    const applied = applyChange(days, change, profile);
+    const names = change.add.map((a) => foodById(a.foodId)?.name).filter(Boolean).join(", ");
+    const where = named ? "" : (ur ? " میں نے اسے افطار میں رکھا ہے؛ سحری کے لیے لکھیں “سحری میں”۔" : " I put it in Iftar; say “at Sehri” if you meant Sehri.");
+    return NextResponse.json({
+      reply: ur ? `ٹھیک ہے، ${names} شامل کر دیا ہے۔ دیکھ لیں اور ٹھیک لگے تو لاگو کریں۔${where}` : `Done: I added ${names} to your plan. Check it and apply if it looks right.${where}`,
+      change, skipped: applied.skipped, days: applied.days, source: "fallback",
+    } satisfies AskResult);
+  }
+
   const today = days[0];
   const fmt = (opts: MealItem[][]) => opts.map((o, i) => `  option ${i + 1}: ${o.map((x) => `${x.foodId}x${x.qty}`).join(", ")}`).join("\n");
   const al = allergenSet(profile);
@@ -105,7 +126,15 @@ Direction matters: "swap/replace/change X for Y" means remove X and add Y; "X in
     const replace: MealItem[][] = (Array.isArray(ai.replace) ? ai.replace : []).slice(0, 3).map((o: any) =>
       (Array.isArray(o) ? o : []).slice(0, 8).flatMap((a: any) =>
         foodById(a?.food_id) ? [{ foodId: a.food_id as string, qty: Number.isFinite(Number(a?.portion)) && Number(a.portion) > 0 ? Math.min(6, Number(a.portion)) : 1 }] : [])).filter((o: MealItem[]) => o.length);
-    const r = sanitizeAI(ai.reply, 300);
+    // The user clearly asked to ADD these: the AI may not turn them into a removal, and must not leave them out.
+    let fixed = false;
+    if (wantedIds.length) {
+      for (const id of wantedIds) {
+        const i = remove.indexOf(id); if (i >= 0) { remove.splice(i, 1); fixed = true; }
+        if (!add.some((a) => a.foodId === id) && !replace.some((o) => o.some((a) => a.foodId === id))) { add.push(...fbAll.change.add.filter((a) => a.foodId === id)); fixed = true; }
+      }
+    }
+    const r = fixed ? (ur ? "ٹھیک ہے، شامل کر دیا ہے۔ دیکھ لیں اور ٹھیک لگے تو لاگو کریں۔" : `Done: I added ${wantedIds.map((id) => foodById(id)?.name).filter(Boolean).join(", ")} to your plan. Check it and apply if it looks right.`) : sanitizeAI(ai.reply, 300);
     if (r) {
       change = { meal: ["sehri", "iftar", "breakfast", "lunch", "dinner", "snack", "both"].includes(ai.meal) ? ai.meal : "both", scope: ai.scope === "rest" ? "rest" : "today", remove, add, replace: replace.length ? replace : undefined };
       reply = r;
