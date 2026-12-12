@@ -34,11 +34,15 @@ Guest mode and the AI features work without a database. Accounts, sign-in and sa
 
 ## 3. Google sign-in (optional)
 
+Live site: `https://noor-pulse.vercel.app` (pushes to `main` deploy automatically).
+
 In the Google Cloud console, add this to the OAuth client's **Authorized redirect URIs**:
 
 ```
-https://YOUR-SITE.vercel.app/api/auth/google/callback
+https://noor-pulse.vercel.app/api/auth/google/callback
 ```
+
+Also add `https://noor-pulse.vercel.app` under **Authorized JavaScript origins**. If the OAuth consent screen is in *Testing*, add your Google account under **Test users** or publish the app.
 
 ## Notes
 
