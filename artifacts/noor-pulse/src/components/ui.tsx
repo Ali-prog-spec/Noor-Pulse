@@ -348,3 +348,30 @@ export function NumField({ value, onChange, min = -Infinity, max = Infinity, ste
     </div>
   );
 }
+
+
+/** A tiny live sky next to the brand: the sun and moon travel along an arc following the real local time (sun by day, moon by night). */
+export function BrandSky() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(id); }, []);
+  const h = now.getHours() + now.getMinutes() / 60;
+  // Sun rises on the left at 6am, peaks at noon, sets on the right at 6pm; the moon is half a day behind it.
+  const pos = (hour: number) => { const a = Math.PI - ((hour - 6) / 12) * Math.PI; return { x: 30 + 24 * Math.cos(a), y: 30 - 24 * Math.sin(a) }; };
+  const sunP = pos(h), moonP = pos(h + 12);
+  const up = (y: number) => Math.max(0, Math.min(1, (30 - y) / 10 + 0.3)); // fades as it sinks below the horizon
+  const day = h >= 6 && h < 18;
+  return (
+    <svg className={`brand-sky ${day ? "is-day" : "is-night"}`} viewBox="0 0 60 36" aria-hidden="true">
+      <path className="bs-arc" d="M6 30 A24 24 0 0 1 54 30" />
+      <line className="bs-horizon" x1="2" y1="30" x2="58" y2="30" />
+      <g className="bs-sun" style={{ opacity: up(sunP.y) }} transform={`translate(${sunP.x} ${sunP.y})`}>
+        <circle r="7" className="bs-sun-glow" /><circle r="4.2" className="bs-sun-core" />
+        <g className="bs-rays">{Array.from({ length: 8 }, (_, i) => <line key={i} x1="0" y1="-6.4" x2="0" y2="-8.4" transform={`rotate(${i * 45})`} />)}</g>
+      </g>
+      <g className="bs-moon" style={{ opacity: up(moonP.y) }} transform={`translate(${moonP.x} ${moonP.y})`}>
+        <circle r="6.4" className="bs-moon-glow" />
+        <path className="bs-moon-core" d="M2 -5 A5.5 5.5 0 1 0 5 2 A4.4 4.4 0 0 1 2 -5 Z" />
+      </g>
+    </svg>
+  );
+}

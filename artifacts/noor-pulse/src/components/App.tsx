@@ -15,7 +15,7 @@ import { myPeriodDays } from "@/lib/period";
 import { demoState } from "@/lib/demo";
 import GroceryList from "./GroceryList";
 import AuthScreen, { type AuthUser } from "./AuthScreen";
-import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu } from "./ui";
+import { ICONS, LocaleToggle, Logo, ThemeToggle, UserMenu, BrandSky } from "./ui";
 import { Card3D, EditorialBackdrop, PageSplash, ScrollFlow } from "./Motion";
 
 const NAV = ["home", "ask", "log", "grocery", "checkin", "health", "progress", "settings"] as const;
@@ -342,6 +342,7 @@ export default function App() {
               <div className="brand">
                 <span className="logo"><Logo /></span>
                 <span>{t("Noor Pulse")}</span>
+                <BrandSky />
               </div>
               <div className="row" style={{ gap: 8 }}>
                 {user ? (
@@ -508,6 +509,7 @@ export default function App() {
                 <div className="brand">
                   <span className="logo"><Logo /></span>
                   <span className="brand-name">{t("Noor Pulse")}</span>
+                  <BrandSky />
                 </div>
 
                 <nav className="top-nav" aria-label={t("Primary")}>

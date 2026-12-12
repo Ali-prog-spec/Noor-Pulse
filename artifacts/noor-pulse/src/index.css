@@ -2478,3 +2478,20 @@ button.day-chip:not(:disabled) { cursor: pointer; }
 .splash-bar i { display: block; height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffb84d, #f5820d); transform-origin: left; animation: spl-load 2s cubic-bezier(.3,.6,.3,1) both; }
 @keyframes spl-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .splash-star, .splash-logo, .splash-crescent, .splash-brand, .splash-pulse path, .splash-stars, .splash-emblem .splash-ring { animation: none !important; } .splash-pulse path { stroke-dashoffset: 0; } }
+
+/* Live sky beside the brand */
+.brand-sky { width: 52px; height: 31px; flex: none; margin-inline-start: 4px; overflow: visible; }
+.bs-arc { fill: none; stroke: rgba(245,130,13,0.4); stroke-width: 1; stroke-dasharray: 2 3; }
+.bs-horizon { stroke: rgba(120,100,90,0.35); stroke-width: .8; }
+.bs-sun-core { fill: #ffb21e; } .bs-sun-glow { fill: rgba(255,178,30,0.28); animation: bs-pulse 2.6s ease-in-out infinite; }
+.bs-rays line { stroke: #ffb21e; stroke-width: 1.2; stroke-linecap: round; }
+.bs-rays { animation: bs-spin 12s linear infinite; }
+.bs-moon-core { fill: #f2c95f; stroke: #d9a63a; stroke-width: .6; filter: drop-shadow(0 0 2px rgba(244,213,138,0.9)); } .bs-moon-glow { fill: rgba(244,213,138,0.18); animation: bs-pulse 3.4s ease-in-out 1s infinite; }
+.bs-sun, .bs-moon { transition: opacity 1s ease; }
+.bs-sun-glow, .bs-moon-glow { transform-box: fill-box; transform-origin: center; }
+.bs-rays { transform-box: fill-box; transform-origin: center; }
+@keyframes bs-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.35); opacity: .45; } }
+@keyframes bs-spin { to { rotate: 360deg; } }
+[data-theme="dark"] .bs-horizon { stroke: rgba(255,240,220,0.3); }
+@media (max-width: 480px) { .brand-sky { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bs-sun-glow, .bs-moon-glow, .bs-rays { animation: none; } }

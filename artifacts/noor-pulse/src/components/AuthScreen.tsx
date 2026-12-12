@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Card3D, ScrollFlow } from "./Motion";
-import { Logo, ThemeToggle } from "./ui";
+import { Logo, ThemeToggle, BrandSky } from "./ui";
 import { useT } from "./LocaleContext";
 
 export type AuthUser = {
@@ -105,6 +105,7 @@ export default function AuthScreen({
         <div className="brand">
           <span className="logo"><Logo /></span>
           <span>{t("Noor Pulse")}</span>
+          <BrandSky />
         </div>
         <div className="row" style={{ gap: 10 }}>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />

@@ -8,7 +8,7 @@ import { allergenSet, allergyHits, needsClinicianReview, needsStrongReview, nutr
 import { isoDate } from "@/lib/ramadan";
 import { periodEnabled } from "@/lib/period";
 import type { Ctx } from "./store";
-import { Logo, StepBtn, ThemeToggle, decimals } from "./ui";
+import { Logo, StepBtn, ThemeToggle, decimals, BrandSky } from "./ui";
 import { Card3D, ScrollFlow } from "./Motion";
 import { useLocale, useT } from "./LocaleContext";
 import { VoiceSection, useVoice, type VoiceLang } from "./Voice";
@@ -403,7 +403,7 @@ export default function Onboarding({ ctx }: { ctx: Ctx }) {
     <div className="wiz">
       <div className="wiz-top">
         <div className="row between">
-          <div className="brand"><span className="logo"><Logo /></span>{t("Noor Pulse")}</div>
+          <div className="brand"><span className="logo"><Logo /></span>{t("Noor Pulse")}<BrandSky /></div>
           <div className="row" style={{ gap: 10 }}>
             <ThemeToggle theme={s.theme} onToggle={() => update({ theme: s.theme === "dark" ? "light" : "dark" })} />
             <span className="muted">{t("Step {a} / {b}", { a: i + 1, b: STEPS.length })}</span>
