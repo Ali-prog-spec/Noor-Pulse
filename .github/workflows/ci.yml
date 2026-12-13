@@ -21,3 +21,6 @@ jobs:
       - run: pnpm run typecheck:libs
       - run: pnpm --filter @workspace/api-server run typecheck
       - run: pnpm run test
+      - name: Dependency audit (high severity and above, reported but not blocking)
+        run: pnpm audit --prod --audit-level=high
+        continue-on-error: true
