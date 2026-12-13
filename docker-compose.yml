@@ -1,0 +1,25 @@
+# docker compose up --build  ->  API on http://localhost:8080 with a local Postgres.
+# Put GROQ_API_KEY etc. in .env (see .env.example); never commit it.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: noor
+      POSTGRES_PASSWORD: noor
+      POSTGRES_DB: noor
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noor"]
+      interval: 5s
+      retries: 10
+  api:
+    build: .
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgres://noor:noor@db:5432/noor
+      PORT: "8080"
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  dbdata:

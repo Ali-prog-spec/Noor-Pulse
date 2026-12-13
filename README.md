@@ -36,7 +36,7 @@ artifacts/api-server   Express 5 API (Next-style route handlers), Groq, Resend, 
 lib/db                 Drizzle ORM + Postgres (Neon)
 ```
 
-Logic shared by both sides (`rules.ts`, `foods.ts`, parsing) lives in `artifacts/noor-pulse/src/lib/` and `artifacts/api-server/src/migrated/lib/`. Edit both copies.
+Logic shared by both sides (`rules.ts`, `foods.ts`, `parse.ts`, `ask.ts`, `safety.ts`, i18n and more) has a **single source of truth** in `artifacts/noor-pulse/src/lib/`. The files in `artifacts/api-server/src/migrated/lib/` are one-line re-exports of those, so the browser and the server can never drift apart (`pnpm run lint` enforces this).
 
 Deployed on Vercel (Build Output API via `artifacts/api-server/build-vercel.mjs`) with Neon Postgres. See [DEPLOY.md](DEPLOY.md).
 
@@ -48,6 +48,25 @@ cp .env.example .env     # add DATABASE_URL, GROQ_API_KEY, SESSION_SECRET
 pnpm --filter @workspace/api-server run build && pnpm --filter @workspace/api-server run start
 pnpm --filter @workspace/noor-pulse run dev
 ```
+
+### Checks
+
+```
+pnpm run lint        # repo policy: env vars documented in .env.example, shared logic not duplicated, no secrets in source
+pnpm run typecheck   # strict TypeScript for the web app, the API and the libs
+pnpm run test        # unit tests in tests/ (rules, odd nights, Ask Noor, safety, catalogue) via node --test, no extra dependencies
+pnpm run check       # all three
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck and tests on every push and pull request.
+
+### Docker
+
+`docker compose up --build` starts the API on http://localhost:8080 with a local Postgres (put your keys in `.env`). The web app is a static Vite build.
+
+### Logging and health
+
+The API logs structured JSON with pino (`LOG_LEVEL`, default `info`; request line and status per call, secrets and request bodies are never logged). `GET /api/healthz` returns `{"status":"ok"}` for uptime checks and the container health check.
 
 Secrets live only in `.env` (git-ignored) and the Vercel environment settings.
 
