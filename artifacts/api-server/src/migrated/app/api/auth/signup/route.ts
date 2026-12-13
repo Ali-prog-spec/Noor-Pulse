@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   try {
     const lim = await rateLimitShared(`signup:${clientIp(req)}`, 10, 60 * 60_000);
     if (!lim.ok) return tooMany(lim.retryAfter);
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     const name = typeof body?.name === "string" ? normaliseText(String(body.name)).replace(/[<>]/g, "").slice(0, 80) : "";
     const email = typeof body?.email === "string" ? body.email.trim().slice(0, 254) : "";
     const password = typeof body?.password === "string" ? body.password : "";
