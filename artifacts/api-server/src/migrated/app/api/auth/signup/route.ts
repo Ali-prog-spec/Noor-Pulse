@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { normaliseText } from "@/lib/safety";
 import { NextResponse } from "next/server";
+import { sendWelcomeEmail } from "@/lib/mail";
 import { createUser, MIN_PASSWORD, SESSION_COOKIE, signSession } from "@/lib/auth";
 import { clientIp, rateLimitShared, tooMany } from "@/lib/ratelimit";
 
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
     }
 
     const user = await createUser(name, email, password);
+    await sendWelcomeEmail(user.email, user.name); // best effort; never blocks sign-up
     const token = signSession(user.id);
     const res = NextResponse.json({ user }, { status: 201 });
     res.cookies.set(SESSION_COOKIE, token, {

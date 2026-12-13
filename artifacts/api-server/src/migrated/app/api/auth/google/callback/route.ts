@@ -3,6 +3,7 @@ import { normaliseText } from "@/lib/safety";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createGoogleUser, findUserByEmail, SESSION_COOKIE, signSession } from "@/lib/auth";
+import { sendWelcomeEmail } from "@/lib/mail";
 import { appOrigin, GOOGLE_STATE_COOKIE, googleConfigured, redirectUri } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export async function GET(req: Request) {
     const user = existing
       ? { id: existing.id }
       : await createGoogleUser(normaliseText(String(info.name || info.email.split("@")[0])).replace(/[<>]/g, "").slice(0, 80), info.email);
+    if (!existing) await sendWelcomeEmail(info.email, (user as { name?: string }).name || String(info.name || ""));
 
     const res = NextResponse.redirect(`${origin}/?auth=google`);
     res.cookies.set(SESSION_COOKIE, signSession(user.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7, secure: process.env.NODE_ENV === "production" });
