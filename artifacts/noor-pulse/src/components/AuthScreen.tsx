@@ -215,7 +215,7 @@ export default function AuthScreen({
                     minLength={2}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={t("e.g. Ayesha Khan")}
+                    placeholder={t("e.g. Nimra Ali")}
                     autoComplete="name"
                   />
                 </div>

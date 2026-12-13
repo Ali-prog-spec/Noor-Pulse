@@ -84,7 +84,7 @@ const ur: Record<string, string> = {
   "Continue with Google": "گوگل کے ساتھ جاری رکھیں",
   "or use email": "یا ای میل استعمال کریں",
   "Full name": "پورا نام",
-  "e.g. Ayesha Khan": "مثلاً عائشہ خان",
+  "e.g. Nimra Ali": "مثلاً نمرہ علی",
   "Email address": "ای میل ایڈریس",
   "Password": "پاس ورڈ",
   "At least 8 characters": "کم از کم 8 حروف",
